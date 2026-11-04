@@ -1079,7 +1079,26 @@ button.offer-h:hover b{color:var(--accent)}
 .pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pf-grid.three{grid-template-columns:repeat(3,1fr)}
 .pf-c{padding:7px 9px;border-radius:12px;background:rgba(220,240,228,.04);border:1px solid var(--line);min-width:0}
 .pf-c b{display:block;font:600 13px var(--ui);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pf-c.pf-c-long small{font-size:9px;letter-spacing:0}.leg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}.career-wrap{max-width:100%;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;margin:6px 0 8px;background:rgba(220,240,228,.025)}
+.pf-c.pf-c-long small{font-size:9px;letter-spacing:0}.leg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}.stats-wrap{max-width:100%;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;margin:6px 0 8px;background:rgba(220,240,228,.025)}
+.stats-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:10.5px;color:var(--text)}
+.stats-table th,.stats-table td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats-table th{font:600 8.5px var(--ui);letter-spacing:.03em;text-transform:uppercase;color:var(--muted);background:rgba(220,240,228,.035)}
+.stats-table th.left,.stats-table td.left{text-align:left}
+.stats-table th:first-child,.stats-table td:first-child{width:auto}
+.stats-table th:nth-child(2),.stats-table td:nth-child(2){width:24px}
+.stats-table th:nth-child(3),.stats-table td:nth-child(3){width:28px}
+.stats-table th:nth-child(4),.stats-table td:nth-child(4){width:28px}
+.stats-table th:nth-child(5),.stats-table td:nth-child(5){width:28px}
+.stats-table th:nth-child(6),.stats-table td:nth-child(6){width:27px}
+.stats-table th:nth-child(7),.stats-table td:nth-child(7){width:27px}
+.stats-table th:nth-child(8),.stats-table td:nth-child(8){width:36px}
+.stats-team{display:flex;align-items:center;gap:5px;min-width:0}
+.stats-team img,.stats-team svg{width:16px;height:16px;flex:none;object-fit:contain}
+.stats-team span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats-table tfoot td{font-weight:700;border-top:1px solid var(--line2);background:rgba(220,240,228,.04)}
+.stats-table tbody tr:last-child td{border-bottom:0}
+.stats-table tbody tr:hover{background:rgba(220,240,228,.04)}
+.career-wrap{max-width:100%;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;margin:6px 0 8px;background:rgba(220,240,228,.025)}
 .career-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:10.5px;color:var(--text)}
 .career-table th,.career-table td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .career-table th{font:600 8.5px var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:rgba(220,240,228,.035)}
@@ -24165,16 +24184,16 @@ function pmLoanBox(f){
   return`<div class="pm-loanbox"><div class="pm-loan-team">${crestHTML(CLUBBY[from]||ensureClub(from),30)}<div><small>${p.famDown?'Del primer equipo':'Cedido por'}</small><b title="${a}">${a}</b></div></div><span class="pm-loan-arrow">→</span><div class="pm-loan-team">${crestHTML(CLUBBY[to]||ensureClub(to),30)}<div><small>${p.famDown?'En el filial':'Cedido a'}</small><b title="${b}">${b}</b></div></div></div>`;
 }
 function pmStats(f){
-  const p=f.p,ap=p.ap||0,gk=p.pos==='GK',g=gk?(p.ge||0):(p.g||0),a=p.as||0;
-  const curId=f.ctx==='mine'?state.club:f.ctx==='fam'?f.club:f.ctx==='loan'?(f.loan&&f.loan.to):f.ctx==='market'?p.from:f.club;
-  const curTm=teamStats(p),cur={s:state?state.season:1,tm:curTm.length?curTm:(curId&&CLUBBY[curId]?[{id:curId,ap:0}]:[])};
-  const clubsHTML=tm=>(tm||[]).length?tm.map(t=>{const c=CLUBBY[t.id]||ensureClub(t.id);return c?`<span class="htm">${crestHTML(c,18)}<em>${esc(c.name)}</em></span>`:`<span class="htm"><em>${esc(cname(t.id))}</em></span>`}).join(''):'—';
-  const statItem=(lbl,val)=>`<div><small>${lbl}</small><b>${val}</b></div>`;
-  const perMatch=ap?(g/ap).toFixed(2):'—';
-  const stats=[statItem('PJ',ap),statItem(gk?'GE':'G',g),statItem(gk?'PAR':'A',gk?(p.sv==null?'\u2014':p.sv):a),statItem(gk?'GE/PJ':'G/PJ',perMatch),...(gk?[statItem('%PAR',svPct(p.sv,p.ge))]:[]),statItem('Nota',ap?ratOf(p):'—'),statItem('TA',p.yc||0),statItem('TR',p.rc||0)].join('');
-  const card=`<div class="hcard now"><div class="hcard-h"><b>Temporada ${cur.s}</b><span class="nw">actual</span>${p.loanIn?'<span class="tag loan">Cedido</span>':''}</div><div class="hcard-clubs">${clubsHTML(cur.tm)}</div><div class="hcard-stats">${stats}</div></div>`;
-  const note=!ap&&f.ctx==='other'?'<p class="pm-note">Todavía no ha disputado partidos con tu club.</p>':!ap?'<p class="pm-note">Aún no ha jugado esta temporada.</p>':'';
-  return`<div class="hcards">${card}</div>${note}`;
+  const p=f.p,gk=p.pos==='GK',S=typeof state!=='undefined'?state:null;
+  const curId=f.ctx==='mine'?(S?S.club:null):f.ctx==='fam'?f.club:f.ctx==='loan'?(f.loan&&f.loan.to):f.ctx==='market'?p.from:f.club;
+  const tm=teamStats(p),rows=tm.length?tm:(curId?[{id:curId,ap:0,g:0,ge:0,sv:0,as:0,yc:0,rc:0,rt:null}]:[]);
+  const total=rows.reduce((o,r)=>({ap:o.ap+(r.ap||0),g:o.g+(r.g||0),ge:o.ge+(r.ge||0),as:o.as+(r.as||0),yc:o.yc+(r.yc||0),rc:o.rc+(r.rc||0),rt:o.rt+(r.rt||0),rtN:o.rtN+(r.rt!=null?1:0)}),{ap:0,g:0,ge:0,as:0,yc:0,rc:0,rt:0,rtN:0});
+  const y=2026+(S?S.season||1:1)-1,label=y+'/'+String(y+1).slice(-2);
+  const clubCell=id=>{const c=CLUBBY[id];return`<div class="stats-team">${c?crestHTML(c,16):'<span class="career-generic"></span>'}<span>${esc(c?c.name:cname(id))}</span></div>`};
+  const avg=v=>v==null?'—':v.toFixed(2).replace('.',',');
+  const row=r=>`<tr><td class="left">${clubCell(r.id)}</td><td>${r.ap||0}</td><td>${gk?(r.ge||0):'—'}</td><td>${r.g||0}</td><td>${r.as||0}</td><td>${r.yc||0}</td><td>${r.rc||0}</td><td>${avg(r.rt)}</td></tr>`;
+  const note=!total.ap?'<p class="pm-note" style="margin-top:8px">Todavía no ha disputado partidos esta temporada.</p>':'';
+  return`<div class="subh">Estadísticas de ${label}</div><div class="stats-wrap"><table class="stats-table"><thead><tr><th class="left">Equipo</th><th>PJ</th><th>Enc</th><th>Gol</th><th>As</th><th>Ama</th><th>Roj</th><th>Med</th></tr></thead><tbody>${rows.map(row).join('')}</tbody><tfoot><tr><td class="left">Total</td><td>${total.ap}</td><td>${gk?total.ge:'—'}</td><td>${total.g}</td><td>${total.as}</td><td>${total.yc}</td><td>${total.rc}</td><td>${total.rtN?avg(total.rt/total.rtN):'—'}</td></tr></tfoot></table></div>${note}`;
 }
 function offerHTML(p,o){
   const c=CLUBBY[o.from],left=Math.max(1,o.exp-state.week),open=ui.pm.cnt===o.id;
