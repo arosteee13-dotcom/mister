@@ -1140,7 +1140,7 @@ button.tm:hover{opacity:.8}
 .score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin:18px 0 8px;text-align:center}
 .score .tm{display:grid;justify-items:center;gap:8px;font:600 14px/1.2 var(--display)}
 .score .sc{font:700 44px/1 var(--display);letter-spacing:-.03em}
-.scorers{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;color:var(--muted);margin-bottom:14px;min-height:20px}
+.scorers{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;line-height:1.35;color:var(--muted);margin-bottom:14px;height:58px;overflow-y:auto;align-content:start;scrollbar-width:thin;scrollbar-color:rgba(159,230,189,.35) transparent}
 .scorers .r{text-align:right}
 /* informe del partido: una barra por estadística (posesión, remates, a puerta y xG) y notas de los dos equipos */
 .mrep{margin:2px 0 14px}
@@ -1170,6 +1170,9 @@ button.tm:hover{opacity:.8}
 .mrep-p .pos{flex:none;min-width:20px;padding:1px 3px;border-radius:4px;font:600 8.5px var(--ui);letter-spacing:.02em;text-align:center;color:var(--muted);background:rgba(220,240,228,.05)}
 .mrep-p .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mrep-p b{font:600 11.5px var(--ui);font-variant-numeric:tabular-nums;min-width:24px;text-align:right}
+.mrep-p .mins{flex:none;min-width:46px;text-align:right;font:600 9px var(--ui);color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mrep-group{margin:8px 0 2px;font:700 9px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+.mrep-group:first-child{margin-top:2px}
 .mrep-p .stm{flex:none;min-width:30px;text-align:right;font:600 10.5px var(--ui);font-variant-numeric:tabular-nums;color:var(--muted);transition:color .3s}
 .mrep-p .stm.g{color:#4CAF50}
 .mrep-p .stm.y{color:#FFC107}
@@ -12609,7 +12612,7 @@ function liveMinute(){
   if(Math.random()<.016)liveCard('a');
   if(Math.random()<.0005)liveInjury('h');
   if(Math.random()<.0005)liveInjury('a');
-  if(LIVE.min<90)evaluarSustitucionIA(LIVE.userSide==='h'?'a':'h',LIVE.min,LIVE.goals);
+  if(LIVE.min<90){evaluarSustitucionIA('h',LIVE.min,LIVE.goals);evaluarSustitucionIA('a',LIVE.min,LIVE.goals)}
   if(LIVE.aiSubbed){
     LIVE.aiSubbed=false;
     /* pausa breve para que se vea el cambio del rival; se reanuda sola salvo que hayas pausado tú */
@@ -12781,7 +12784,7 @@ function finishLiveSide(T,side,gf,ga){
     const g=acc.g[p.id]||0,a=acc.a[p.id]||0,gk=p.pos==='GK';
     const sv=gk?Math.max(0,LIVE.sot[side==='h'?'a':'h']-ga):0;
     const rr=liveRate(side,p.id);
-    rt.push({id:p.id,n:shortName(p.n),p:rec.pos||p.pos,r:+rr.toFixed(1),g,a,yc:rec.yc?1:0,rc:rec.rc?1:0});
+    rt.push({id:p.id,n:shortName(p.n),p:rec.pos||p.pos,r:+rr.toFixed(1),g,a,yc:rec.yc?1:0,rc:rec.rc?1:0,on:rec.on||0,off:rec.off==null?90:rec.off});
     p.ap=(p.ap||0)+1;p.st=p.st||{};p.st[clubId]=(p.st[clubId]||0)+1;
     if(gk){p.ge=(p.ge||0)+ga;p.sv=(p.sv||0)+sv;bumpStat(p,clubId,'ge',ga);bumpStat(p,clubId,'sv',sv)}
     p.rt=(p.rt||0)+rr;p.fm=(p.fm==null?(p.pos==='GK'?5.8:6.3):p.fm)*.7+rr*.3;
@@ -16568,7 +16571,7 @@ function rateXI(t,res,acc,clubId,rt){
     const yc=Math.random()<.07,rc=Math.random()<.008;
     const sv=gk?(acc.sv||0):0;
     const rr=matchRating({pos:p.pos,ovr:p.ovr,gd:acc.gd!=null?acc.gd:res,g,a,ga:acc.ga||0,sv,yc,rc});
-    if(rt)rt.push({id:p.id,n:shortName(p.n),p:slot[p.id]||p.pos,r:+rr.toFixed(1),g,a,yc:yc?1:0,rc:rc?1:0});
+    if(rt)rt.push({id:p.id,n:shortName(p.n),p:slot[p.id]||p.pos,r:+rr.toFixed(1),g,a,yc:yc?1:0,rc:rc?1:0,on:0,off:90});
     if(gk&&acc.ga!=null){p.ge=(p.ge||0)+acc.ga;p.sv=(p.sv||0)+sv;bumpStat(p,clubId,'ge',acc.ga);bumpStat(p,clubId,'sv',sv)}
     p.rt=(p.rt||0)+rr;p.fm=(p.fm==null?(p.pos==='GK'?5.8:6.3):p.fm)*.7+rr*.3;bumpStat(p,clubId,'rt',rr);bumpStat(p,clubId,'rtN',1);
     if(yc){p.yc=(p.yc||0)+1;if(p.yc%5===0)p.sus=Math.max(p.sus||0,1);bumpStat(p,clubId,'yc',1)}
@@ -17452,7 +17455,7 @@ function liteExtras(store,id,gm,gf,ga,noCards,rt){
     if(!noCards&&xi.includes(p)){if(Math.random()<.07){psAdd(e,'y',1);yc=1}if(Math.random()<.008){psAdd(e,'r',1);rc=1}}
     const sv=gk?svLite(ga):0;
     const rr=matchRating({pos:p.pos,ovr:p.ovr,gd:gf-ga,g,a,ga,sv,yc,rc});
-    if(rt)rt.push({id:p.id,n:shortName(p.n),p:slot[p.id]||p.pos,r:+rr.toFixed(1),g,a,yc:yc?1:0,rc:rc?1:0});
+    if(rt)rt.push({id:p.id,n:shortName(p.n),p:slot[p.id]||p.pos,r:+rr.toFixed(1),g,a,yc:yc?1:0,rc:rc?1:0,on:0,off:90});
     psAdd(e,'ap',1);e.rt=+((e.rt||0)+rr).toFixed(2);if(a)psAdd(e,'a',a);
     /* además de la ficha de la liga (store), se refleja en el propio jugador para su historial y estadísticas individuales */
     p.ap=(p.ap||0)+1;p.st=p.st||{};p.st[id]=(p.st[id]||0)+1;
@@ -24157,30 +24160,50 @@ function rankDeltaHTML(diff){
   const d=Math.abs(diff),up=diff>0;
   return ` <span class="mrep-delta ${up?'up':'down'}" title="${up?'Subes':'Bajas'} ${d} puesto${d>1?'s':''}">${up?MREP_UP:MREP_DOWN}${d}</span>`;
 }
-function matchReportHTML(rp,hc,ac){
+function matchReportHTML(rp,hc,ac,TH,TA){
   if(!rp||!rp.rt)return'';
   const rh=rp.rt.h||[],ra=rp.rt.a||[];
   if(!rh.length&&!ra.length)return'';
   const all=rh.concat(ra),mvp=all.reduce((a,b)=>b.r>a.r?b:a);
   const poss=rp.p||[50,50],st=rp.s||[0,0],sot=rp.t||[0,0],xg=rp.x||[0,0];
-  /* cada estadística lleva su barra y, encima, el nombre centrado con el valor de cada equipo */
   const share=(a,b)=>{const t=a+b;return t>0?Math.max(0,Math.min(100,a/t*100)):50};
   const stat=(label,a,b,va,vb)=>{const p=Math.round(share(a,b)*10)/10,q=Math.round((100-p)*10)/10;return `<div class="mrep-stat"><div class="mrep-stat-top"><b>${va}</b><span>${label}</span><b>${vb}</b></div><div class="mrep-bar"><i class="a" style="width:${p}%"></i><i class="b" style="width:${q}%"></i></div></div>`};
-  /* orden de las notas: por línea (portero, defensa, medio, ataque) y, dentro de cada línea,
-     primero la banda izquierda, después el centro y por último la derecha */
   const POS_LINE={GK:0,POR:0,DF:1,LI:1,DFC:1,LD:1,MD:2,MCD:2,MC:2,MCO:2,MI:2,FW:3,EI:3,DC:3,ED:3};
   const POS_LANE={GK:1,POR:1,DF:1,LI:0,DFC:1,LD:2,MD:2,MCD:1,MC:1,MCO:1,MI:0,FW:1,EI:0,DC:1,ED:2};
   const posKey=l=>{const a=POS_LINE[l],b=POS_LANE[l];return (a==null?9:a)*10+(b==null?1:b)};
   const colOf=l=>POS_COL[POS_G[l]||l]||'#9fe6bd';
-  const col=arr=>arr.slice().sort((a,b)=>posKey(a.p)-posKey(b.p)).map(x=>{
+  const rowOf=(x,p)=>{
+    const pos=x?x.p:ppOf(p)[0],name=x?x.n:shortName(p.n),r=x?x.r:null;
     const ev=[];
-    if(x.g)ev.push(`<span class="mi" title="${x.g} gol${x.g>1?'es':''}">${MREP_BALL}${x.g>1?`<small>${x.g}</small>`:''}</span>`);
-    if(x.a)ev.push(`<span class="mi" title="${x.a} asistencia${x.a>1?'s':''}">${MREP_BOOT}${x.a>1?`<small>${x.a}</small>`:''}</span>`);
-    const card=x.rc?'<i class="rc" title="Roja"></i>':x.yc?'<i class="yc" title="Amarilla"></i>':'';
-    const pc=x.p?colOf(x.p):'';
-    const pos=x.p?`<span class="pos" style="color:${pc};background:${pc}26">${esc(x.p)}</span>`:'';
-    return `<div class="mrep-p${x.id===mvp.id?' mvp':''}">${pos}<span class="n">${esc(x.n)}</span>${ev.join('')}${card}<b>${x.r.toFixed(1)}</b></div>`;
-  }).join('');
+    if(x&&x.g)ev.push(`<span class="mi" title="${x.g} gol${x.g>1?'es':''}">${MREP_BALL}${x.g>1?`<small>${x.g}</small>`:''}</span>`);
+    if(x&&x.a)ev.push(`<span class="mi" title="${x.a} asistencia${x.a>1?'s':''}">${MREP_BOOT}${x.a>1?`<small>${x.a}</small>`:''}</span>`);
+    const card=x&&x.rc?'<i class="rc" title="Roja"></i>':x&&x.yc?'<i class="yc" title="Amarilla"></i>':'';
+    const pc=pos?colOf(pos):'';
+    const posTag=pos?`<span class="pos" style="color:${pc};background:${pc}26">${esc(pos)}</span>`:'';
+    const on=x&&x.on!=null?+x.on:0,off=x&&x.off!=null?+x.off:90;
+    const mins=x?`${on}'–${off}'`:'—';
+    return `<div class="mrep-p${x&&x.id===mvp.id?' mvp':''}">${posTag}<span class="n">${esc(name)}</span>${ev.join('')}${card}<span class="mins">${mins}</span><b>${r!=null?(+r).toFixed(1):'—'}</b></div>`;
+  };
+  const block=(arr,team)=>{
+    const starters=arr.filter(x=>(x.on||0)===0).sort((a,b)=>posKey(a.p)-posKey(b.p));
+    const playedSubs=arr.filter(x=>(x.on||0)>0).sort((a,b)=>a.on-b.on||posKey(a.p)-posKey(b.p));
+    const bench=team&&team.bench?team.bench:[];
+    const unused=[];
+    bench.forEach(id=>{
+      if(arr.some(x=>x.id===id))return;
+      const p=team.players.find(x=>x.id===id);
+      if(p)unused.push(p);
+    });
+    unused.sort((a,b)=>posKey(ppOf(a)[0])-posKey(ppOf(b)[0]));
+    let out=`<div class="mrep-group">Titulares</div>`;
+    out+=starters.length?starters.map(x=>rowOf(x,null)).join(''):'<p class="muted-s" style="padding:4px 0">—</p>';
+    if(playedSubs.length||unused.length){
+      out+=`<div class="mrep-group">Suplentes</div>`;
+      out+=playedSubs.map(x=>rowOf(x,null)).join('');
+      out+=unused.map(p=>rowOf(null,p)).join('');
+    }
+    return out;
+  };
   return `<div class="mrep">
     <div class="subh">Estadísticas del partido</div>
     ${stat('Posesión',poss[0],poss[1],poss[0]+'%',poss[1]+'%')}
@@ -24189,9 +24212,10 @@ function matchReportHTML(rp,hc,ac){
     ${stat('Goles esperados',xg[0],xg[1],xg[0].toFixed(2),xg[1].toFixed(2))}
     <div class="mrep-notes-head"><div class="subh">Notas del partido</div><span class="mrep-mvp" title="MVP del partido">${MREP_STAR}<b>${esc(mvp.n)}</b><span class="rt">(${mvp.r.toFixed(1)})</span></span></div>
     <div class="mrep-cols-head"><span>${esc(hc.short||hc.name)}</span><span>${esc(ac.short||ac.name)}</span></div>
-    <div class="mrep-cols"><div>${col(rh)}</div><div>${col(ra)}</div></div>
+    <div class="mrep-cols"><div>${block(rh,TH)}</div><div>${block(ra,TA)}</div></div>
   </div>`;
 }
+
 function cupSheet(res){
   const x=res.cups.find(y=>y.t.h===state.club||y.t.a===state.club)||res.cups[0];if(!x)return;
   if(x.league){
@@ -24208,7 +24232,7 @@ function cupSheet(res){
     <div class="scorers"><div>${sc('h')}</div><div class="r">${sc('a')}</div></div>
     ${posTxt?`<p style="text-align:center;margin-top:6px">${posTxt}</p>`:''}
     </div>
-    <div class="res-scroll">${matchReportHTML(t.rp,hc,ac)}${othersL?`<div class="subh">Resto de la jornada</div>${othersL}`:''}</div>
+    <div class="res-scroll">${matchReportHTML(t.rp,hc,ac,state.teams[t.h],state.teams[t.a])}${othersL?`<div class="subh">Resto de la jornada</div>${othersL}`:''}</div>
     <div class="row-btns"><button class="btn primary" data-act="round-ok">Continuar</button></div>`);
     return;
   }
@@ -24221,7 +24245,7 @@ function cupSheet(res){
     <div class="verdict ${cls}">${txt}</div>
     <div class="scorers"><div>${sc('h')}</div><div class="r">${sc('a')}</div></div>
     </div>
-    <div class="res-scroll">${matchReportHTML(t.rp,CLUBBY[t.h],CLUBBY[t.a])}</div>
+    <div class="res-scroll">${matchReportHTML(t.rp,CLUBBY[t.h],CLUBBY[t.a],state.teams[t.h],state.teams[t.a])}</div>
     <div class="row-btns"><button class="btn primary" data-act="round-ok">Continuar</button></div>`);
     return;
   }
@@ -24247,7 +24271,7 @@ function cupSheet(res){
   ${globalTxt}
   <p style="text-align:center;margin-top:6px">${endTxt}</p>
   </div>
-  <div class="res-scroll">${matchReportHTML(two?L.rp:t.rp,hc,ac)}${others?`<div class="subh">${two&&leg===0?'Resto de partidos de ida':'Resto de la eliminatoria'}</div>${others}`:''}</div>
+  <div class="res-scroll">${matchReportHTML(two?L.rp:t.rp,hc,ac,state.teams[home],state.teams[away])}${others?`<div class="subh">${two&&leg===0?'Resto de partidos de ida':'Resto de la eliminatoria'}</div>${others}`:''}</div>
   <div class="row-btns"><button class="btn primary" data-act="round-ok">Continuar</button></div>`);
 }
 /* pantalla completa de resultado (apartado propio, no hoja modal): res-top + res-scroll arriba, botón Continuar fijo abajo */
@@ -24296,7 +24320,7 @@ function roundSheet(res){
   <div class="verdict ${cls}">${txt}</div>
   <div class="scorers"><div>${sc('h')}</div><div class="r">${sc('a')}</div></div>
   <p style="text-align:center">Ahora eres ${after}º${rankDeltaHTML(diff)}.</p></div>
-  <div class="res-scroll">${matchReportHTML(mine.rp,hc,ac)}${cupsHtml}
+  <div class="res-scroll">${matchReportHTML(mine.rp,hc,ac,state.teams[mine.h],state.teams[mine.a])}${cupsHtml}
   <div class="subh">Resto de la jornada</div>${others}</div>
   <div class="row-btns"><button class="btn primary" data-act="round-ok">Continuar</button></div>`);
 }

@@ -44,6 +44,9 @@ setTimeout(() => {
       ok('informe del partido', !!m.rp);
       liveContinue();
       ok('partido cerrado', !LIVE && state.week === before + 1);
+      const tabs = document.getElementById('resp') && document.getElementById('resp')._tabs || [];
+      const notes = tabs.find(x => x[0] === 'notes');
+      ok('notas por grupos', !!notes && notes[2].includes('Titulares') && notes[2].includes('Suplentes') && notes[2].includes('—'));
       return out;
     })()`);
   } catch (e) {
