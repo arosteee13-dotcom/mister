@@ -16493,7 +16493,7 @@ function ptSheetHTML(){
   const list=opts.map(q=>{const w=trainWeeks(p,q),pen=Math.round((1-fitOf(p,q))*100),fam=pfOf(p)[q]||0,lv=posLevel(fam);
     return`<button class="act-b${sel===q?' pt-on':''}" data-act="pt-pos" data-pos="${q}"><span class="pb" style="color:${posCol(q)};background:${posCol(q)}26;margin-right:8px">${q}</span>${esc(POSNAME[q])}<small>${w} jornada${w>1?'s':''} · ${lv.l} (${fam}/20) · hoy rendiría un ${pen} % menos ahí</small></button>`}).join('');
   const detail=sel?`<p class="pm-note" style="margin:10px 0">Tardará <b>${trainWeeks(p,sel)} jornadas</b> en aprender ${esc(POSNAME[sel]).toLowerCase()}. Mientras entrena se centrará en: <b>${Object.keys(POS_ATTR[sel]).sort((a,b)=>POS_ATTR[sel][b]-POS_ATTR[sel][a]).slice(0,3).map(a=>ATTR_NAME[a]).join(', ')}</b>, y cada semana rendirá algo mejor en ese puesto.</p>`:'<p class="pm-note" style="margin:10px 0">Elige la posición que quieres que aprenda.</p>';
-  return`<h3>${esc(p.n)}</h3><p class="muted-s">Domina: ${learned.map(l=>`<b>${l}</b>`).join(', ')}. Fuera de esas posiciones rinde menos.</p><div class="pt-list">${list}</div>${detail}<div class="row-btns"><button class="btn ghost" data-act="sheet-close">Cancelar</button><button class="btn ${sel?'primary':'ghost'}" data-act="pt-go"${sel?'':' disabled'}>Empezar entrenamiento</button></div>`;
+  return`<h3>${esc(p.n)}</h3><p class="muted-s">Domina: ${learned.map(l=>`<b>${l}</b>`).join(', ')}. Fuera de esas posiciones rinde menos.</p><div class="pt-list">${list}</div>${detail}<div class="row-btns"><button class="btn ghost" data-act="pt-close">Cancelar</button><button class="btn ${sel?'primary':'ghost'}" data-act="pt-go"${sel?'':' disabled'}>Empezar entrenamiento</button></div>`;
 }
 /* Progresión durante la temporada: cada 3 jornadas cada jugador puede subir 1, bajar 1 o mantenerse.
    Todo el cambio de la temporada ocurre aquí; al empezar la siguiente solo se muestra lo que ha cambiado.
@@ -24131,7 +24131,7 @@ function trainingPanel(f){
   if(p.tr){
     const lv=posLevel(pfOf(p)[p.tr.pos]||0);
     learn=`<div class="ti-learn"><span>Aprendiendo <b>${esc(POSNAME[p.tr.pos]||p.tr.pos)}</b> · ${lv.l}</span><button class="btn ghost sm" data-act="pt-cancel" data-id="${p.id}">Cancelar</button></div>`;
-  }else learn=`<button class="btn ghost sm ti-learn-btn" data-act="pt-open-p" data-id="${p.id}">Aprender una nueva posición</button>`;
+  }else learn=`<button class="btn ghost sm ti-learn-btn" data-act="pt-open-p" data-id="${p.id}" data-src="profile">Aprender una nueva posición</button>`;
   return`<div class="subh sec-h" style="margin:12px 0 4px"><span>Entrenamiento individual</span></div><div class="ti-row"><small>Intensidad</small><div class="ti-pills">${it}</div></div><div class="ti-row"><small>Enfoque</small>${focus}</div><div class="ti-row"><small>Pierna mala</small><div class="ti-pills">${wfBtn}</div></div>${learn}`;
 }
 function focusManager(f){
@@ -24722,7 +24722,7 @@ function devTrainingSheetHTML(p){
   const wfBtn=`<div class="dev-sh-inline"><button class="ti-pill${p.wfTrain?' on':''}" data-act="dev-sheet-wf" data-id="${p.id}"${!wi||wf>=5?' disabled':''}>Entrenar pierna mala</button><span class="ti-wf">${wi?weakLabel(wf):'—'}</span></div>`;
   let learn;
   if(p.tr){const lv=posLevel(pfOf(p)[p.tr.pos]||0);learn=`<div class="dev-sh-learning"><div><b>${esc(POSNAME[p.tr.pos]||p.tr.pos)}</b><small>${lv.l} · aprendiendo</small></div><button class="btn ghost sm" data-act="dev-pos-cancel" data-id="${p.id}">Cancelar</button></div>`}
-  else learn=`<button class="dev-sh-action" data-act="pt-open-p" data-id="${p.id}"><span class="dev-sh-action-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="dev-sh-action-t"><b>Aprender nueva posición</b><small>Elige un puesto para entrenarlo</small></span><svg class="dev-sh-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>`;
+  else learn=`<button class="dev-sh-action" data-act="pt-open-p" data-id="${p.id}" data-src="dev"><span class="dev-sh-action-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="dev-sh-action-t"><b>Aprender nueva posición</b><small>Elige un puesto para entrenarlo</small></span><svg class="dev-sh-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>`;
   return`<div class="dev-sh-head"><div class="dev-sh-ava">${avatarHTML(p)}</div><div><b>${esc(cardName(p.n))}</b><small>${ppOf(p)[0]} · ${p.age}a. · <span style="color:${enCol};font-weight:700">${en}% energía</span></small><small class="dev-sh-mor">${moraleFaceHTML(p)} ${p.inj>0?'Lesionado':p.sus>0?'Sancionado':'Disponible'}</small></div><button class="cc-x" data-act="dev-sheet-close" aria-label="Cerrar">${xIcon}</button></div>
   <div class="dev-sh-sec"><div class="dev-sh-lbl">Intensidad</div><div class="ti-pills">${it}</div></div>
   <div class="dev-sh-sec"><div class="dev-sh-lbl">Atributos <span>${trainingFocusList(p).length}/3</span></div><button class="dev-sh-select" data-act="dev-attrs-open" data-id="${p.id}"><span>${esc(focusNames(p))}</span><svg class="dev-sh-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
@@ -25728,9 +25728,10 @@ const H={
   },
   'acad-up'(){const e=promoteYouth(ui.pm.id);if(e){toast(e);return}toast('Juvenil ascendido a la plantilla');closePlayer();renderGame()},
   'acad-out'(){releaseYouth(ui.pm.id);toast('Juvenil liberado');closePlayer();renderGame()},
-  'pt-open-p'(t){ui.pt={pid:t.dataset.id};openSheet(ptSheetHTML())},
+  'pt-open-p'(t){ui.ptBackSheet=t.dataset.src==='dev'?document.getElementById('sheet-body').innerHTML:null;ui.pt={pid:t.dataset.id};openSheet(ptSheetHTML())},
+  'pt-close'(){if(ui.ptBackSheet){const h=ui.ptBackSheet;ui.ptBackSheet=null;openSheet(h,true)}else closeSheet()},
   'pt-pos'(t){ui.pt.pos=t.dataset.pos;$('#sheet-body').innerHTML=ptSheetHTML()},
-  'pt-go'(){const e=startPosTraining(ui.pt.pid,ui.pt.pos);if(e){toast(e);return}toast('Entrenamiento iniciado');closeSheet();renderPM();renderGame()},
+  'pt-go'(){const e=startPosTraining(ui.pt.pid,ui.pt.pos);if(e){toast(e);return}toast('Entrenamiento iniciado');if(ui.ptBackSheet&&ui.devPid){ui.ptBackSheet=null;refreshDevSheet()}else{ui.ptBackSheet=null;closeSheet();renderPM();renderGame()}},
   'pt-cancel'(t){cancelPosTraining(t.dataset.id);renderPM();renderGame()},
   'fac-up'(t){const e=startWork(t.dataset.k);toast(e||'Obras iniciadas');renderGame()},
   'set-role'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;const r=t.dataset.r;if(r)f.p.role=r;else delete f.p.role;f.p.disc=0;if(f.ctx==='mine')fixLineup(me());saveGame();renderPM();renderGame()},
