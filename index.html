@@ -1079,15 +1079,25 @@ button.offer-h:hover b{color:var(--accent)}
 .pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pf-grid.three{grid-template-columns:repeat(3,1fr)}
 .pf-c{padding:7px 9px;border-radius:12px;background:rgba(220,240,228,.04);border:1px solid var(--line);min-width:0}
 .pf-c b{display:block;font:600 13px var(--ui);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pf-c.pf-c-long small{font-size:9px;letter-spacing:0}.leg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}.career-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;margin:6px 0 8px;background:rgba(220,240,228,.025)}
-.career-table{width:100%;min-width:610px;border-collapse:collapse;font-size:11.5px;color:var(--text)}
-.career-table th,.career-table td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-.career-table th{font:600 9.5px var(--ui);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:rgba(220,240,228,.035)}
+.pf-c.pf-c-long small{font-size:9px;letter-spacing:0}.leg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}.career-wrap{max-width:100%;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;margin:6px 0 8px;background:rgba(220,240,228,.025)}
+.career-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:10.5px;color:var(--text)}
+.career-table th,.career-table td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.career-table th{font:600 8.5px var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:rgba(220,240,228,.035)}
+.career-table th:first-child,.career-table td:first-child{width:64px;text-align:left;color:var(--muted);font-size:8px;letter-spacing:0}
+.career-table th:nth-child(3),.career-table td:nth-child(3){width:32px;text-align:center}
+.career-table th:nth-child(4),.career-table td:nth-child(4){width:38px;text-align:center}
+.career-table th:nth-child(5),.career-table td:nth-child(5){width:42px;text-align:center}
 .career-table td.left,.career-table th.left{text-align:left}
 .career-table tbody tr:last-child td{border-bottom:0}
 .career-table tr.now{background:var(--accent-soft)}
 .career-table tfoot td{font-weight:700;border-top:1px solid var(--line2);background:rgba(220,240,228,.04)}
 .career-table tbody tr:hover{background:rgba(220,240,228,.04)}
+.career-club{display:flex;align-items:center;gap:5px;min-width:0}
+.career-club img,.career-club svg{width:16px;height:16px;flex:none;object-fit:contain}
+.career-club-t{min-width:0;overflow:hidden}
+.career-club-t>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.career-club-t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px;color:var(--muted);line-height:1.15;margin-top:1px}
+.career-generic{display:inline-block;width:16px;height:16px;border-radius:50%;background:rgba(220,240,228,.12);flex:none}
 .leg{padding:8px 10px;border-radius:12px;background:rgba(220,240,228,.04);border:1px solid var(--line);min-width:0}
 .leg small{display:block;font:600 10px var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .leg b{display:block;margin-top:2px;font:600 12.5px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -23973,6 +23983,12 @@ function posTrainManager(f){
   return`${head}<p class="pm-note" style="margin:4px 0 8px">Plazas de entrenamiento: ${tr.length} de ${slots} en uso.${full?' No quedan libres: cancela un entrenamiento o mejora el nivel de Entrenamiento en las instalaciones del club.':''}</p><button class="btn ${full?'ghost':'primary'} sm" data-act="pt-open-p" data-id="${p.id}"${full?' disabled':''}>Aprender una nueva posición</button>`;
 }
 /* ---------- Historia, Palmarés y Posiciones del jugador ---------- */
+function careerClubHTML(name,comp){
+  const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const n=norm(name);
+  const c=(typeof CLUBS!=='undefined'?CLUBS:[]).find(x=>{const a=norm(x.name),b=norm(x.short);return a===n||b===n||(n.length>=5&&(a.includes(n)||n.includes(a)))});
+  return`<div class="career-club">${c?crestHTML(c,16):'<span class="career-generic"></span>'}<div class="career-club-t"><span>${esc(name)}</span>${comp&&comp!=='—'?`<small>${esc(comp)}</small>`:''}</div></div>`;
+}
 function pmHistoria(f){
   const p=f.p,gk=p.pos==='GK',S=typeof state!=='undefined'?state:null;
   const curId=f.ctx==='mine'?(S?S.club:null):f.ctx==='fam'?f.club:f.ctx==='loan'?(f.loan&&f.loan.to):f.ctx==='market'?p.from:f.club;
@@ -24010,8 +24026,8 @@ function pmHistoria(f){
   if(!list.length)return'<p class="pm-note" style="margin:14px 0 0">Sin historial de temporadas.</p>';
   const fmtRt=v=>v==null||!Number.isFinite(+v)?'—':(+v).toFixed(2).replace('.',',');
   const total=list.reduce((o,r)=>{o.ap+=(r.ap||0);o.g+=(r.g||0);if(typeof r.as==='number')o.as+=r.as;return o},{ap:0,g:0,as:0});
-  const row=r=>`<tr class="${r.now?'now':''}"><td>${r.season}</td><td class="left">${esc(r.club)}</td><td class="left">${esc(r.comp)}</td><td>${r.ap||0}</td><td>${r.g||0}</td><td>${typeof r.as==='number'?r.as:'—'}</td><td>${fmtRt(r.rt)}</td><td>${r.fee||'—'}</td></tr>`;
-  return`<div class="subh">Trayectoria</div><div class="career-wrap"><table class="career-table"><thead><tr><th>Temporada</th><th class="left">Equipo</th><th class="left">Competición</th><th>PJ</th><th>${gk?'GE':'Goles'}</th><th>${gk?'PAR':'Asist.'}</th><th>Media</th><th>Info</th></tr></thead><tbody>${list.map(row).join('')}</tbody><tfoot><tr><td colspan="3">Total</td><td>${total.ap}</td><td>${total.g}</td><td>${total.as}</td><td>—</td><td>—</td></tr></tfoot></table></div>`;
+  const row=r=>`<tr class="${r.now?'now':''}"><td>${r.season}</td><td class="left">${careerClubHTML(r.club,r.comp)}</td><td>${r.ap||0}</td><td>${r.g||0}</td><td>${fmtRt(r.rt)}</td></tr>`;
+  return`<div class="subh">Trayectoria</div><div class="career-wrap"><table class="career-table"><thead><tr><th>Temporada</th><th class="left">Equipo</th><th>PJ</th><th>${gk?'GE':'Goles'}</th><th>Media</th></tr></thead><tbody>${list.map(row).join('')}</tbody><tfoot><tr><td colspan="2">Total</td><td>${total.ap}</td><td>${total.g}</td><td>—</td></tr></tfoot></table></div>`;
 }
 function pmPalmares(f){
   const p=f.p,tr=allTrophiesOf(p);
