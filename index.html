@@ -22782,8 +22782,8 @@ function playerCard(p,clubId,opts){
   return`<button class="pcard${opts.starter?' starter':''}${hasOffer?' has-offer':''}${due?' has-renew':''}${lock?' locked':''}" data-act="${mk?'mkt-pl':'pl'}" data-id="${p.id}" data-club="${clubId}"${mk?` data-from="${mk.from||''}"${mk.free?' data-free="1"':''}`:''}>
     <div class="pc-av">${(p.loanIn&&!p.famDown)||due?`<div class="pc-flags">${p.loanIn&&!p.famDown?'<span class="tag ced">CED</span>':''}${due?'<span class="tag ren">Renovar</span>':''}</div>`:''}<div class="pc-photo" style="--pc1:${club.c1||'#1d2a24'};--pc2:${club.c2||'#0b1210'}">${avatarHTML(p)}</div></div>
     <div class="pc-main"><div class="pc-name"><span>${esc(nm)}</span>${opts.starter?'<i class="tt" title="Titular"></i>':''}${status?`<i class="pc-status ${status[0]}" title="${esc(status[1])}"></i>`:''}</div>
-      <div class="pc-meta"><span class="pc-age">${p.age}a.</span>${posChips}${mor}</div>
-      <div class="pc-fin"><span>${fmtV(p.val)}</span><span>${mk?(mk.free?'Libre · '+fmtW(p.wage):'Pide '+fmtM(mk.price)):fmtW(p.wage)}</span></div></div>
+      <div class="pc-meta"><span class="pc-age">${p.age}a.</span>${posChips}</div>
+      <div class="pc-fin"><span>${fmtV(p.val)}</span><span>${mk?(mk.free?'Libre · '+fmtW(p.wage):'Pide '+fmtM(mk.price)):fmtW(p.wage)}</span>${mor}</div></div>
     <div class="pc-right">
       <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}</b><small>GRL${dlHTML(p)}</small></div><div><b style="color:${ratingColor(pot)}">${pot}</b><small>POT</small></div></div>
       <div class="pc-foot"><div class="pc-role">${mk?(mk.free?(lock?'<span class="pc-club lib">No está interesado</span>':'<span class="pc-club lib">Agente libre</span>'):`<span class="pc-club">${mc?crestHTML(mc,16):''}<span>${esc(mc?mc.short:cname(mk.from))}</span></span>`):roleChip(role)}</div>
