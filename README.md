@@ -13,6 +13,8 @@ npm install
 npm test
 ```
 
-`npm test` ejecuta `tests/smoke.js` con jsdom: crea una partida ficticia, juega una jornada, comprueba el informe del partido, el calendario, los apartados de Finanzas y Noticias, las caritas de moral y el cajón inferior.
+`npm test` ejecuta `tests/smoke.js` y `tests/live.js` con jsdom: crea una partida ficticia, juega una jornada, comprueba el informe, el calendario, Finanzas/Noticias, las caritas y el cajón, y prueba el modo **Jugar** (pausa, táctica en directo y cierre).
+
+El modo **Jugar** está disponible en los partidos de liga; las copas y los playoffs siguen usando **Simular** por ahora.
 
 La base `players-db.json` (11 MB) está fuera de git para no engordar el historial con cada actualización de plantillas. El código y los tests sí se versionan.

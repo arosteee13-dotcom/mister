@@ -1,8 +1,8 @@
 # MyManager — notas de trabajo (para reducir contexto/tokens)
 
-Juego de manager en **dos ficheros**: `index.html` (todo el `<script>`) + **`players-db.json`** (base de datos real: UNA línea minificada de ~6 MB, formato v2 `{v:2,players:{idClub:[[fila],...]},attr,foot,photo}`). Sin build ni git.
+Juego de manager en **dos ficheros**: `index.html` (todo el `<script>`) + **`players-db.json`** (base de datos real: UNA línea minificada de ~6 MB, formato v2 `{v:2,players:{idClub:[[fila],...]},attr,foot,photo}`). Con git y test; sin build.
 ## TEST / GIT
-- `npm test` ejecuta `tests/smoke.js` (jsdom): crea partida ficticia, juega una jornada, comprueba informe, calendario, Finanzas/Noticias, caritas y cajón.
+- `npm test` ejecuta `tests/smoke.js` + `tests/live.js` (jsdom): partida ficticia, jornada, informe, calendario, Finanzas/Noticias, caritas, cajón y modo **Jugar** (solo liga: pausa, táctica en directo y cierre).
 - El repo usa git. `players-db.json` está en `.gitignore` por tamaño (11 MB): se versiona el código, no la base.
 - La antigua carpeta temporal `/var/folders/.../T/opencode/` con `chk_fast.js` ya no es necesaria.
 
