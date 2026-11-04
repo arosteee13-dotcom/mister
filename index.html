@@ -776,7 +776,29 @@ button.offer-h:hover b{color:var(--accent)}
 .htm em{font-style:normal;font-size:11px;color:var(--muted);font-weight:600}
 .ge{font-style:normal;font-size:9px;color:var(--muted);margin-left:1px;font-weight:600}
 .pt-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.pt-row .grow{flex:1;min-width:0}.pt-row small{display:block;color:var(--muted);font-size:12px;margin:2px 0 6px}
-.pt-list{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-height:46vh;overflow:auto}.pt-list .act-b{text-align:left}.pt-list .act-b small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px}.pt-list .act-b.pt-on{border-color:var(--accent);background:rgba(159,230,189,.1)}
+.pt-head{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.pt-head-ava{width:48px;height:48px;border-radius:13px;overflow:hidden;background:rgba(220,240,228,.06);display:grid;place-items:center;flex:none}
+.pt-head-ava img,.pt-head-ava svg{width:100%;height:100%;object-fit:cover}
+.pt-head-t{min-width:0;flex:1}
+.pt-head h3{margin:0;font:700 18px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-head p{margin:1px 0 4px;font-size:10px;color:var(--muted)}
+.pt-learned{display:flex;flex-wrap:wrap;gap:3px}
+.pt-pos-chip{display:inline-flex;align-items:center;justify-content:center;height:18px;min-width:25px;padding:0 5px;border-radius:5px;font:700 8.5px var(--ui)}
+.pt-list{display:flex;flex-direction:column;gap:4px;margin:9px 0;max-height:40vh;overflow:auto}
+.pt-opt{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;padding:7px 9px;border-radius:11px;border:1px solid var(--line);background:rgba(220,240,228,.035);min-height:54px}
+.pt-opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.pt-opt-pos{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;font:700 9px var(--ui);flex:none}
+.pt-opt-main{min-width:0}
+.pt-opt-main b{display:block;font:600 12px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-opt-main small{display:block;font-size:9px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-opt-bar{display:block;height:3px;border-radius:2px;background:rgba(220,240,228,.1);margin-top:4px;overflow:hidden}
+.pt-opt-bar i{display:block;height:100%;border-radius:2px}
+.pt-opt-pen{font:700 9px var(--ui);color:#f08c7c;white-space:nowrap}
+.pt-detail{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:11px;border:1px solid var(--line2);background:rgba(220,240,228,.04);margin:2px 0 9px}
+.pt-detail>div{min-width:0}
+.pt-detail b{display:block;font:600 11.5px var(--display)}
+.pt-detail small{display:block;font-size:9px;color:var(--muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-hint{margin:4px 0 9px}
 .oop{color:#ef4444!important;font-weight:700}
 .attr .dl{font-size:11px;margin-left:3px;vertical-align:baseline}
 .hist tr.now td{background:rgba(159,230,189,.07)}
@@ -16491,12 +16513,15 @@ function positionTick(){
 function ptSheetHTML(){
   const st=ui.pt||{};
   const p=me().players.concat(...famList().map(f=>f.players)).find(x=>x.id===st.pid);if(!p)return'<p>Jugador no disponible.</p>';
-  const learned=ppOf(p),opts=Object.keys(POS_ATTR).filter(q=>!learned.includes(q));
-  const sel=st.pos;
-  const list=opts.map(q=>{const w=trainWeeks(p,q),pen=Math.round((1-fitOf(p,q))*100),fam=pfOf(p)[q]||0,lv=posLevel(fam);
-    return`<button class="act-b${sel===q?' pt-on':''}" data-act="pt-pos" data-pos="${q}"><span class="pb" style="color:${posCol(q)};background:${posCol(q)}26;margin-right:8px">${q}</span>${esc(POSNAME[q])}<small>${w} jornada${w>1?'s':''} · ${lv.l} (${fam}/20) · hoy rendiría un ${pen} % menos ahí</small></button>`}).join('');
-  const detail=sel?`<p class="pm-note" style="margin:10px 0">Tardará <b>${trainWeeks(p,sel)} jornadas</b> en aprender ${esc(POSNAME[sel]).toLowerCase()}. Mientras entrena se centrará en: <b>${Object.keys(POS_ATTR[sel]).sort((a,b)=>POS_ATTR[sel][b]-POS_ATTR[sel][a]).slice(0,3).map(a=>ATTR_NAME[a]).join(', ')}</b>, y cada semana rendirá algo mejor en ese puesto.</p>`:'<p class="pm-note" style="margin:10px 0">Elige la posición que quieres que aprenda.</p>';
-  return`<h3>${esc(p.n)}</h3><p class="muted-s">Domina: ${learned.map(l=>`<b>${l}</b>`).join(', ')}. Fuera de esas posiciones rinde menos.</p><div class="pt-list">${list}</div>${detail}<div class="row-btns"><button class="btn ghost" data-act="pt-close">Cancelar</button><button class="btn ${sel?'primary':'ghost'}" data-act="pt-go"${sel?'':' disabled'}>Empezar entrenamiento</button></div>`;
+  const learned=ppOf(p),opts=Object.keys(POS_ATTR).filter(q=>!learned.includes(q)),sel=st.pos;
+  const posBadge=(q,big)=>`<span class="${big?'pt-opt-pos':'pt-pos-chip'}" style="color:${posCol(q)};background:${posCol(q)}1f">${q}</span>`;
+  const list=opts.map(q=>{
+    const w=trainWeeks(p,q),pen=Math.round((1-fitOf(p,q))*100),fam=pfOf(p)[q]||0,lv=posLevel(fam),on=sel===q;
+    return`<button class="pt-opt${on?' on':''}" data-act="pt-pos" data-pos="${q}">${posBadge(q,true)}<span class="pt-opt-main"><b>${esc(POSNAME[q])}</b><small>${lv.l} · ${fam}/20 · ${w} jornada${w>1?'s':''}</small><span class="pt-opt-bar"><i style="width:${fam/20*100}%;background:${lv.c}"></i></span></span><span class="pt-opt-pen">${pen?`−${pen}%`:'0%'}</span></button>`;
+  }).join('');
+  const head=`<div class="pt-head"><div class="pt-head-ava">${avatarHTML(p)}</div><div class="pt-head-t"><h3>${esc(p.n)}</h3><p>Posiciones dominadas</p><div class="pt-learned">${learned.map(q=>posBadge(q)).join('')||'<span class="muted-s">—</span>'}</div></div></div>`;
+  const detail=sel?`<div class="pt-detail">${posBadge(sel,true)}<div><b>Aprender ${esc(POSNAME[sel]).toLowerCase()}</b><small>${trainWeeks(p,sel)} jornadas · desde ${posLevel(pfOf(p)[sel]||0).l} (${pfOf(p)[sel]||0}/20) · ${Object.keys(POS_ATTR[sel]).sort((a,b)=>POS_ATTR[sel][b]-POS_ATTR[sel][a]).slice(0,3).map(a=>ATTR_NAME[a]).join(', ')}</small></div></div>`:'<p class="pm-note pt-hint">Elige la posición que quieres que aprenda.</p>';
+  return`${head}<div class="pt-list">${list}</div>${detail}<div class="row-btns"><button class="btn ghost" data-act="pt-close">Cancelar</button><button class="btn ${sel?'primary':'ghost'}" data-act="pt-go"${sel?'':' disabled'}>Empezar entrenamiento</button></div>`;
 }
 /* Progresión durante la temporada: cada 3 jornadas cada jugador puede subir 1, bajar 1 o mantenerse.
    Todo el cambio de la temporada ocurre aquí; al empezar la siguiente solo se muestra lo que ha cambiado.
