@@ -21778,6 +21778,7 @@ function dbManagerHTML(){
      y selección de liga/club sin partida en curso pasan a mostrar nombres/jugadores reales); "Quitar"
      solo aparece en la que está activa y la desactiva SIN borrarla (vuelve a ficticio por defecto, pero
      sigue en la lista); "Borrar" la elimina por completo de este navegador (y la desactiva si lo estaba). */
+  const fileProto=typeof location!=='undefined'&&location.protocol==='file:';
   const rows=list.length?list.map(e=>{
     const active=DBMGR.activeId===e.id,linked=!!e.linked;
     /* en el flujo de "nueva partida" (ctx 'newgame') siempre hace falta un botón que continúe hacia el
@@ -21796,11 +21797,11 @@ function dbManagerHTML(){
     return`<div class="slot"><div class="slot-ico" style="color:var(--accent)">${ICO_DB.replace('<svg ','<svg width="26" height="26" ')}</div>
       <div class="slot-info"><div class="slot-h">${esc(e.name)}</div><div class="slot-l">${e.size} club${e.size===1?'':'es'} con plantilla</div><div class="slot-l">Importada el ${fmtDate(e.date)}</div>${active?'<div class="slot-l"><span class="tag" style="margin-left:0">En uso</span></div>':''}<div class="slot-l"><span class="tag" style="margin-left:0">${tag}</span></div></div>
       <div class="slot-act">${primaryBtn}${linkBtn}${replaceBtn}<button class="btn danger sm" data-act="db-delete" data-id="${e.id}">Borrar</button></div></div>`;
-  }).join(''):'<p class="muted-s" style="padding:8px 2px">Todavía no has importado ninguna base de datos de jugadores reales.</p>';
+  }).join(''):`<p class="muted-s" style="padding:8px 2px">${fileProto?'No hay ninguna base importada. Si has abierto <code>index.html</code> con doble clic, el navegador no puede leer <code>players-db.json</code> automáticamente. Impórtala con el botón + o sirve la carpeta con un servidor local.':'No hay ninguna base importada ni se ha encontrado <code>players-db.json</code> en el servidor. Comprueba que el archivo está en la misma carpeta e impórtala con el botón +.'}</p>`;
   const note=ctx==='newgame'
     ?'Elige qué base de datos usar en esta partida nueva. "Usar" también la deja activa globalmente (Museo y selección de liga fuera de partida). Para importar una base nueva, hazlo desde "Importar base de datos" en el menú principal.'
     :'"Usar" la deja activa globalmente: el Museo y la selección de liga/club (fuera de una partida en curso) mostrarán nombres y jugadores reales. "Enlazar…" vincula una base ya importada con su archivo para que se actualice sola: se relee al abrir el juego y al volver a la pestaña (pulsa "Actualizar" si el navegador pide permiso). "Quitar" la desactiva sin borrarla. Al pulsar "Actualizar" las plantillas se regeneran al momento (si no ves el cambio, vuelve a abrir la vista de la liga o del club). Las plantillas nuevas entran al empezar una partida nueva; una partida ya en curso sigue tal cual se creó.';
-  const uploadBtn=ctx==='newgame'?'':`<button class="btn primary icon-only" data-act="db-upload" aria-label="Subir archivo…" title="Subir archivo…">${uploadIcon}</button>`;
+  const uploadBtn=`<button class="btn primary icon-only" data-act="db-upload" aria-label="Importar base de datos…" title="Importar base de datos…">${uploadIcon}</button>`;
   const editBtn=ctx==='newgame'?'':`<button class="btn ghost icon-only" data-act="dbedit-open" aria-label="Editar base de datos" title="Editar base de datos">${editIcon}</button>`;
   const closeIco=ctx==='newgame'?backIcon:homeIcon,closeLbl=ctx==='newgame'?'Volver':'Cerrar';
   ui.dbNote=note;

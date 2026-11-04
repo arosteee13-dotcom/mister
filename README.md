@@ -4,7 +4,15 @@ Simulador de manager de fútbol en un único `index.html`, con la base de jugado
 
 ## Jugar
 
-Abre `index.html` en el navegador. No necesita build ni servidor.
+Abre `index.html` en el navegador. No necesita build.
+
+Para que el juego cargue automáticamente la base real del repositorio (`players-db.json`), sírvelo con:
+
+```bash
+npm start
+```
+
+y abre `http://localhost:8080`. Si abres el archivo con doble clic (`file://`), el navegador no puede leer `players-db.json` solo: usa **Importar base de datos** en la pantalla de inicio.
 
 ## Comprobaciones
 
