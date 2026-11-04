@@ -1099,13 +1099,16 @@ button.offer-h:hover b{color:var(--accent)}
 .stats-table tbody tr:last-child td{border-bottom:0}
 .stats-table tbody tr:hover{background:rgba(220,240,228,.04)}
 .career-wrap{max-width:100%;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;margin:6px 0 8px;background:rgba(220,240,228,.025)}
-.career-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:10.5px;color:var(--text)}
+.career-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:9.5px;color:var(--text)}
 .career-table th,.career-table td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .career-table th{font:600 8.5px var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:rgba(220,240,228,.035)}
-.career-table th:first-child,.career-table td:first-child{width:64px;text-align:left;color:var(--muted);font-size:8px;letter-spacing:0}
-.career-table th:nth-child(3),.career-table td:nth-child(3){width:32px;text-align:center}
-.career-table th:nth-child(4),.career-table td:nth-child(4){width:38px;text-align:center}
-.career-table th:nth-child(5),.career-table td:nth-child(5){width:42px;text-align:center}
+.career-table th:first-child,.career-table td:first-child{width:46px;text-align:left;color:var(--muted);font-size:8px;letter-spacing:0}
+.career-table th:nth-child(3),.career-table td:nth-child(3){width:30px;text-align:center}
+.career-table th:nth-child(4),.career-table td:nth-child(4){width:34px;text-align:center}
+.career-table th:nth-child(5),.career-table td:nth-child(5){width:22px;text-align:center}
+.career-table th:nth-child(6),.career-table td:nth-child(6){width:26px;text-align:center}
+.career-table th:nth-child(7),.career-table td:nth-child(7){width:26px;text-align:center}
+.career-table th:nth-child(8),.career-table td:nth-child(8){width:32px;text-align:center}
 .career-table td.left,.career-table th.left{text-align:left}
 .career-table tbody tr:last-child td{border-bottom:0}
 .career-table tr.now{background:var(--accent-soft)}
@@ -24017,7 +24020,7 @@ function pmHistoria(f){
   /* historial real importado de FMInside */
   (REAL_CAREER[p.n]||[]).forEach(r=>rows.push({
     y:r.y,season:r.y+'/'+String(r.y+1).slice(-2),club:r.club,comp:r.comp||'—',
-    ap:r.apps||0,g:r.goals||0,as:null,rt:null,fee:'—',real:true
+    ap:r.apps||0,g:r.goals||0,as:null,yc:null,rc:null,rt:null,fee:'—',real:true
   }));
   /* historial de la partida */
   (p.hist||[]).forEach(x=>{
@@ -24028,6 +24031,7 @@ function pmHistoria(f){
         y,season:y+'/'+String(y+1).slice(-2),club:t.id?cname(t.id):'—',comp:t.id?compOf(t.id):'—',
         ap:t.ap!=null?t.ap:(x.ap||0),g:gk?((t.ge!=null?t.ge:x.ge)||0):((t.g!=null?t.g:x.g)||0),
         as:gk?(t.sv!=null?t.sv:x.sv):(t.as!=null?t.as:x.as),
+        yc:t.yc!=null?t.yc:x.yc,rc:t.rc!=null?t.rc:x.rc,
         rt:t.rt!=null?t.rt:x.rt,fee:feeFor(x.s),real:false
       });
     });
@@ -24037,6 +24041,7 @@ function pmHistoria(f){
     const y=2026+(S.season||1)-1;
     rows.push({y,season:y+'/'+String(y+1).slice(-2),club:curId?cname(curId):'—',comp:compOf(curId),
       ap:p.ap||0,g:gk?(p.ge||0):(p.g||0),as:gk?(p.sv||0):(p.as||0),
+      yc:p.yc||0,rc:p.rc||0,
       rt:(p.ap||0)?((p.rt||0)/p.ap):null,fee:feeFor(S.season),real:false,now:true});
   }
   const map=new Map();
@@ -24044,9 +24049,9 @@ function pmHistoria(f){
   const list=[...map.values()].sort((a,b)=>b.y-a.y);
   if(!list.length)return'<p class="pm-note" style="margin:14px 0 0">Sin historial de temporadas.</p>';
   const fmtRt=v=>v==null||!Number.isFinite(+v)?'—':(+v).toFixed(2).replace('.',',');
-  const total=list.reduce((o,r)=>{o.ap+=(r.ap||0);o.g+=(r.g||0);if(typeof r.as==='number')o.as+=r.as;return o},{ap:0,g:0,as:0});
-  const row=r=>`<tr class="${r.now?'now':''}"><td>${r.season}</td><td class="left">${careerClubHTML(r.club,r.comp)}</td><td>${r.ap||0}</td><td>${r.g||0}</td><td>${fmtRt(r.rt)}</td></tr>`;
-  return`<div class="subh">Trayectoria</div><div class="career-wrap"><table class="career-table"><thead><tr><th>Temporada</th><th class="left">Equipo</th><th>PJ</th><th>${gk?'GE':'Goles'}</th><th>Media</th></tr></thead><tbody>${list.map(row).join('')}</tbody><tfoot><tr><td colspan="2">Total</td><td>${total.ap}</td><td>${total.g}</td><td>—</td></tr></tfoot></table></div>`;
+  const total=list.reduce((o,r)=>{o.ap+=(r.ap||0);o.g+=(r.g||0);if(typeof r.as==='number')o.as+=r.as;if(typeof r.yc==='number')o.yc+=r.yc;if(typeof r.rc==='number')o.rc+=r.rc;return o},{ap:0,g:0,as:0,yc:0,rc:0});
+  const row=r=>`<tr class="${r.now?'now':''}"><td>${r.season}</td><td class="left">${careerClubHTML(r.club,r.comp)}</td><td>${r.ap||0}</td><td>${r.g||0}</td><td>${typeof r.as==='number'?r.as:'—'}</td><td>${typeof r.yc==='number'?r.yc:'—'}</td><td>${typeof r.rc==='number'?r.rc:'—'}</td><td>${fmtRt(r.rt)}</td></tr>`;
+  return`<div class="subh">Trayectoria</div><div class="career-wrap"><table class="career-table"><thead><tr><th title="Temporada">Temp.</th><th class="left">Equipo</th><th>PJ</th><th>${gk?'GE':'Goles'}</th><th title="Asistencias">A</th><th title="Amarillas">TA</th><th title="Rojas">TR</th><th>Med</th></tr></thead><tbody>${list.map(row).join('')}</tbody><tfoot><tr><td colspan="2">Total</td><td>${total.ap}</td><td>${total.g}</td><td>${total.as}</td><td>${total.yc}</td><td>${total.rc}</td><td>—</td></tr></tfoot></table></div>`;
 }
 function pmPalmares(f){
   const p=f.p,tr=allTrophiesOf(p);
