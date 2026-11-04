@@ -34,6 +34,12 @@ setTimeout(() => {
       ok('arranca Jugar', startLiveMatch());
       ok('overlay abierto', document.getElementById('live').classList.contains('open'));
       LIVE.paused = true;
+      ui.liveAct = 'shout';
+      renderLive();
+      ok('ocho gritos', LV_SHOUTS.length === 8 && document.getElementById('live').innerHTML.includes('Encourage') && document.getElementById('live').innerHTML.includes('Berate'));
+      liveActPick(0);
+      ok('grito aplicado', LIVE.fx && LIVE.fx.length > 0);
+      ui.liveAct = null;
       openSheet(liveTacticsHTML());
       ok('táctica en directo', document.getElementById('sheet').classList.contains('open') && document.getElementById('sheet-body').innerHTML.includes('Táctica en directo'));
       closeSheet();

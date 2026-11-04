@@ -1303,6 +1303,8 @@ details.rd,.rd{padding:12px 0;border-top:1px solid var(--line)}
 .act-list{display:flex;flex-direction:column;gap:10px}
 .act-btn{width:100%;text-align:left;padding:16px 16px;border-radius:16px;border:1px solid var(--line2);background:rgba(220,240,228,.05);color:var(--text);font:600 15px/1.35 var(--ui)}
 .act-btn.big{font-weight:500;font-size:15px;line-height:1.45;padding:18px 16px}
+.act-btn small{display:block;margin-top:3px;font:500 10.5px/1.3 var(--ui);color:var(--muted)}
+.act-btn b{font-weight:700}
 .act-btn:active{background:var(--accent-soft);border-color:var(--accent)}
 .act-cancel{align-self:center;border:0;background:transparent;color:var(--muted);font:600 12.5px var(--ui);padding:8px 14px}
 .live-act.fb{min-height:46vh;justify-content:center;align-items:center}
@@ -12608,8 +12610,9 @@ function liveMinute(){
   [['h',xh],['a',xa]].forEach(([sd,x])=>{const r=x*5.2+.03;let n=Math.floor(r)+(Math.random()<r%1?1:0);while(n-->0){LIVE.sh[sd]++;if(Math.random()<.36)LIVE.sot[sd]++}});
   let gh=rollGoals(xh);while(gh-->0)liveScore('h');
   let ga=rollGoals(xa);while(ga-->0)liveScore('a');
-  if(Math.random()<.016)liveCard('h');
-  if(Math.random()<.016)liveCard('a');
+  const cardH=LIVE.userSide==='h'?liveCardMul():1,cardA=LIVE.userSide==='a'?liveCardMul():1;
+  if(Math.random()<.016*cardH)liveCard('h');
+  if(Math.random()<.016*cardA)liveCard('a');
   if(Math.random()<.0005)liveInjury('h');
   if(Math.random()<.0005)liveInjury('a');
   if(LIVE.min<90){evaluarSustitucionIA('h',LIVE.min,LIVE.goals);evaluarSustitucionIA('a',LIVE.min,LIVE.goals)}
@@ -12978,11 +12981,22 @@ function liveFormation(f){
    ui.liveAct = null | 'shout' | 'half' | 'fb'. */
 const LV_COOLDOWN=5;   /* minutos de simulación entre gritos */
 const LV_SHOUTS=[
-  {t:'¡Vamos, animaos!',fx:{att:.015,mid:.015,def:.015},dur:8,fit:c=>c.gd<0?1:c.gd===0?.6:.2},
-  {t:'¡Exijo más intensidad!',fx:{att:.03,mid:.02,def:-.015},dur:8,fit:c=>c.gd<=0?.9:.2},
-  {t:'¡Mantened la concentración!',fx:{att:-.005,mid:0,def:.03},dur:10,fit:c=>c.gd>0?1:c.gd===0?.5:.1},
-  {t:'¡Calma, tened el balón!',fx:{att:-.005,mid:.03,def:.01},dur:10,fit:c=>c.gd>=0?.9:.3},
-  {t:'¡No os dejéis ir!',fx:{att:.02,mid:.02,def:.02},dur:8,fit:c=>c.min>=60?(c.gd<=0?1:.6):.4}
+  {t:'Animar',en:'Encourage',d:'Sube moral y aguante',fx:{att:.012,mid:.02,def:.022,card:-.05},dur:10,
+    fit:c=>clamp((c.gd<0?.45:0)+(c.mor<58?.3:0)+(c.oppOvr>c.myOvr+3?.2:0),.12,1)},
+  {t:'Pedir calma',en:'Calm Down',d:'Baja tensión y tarjetas',fx:{att:-.008,mid:.018,def:.024,card:-.35},dur:10,
+    fit:c=>clamp((c.cards>=2?.5:0)+(c.min>35?.15:0)+(c.gd<0?.15:0),.12,1)},
+  {t:'Pedir concentración',en:'Focus',d:'Mantén la defensa despierta',fx:{att:-.01,mid:.01,def:.04,card:-.08},dur:12,
+    fit:c=>clamp((c.gd===1?.65:0)+(c.min>=60?.2:0)+(c.gd>0?.1:0),.1,1)},
+  {t:'Alentar',en:'Fire Up',d:'Sube la intensidad',fx:{att:.04,mid:.022,def:-.022,card:.22},dur:8,
+    fit:c=>clamp((c.gd<=0?.5:0)+(c.min>=55?.2:0)+(c.xgFor<c.xgAg?.15:0),.1,1)},
+  {t:'Sin presión',en:'No Pressure',d:'Libera al equipo',fx:{att:.022,mid:.012,def:.01,card:-.12},dur:12,
+    fit:c=>clamp((c.oppOvr>c.myOvr+3?.5:0)+(!c.home?.25:0)+(c.gd<0?.1:0),.1,1)},
+  {t:'Exigir más',en:'Demand More',d:'Sube intensidad y foco',fx:{att:.03,mid:.024,def:.01,card:.12},dur:8,
+    fit:c=>clamp((c.gd<=0?.4:0)+(c.xgFor<=c.xgAg?.3:0)+(c.min>=45?.1:0),.1,1)},
+  {t:'Elogiar',en:'Praise',d:'Refuerza la confianza',fx:{att:.012,mid:.018,def:.02,card:-.08},dur:10,
+    fit:c=>clamp((c.gd>=2?.6:0)+(c.xgFor>c.xgAg?.25:0)+(c.gd>0?.1:0),.08,1)},
+  {t:'Abroncar',en:'Berate',d:'Riesgo alto; puede desmotivar',fx:{att:.03,mid:.012,def:-.018,card:.28},dur:8,risk:.18,
+    fit:c=>clamp((c.gd<=-2?.55:0)+(c.oppOvr<c.myOvr?.25:0)+(c.min>=60?.1:0),.05,1)}
 ];
 const LV_HALF={
   win:[
@@ -13007,11 +13021,19 @@ function liveActCtx(){
   const s=LIVE.userSide,o=s==='h'?'a':'h',T=s==='h'?LIVE.H:LIVE.A;
   const xi=LIVE.lineups[s].map(id=>T.players.find(p=>p.id===id)).filter(Boolean);
   const mor=xi.length?xi.reduce((a,p)=>a+morOf(p),0)/xi.length:60;
-  return{gd:LIVE.goals[s]-LIVE.goals[o],min:LIVE.min,mor,xgFor:LIVE.xg[s],xgAg:LIVE.xg[o],xi};
+  let cards=0;Object.values(LIVE.rec[s]||{}).forEach(r=>{cards+=(r.yc?2:0)+(r.rc?3:0)});
+  const my=liveStrength(s),opp=liveStrength(o);
+  return{gd:LIVE.goals[s]-LIVE.goals[o],min:LIVE.min,mor,cards,home:s==='h',myOvr:my.ovr,oppOvr:opp.ovr,xgFor:LIVE.xg[s],xgAg:LIVE.xg[o],xi};
 }
 /* tira el dado: la frase correcta para el momento y un grupo con buena moral dan más opciones de que funcione */
-function liveActOutcome(fit,mor){
-  let pBad=clamp(.22-.18*fit+(60-mor)/400,.03,.35),pGood=clamp(.2+.6*fit+(mor-60)/250,.1,.85);
+function liveCardMul(){
+  if(!LIVE||!LIVE.fx)return 1;
+  let m=1;LIVE.fx.forEach(f=>{if(LIVE.min<=f.until)m*=1+(f.card||0)});
+  return clamp(m,.4,1.8);
+}
+function liveActOutcome(fit,mor,risk){
+  risk=risk||0;
+  let pBad=clamp(.22-.18*fit+(60-mor)/400+risk,.03,.5),pGood=clamp(.2+.6*fit+(mor-60)/250-risk*.5,.08,.9);
   const sum=pBad+pGood;if(sum>1){pBad/=sum;pGood/=sum}
   const r=Math.random();
   return r<pGood?'good':r<pGood+pBad?'bad':'neutral';
@@ -13031,9 +13053,9 @@ function liveActPick(i){
     const st=c.gd>0?'win':c.gd<0?'lose':'draw';
     opt=LV_HALF[st][+i];if(!opt)return;dur=90-LIVE.min;LIVE.htUsed=true;
   }else return;
-  const res=liveActOutcome(opt.fit(c),c.mor);
+  const res=liveActOutcome(opt.fit(c),c.mor,opt.risk);
   const k=res==='good'?1:res==='neutral'?.35:0;
-  const fx=res==='bad'?{att:-.015,mid:-.015,def:-.015}:{att:opt.fx.att*k,mid:opt.fx.mid*k,def:opt.fx.def*k};
+  const fx=res==='bad'?{att:-.015,mid:-.015,def:-.015,card:.15}:{att:opt.fx.att*k,mid:opt.fx.mid*k,def:opt.fx.def*k,card:(opt.fx.card||0)*k};
   (LIVE.fx=LIVE.fx||[]).push({...fx,until:LIVE.min+dur});
   ui.liveFb={cls:res,t:liveActRoleLine(res,c)};
   ui.liveAct='fb';ui.liveSwap=true;
@@ -13045,7 +13067,7 @@ function liveActHTML(){
   if(ui.liveAct==='fb'){const f=ui.liveFb||{cls:'neutral',t:''};return `<div class="live-act swap fb ${f.cls}"><div class="act-fb">${esc(f.t)}</div></div>`}
   if(ui.liveAct==='shout'){
     return `<div class="live-act swap"><div class="act-h"><h3>Gritos desde la banda</h3><small>Elige qué le dices al equipo</small></div>
-    <div class="act-list">${LV_SHOUTS.map((x,i)=>`<button class="act-btn" data-act="live-act-pick" data-k="${i}">${esc(x.t)}</button>`).join('')}</div>
+    <div class="act-list">${LV_SHOUTS.map((x,i)=>`<button class="act-btn shout" data-act="live-act-pick" data-k="${i}"><b>${esc(x.t)}</b><small>${esc(x.en)} · ${esc(x.d)}</small></button>`).join('')}</div>
     <button class="act-cancel" data-act="live-act-close">Cancelar</button></div>`;
   }
   if(ui.liveAct==='half'){
