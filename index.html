@@ -1087,14 +1087,18 @@ button.offer-h:hover b{color:var(--accent)}
 .seg.pills{display:flex;gap:6px;margin:10px 0 6px}.seg.pills button{flex:1;height:34px;border-radius:999px;font-size:12.5px}
 .fmgrid.big .fma{padding:9px 2px;font-size:13.5px}.fmgrid.big .fma b{font-size:16px}
 .palgrid.sm{grid-template-columns:repeat(4,1fr);gap:6px}
-.pos-pitch{width:min(100%,220px);margin:4px auto 8px}
+.pos-pitch{width:min(100%,340px);margin:4px auto 8px}
 .pos-top{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}
 .pos-top-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .pos-top-h>span{font:700 10px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
 .pos-top-h>small{font-size:10px;color:var(--muted)}
 .pos-chips{display:flex;flex-wrap:wrap;gap:5px}
 .pos-chip{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:23px;padding:0 8px;border:1px solid;border-radius:7px;font:700 10.5px var(--ui);letter-spacing:.02em}
-.pos-main{text-align:center;margin:0 0 9px;font:600 13.5px var(--display);color:var(--text)}.pos-main span{color:var(--muted);font-weight:500}
+.pos-main{text-align:center;margin:0 0 9px;font:600 13.5px var(--display);color:var(--text)}.pos-main span{color:var(--muted);font-weight:500}.pos-key{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin:0 0 9px;font-size:9px;line-height:1.35;color:var(--muted)}
+.pos-key span{display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos-key i{width:6px;height:6px;border-radius:50%;flex:none}
+.pos-key b{color:var(--text);font-weight:700;flex:none}
+.pos-leg{margin-top:7px}
 .pm-mgmt .subh{margin:10px 0 4px!important;font-size:14px}
 .pm-mgmt .role{padding:5px 10px;font-size:12px}.pm-mgmt .rolepick{gap:5px}
 .pm-mgmt .pm-note{font-size:12px;margin:4px 0 0}
@@ -4118,7 +4122,7 @@ ACCR:'Wham Stadium',BART:'The Hive Stadium',BRRO:'Memorial Stadium',CHTO:'Whaddo
  };
 Object.assign(STADIUM,{ABHA:'Prince Sultan bin Abdulaziz Stadium',AHLI:'King Abdullah Sports City',ADIR:'Prince Turki bin Abdul Aziz Stadium',ETIF:'Al-Ettifaq Club Stadium',FAIS:'Al-Majma\'ah Sports City',FATH:'Al-Fateh Club Stadium',FAYH:'Al-Majma\'ah Sports City',HAZM:'Al-Hazem Club Stadium',HILA:'Kingdom Arena',ITTI:'King Abdullah Sports City',KHAL:'Prince Mohamed bin Fahd Stadium',KHOL:'Al-Hazem Club Stadium',NASR:'Al-Awwal Park',QADS:'Prince Mohamed bin Fahd Stadium',RIYA:'Prince Turki bin Abdul Aziz Stadium',SHAB:'Al-Shabab Club Stadium',TAAW:'King Abdullah Sport City Stadium',NEOM:'King Khalid Sport City Stadium'});
 const stadiumOf=id=>STADIUM[id]||'Estadio municipal';
-const PP_DEFAULT={GK:[['POR']],DF:[['DFC'],['LD','DFC'],['LI','MI'],['DFC','MCD'],['LD','MD']],MD:[['MC','MCD'],['MCO','MC'],['MC','MI'],['MCD','MC'],['MD','MC']],FW:[['DC'],['EI','DC'],['ED','MD'],['DC','MCO'],['EI','ED']]};
+const PP_DEFAULT={GK:[['POR']],DF:[['DFC'],['LD','DFC'],['LI','CAI'],['DFC','MCD'],['LD','CAD'],['CAI','MI'],['CAD','MD']],MD:[['MC','MCD'],['MCO','MC'],['MC','MI'],['MCD','MC'],['MD','MC']],FW:[['DC'],['EI','DC'],['ED','MD'],['DC','MCO'],['EI','ED']]};
 const PPC=new Map();
 function ppOf(p){
   if(p.pp&&p.pp.length)return p.pp;
@@ -4126,14 +4130,15 @@ function ppOf(p){
   if(!v||v.g!==p.pos){const o=PP_DEFAULT[p.pos]||[['MC']];v={g:p.pos,a:o[hashStr(String(p.id))%o.length]};PPC.set(p.id,v)}
   return v.a;
 }
-const POS_G={POR:'GK',LD:'DF',LI:'DF',DFC:'DF',MCD:'MD',MC:'MD',MCO:'MD',MI:'MD',MD:'MD',EI:'FW',ED:'FW',DC:'FW'};
-const POS_ORD={POR:0,DFC:1,LI:2,LD:3,MCD:4,MC:5,MCO:6,MI:7,MD:8,EI:9,ED:10,DC:11};
+const POS_G={POR:'GK',LI:'DF',CAI:'DF',DFC:'DF',LD:'DF',CAD:'DF',MCD:'MD',MC:'MD',MCO:'MD',MI:'MD',MD:'MD',EI:'FW',ED:'FW',DC:'FW'};
+const POS_ORD={POR:0,DFC:1,LI:2,CAI:3,LD:4,CAD:5,MCD:6,MC:7,MCO:8,MI:9,MD:10,EI:11,ED:12,DC:13};
 const POS_COL={GK:'#e8b866',DF:'#8fb4ff',MD:'#9fe6bd',FW:'#f08c7c'};
 const posCol=l=>POS_COL[POS_G[l]]||'#9fe6bd';
 const posChip=p=>{const l=ppOf(p)[0],c=posCol(l);return`<span class="pb" style="color:${c};background:${c}26">${l}</span>`};
 /* afinidad entre posiciones: en una posicion aprendida (principal o secundaria) rinde al 100 % */
 const SIM={};
 [['LD','LI',.86],['LD','MD',.93],['LI','MI',.93],['MD','ED',.94],['MI','EI',.94],['MD','MC',.93],['MI','MC',.93],['MC','MCD',.96],['MC','MCO',.96],['MCD','DFC',.92],['MCD','MCO',.92],['MCO','DC',.93],['MCO','ED',.92],['MCO','EI',.92],['DC','EI',.93],['DC','ED',.93],['EI','ED',.9],['DFC','LD',.9],['DFC','LI',.9],['LD','MCD',.88],['LI','MCD',.88],['MI','MD',.9],['MI','ED',.9],['MD','EI',.9]].forEach(([a,b,v])=>{SIM[a+'|'+b]=v;SIM[b+'|'+a]=v});
+Object.assign(SIM,{'LI|CAI':.96,'CAI|LI':.96,'LD|CAD':.96,'CAD|LD':.96,'CAI|MI':.92,'MI|CAI':.92,'CAD|MD':.92,'MD|CAD':.92,'CAI|EI':.82,'EI|CAI':.82,'CAD|ED':.82,'ED|CAD':.82,'CAI|CAD':.8,'CAD|CAI':.8});
 function simPos(a,b){
   if(a===b)return 1;if(SIM[a+'|'+b])return SIM[a+'|'+b];
   const ga=POS_G[a],gb=POS_G[b];if(ga==='GK'||gb==='GK')return .3;if(ga===gb)return .86;
@@ -7816,7 +7821,7 @@ const POS_ATTR={
   DC:{TIR:.35,FÍS:.2,REG:.15,RIT:.15,PAS:.15},EI:{RIT:.3,REG:.3,TIR:.2,PAS:.2},ED:{RIT:.3,REG:.3,TIR:.2,PAS:.2},
   MCO:{PAS:.35,REG:.3,TIR:.2,RIT:.15},MC:{PAS:.4,REG:.2,FÍS:.2,DEF:.2},MCD:{DEF:.4,PAS:.25,FÍS:.25,RIT:.1},
   MI:{RIT:.3,PAS:.3,REG:.25,FÍS:.15},MD:{RIT:.3,PAS:.3,REG:.25,FÍS:.15},
-  LI:{RIT:.3,DEF:.35,FÍS:.2,PAS:.15},LD:{RIT:.3,DEF:.35,FÍS:.2,PAS:.15},DFC:{DEF:.5,FÍS:.35,RIT:.15}
+  LI:{RIT:.3,DEF:.35,FÍS:.2,PAS:.15},LD:{RIT:.3,DEF:.35,FÍS:.2,PAS:.15},CAI:{RIT:.25,DEF:.3,FÍS:.2,PAS:.25},CAD:{RIT:.25,DEF:.3,FÍS:.2,PAS:.25},DFC:{DEF:.5,FÍS:.35,RIT:.15}
 };
 /* peso de cada atributo para un jugador: manda su posición principal, algo menos las secundarias y, si está entrenando una, esa pesa mucho */
 function attrFocus(p){
@@ -13828,7 +13833,7 @@ function mktEntries(f){
   });
   return out;
 }
-const MKT_POS=[['Porteros',[['POR','Portero (POR)']]],['Defensas',[['LI','Lateral izquierdo (LI)'],['DFC','Defensa central (DFC)'],['LD','Lateral derecho (LD)']]],['Centrocampistas',[['MCD','Mediocentro defensivo (MCD)'],['MC','Mediocentro (MC)'],['MCO','Mediapunta (MCO)'],['MI','Medio izquierdo (MI)'],['MD','Medio derecho (MD)']]],['Delanteros',[['EI','Extremo izquierdo (EI)'],['ED','Extremo derecho (ED)'],['DC','Delantero centro (DC)']]]];
+const MKT_POS=[['Porteros',[['POR','Portero (POR)']]],['Defensas',[['LI','Lateral izquierdo (LI)'],['CAI','Carrilero izquierdo (CAI)'],['DFC','Defensa central (DFC)'],['LD','Lateral derecho (LD)'],['CAD','Carrilero derecho (CAD)']]],['Centrocampistas',[['MCD','Mediocentro defensivo (MCD)'],['MC','Mediocentro (MC)'],['MCO','Mediapunta (MCO)'],['MI','Medio izquierdo (MI)'],['MD','Medio derecho (MD)']]],['Delanteros',[['EI','Extremo izquierdo (EI)'],['ED','Extremo derecho (ED)'],['DC','Delantero centro (DC)']]]];
 function mktSheetHTML(){
   const f=ui.mkt,fams=new Set(famIds());
   /* país de la liga -> liga -> equipo: cada nivel solo se activa cuando se ha elegido el anterior */
@@ -23998,18 +24003,18 @@ function pmPalmares(f){
   }
   return seg+body;
 }
-const POS_FULL={POR:'Portero',LI:'Lateral izq.',LD:'Lateral der.',DFC:'Central',MCD:'Mediocentro def.',MC:'Centrocampista',MCO:'Mediapunta',MI:'Interior izq.',MD:'Interior der.',EI:'Extremo izq.',ED:'Extremo der.',DC:'Delantero centro'};
-const POSMAP={POR:[50,92],LI:[14,74],DFC:[50,78],LD:[86,74],MCD:[50,62],MC:[50,46],MI:[14,46],MD:[86,46],MCO:[50,30],EI:[14,20],DC:[50,14],ED:[86,20]};
+const POS_FULL={POR:'Portero',LI:'Lateral izq.',CAI:'Carrilero izq.',DFC:'Central',LD:'Lateral der.',CAD:'Carrilero der.',MCD:'Mediocentro def.',MC:'Centrocampista',MCO:'Mediapunta',MI:'Interior izq.',MD:'Interior der.',EI:'Extremo izq.',ED:'Extremo der.',DC:'Delantero centro'};
+/* coordenadas del campo horizontal: la portería propia queda a la izquierda */
+const POSMAP={POR:[8,50],DFC:[24,50],LI:[26,21],CAI:[12,7],LD:[26,79],CAD:[12,93],MCD:[40,50],MC:[55,50],MCO:[70,50],MI:[61,18],MD:[61,82],EI:[89,18],DC:[92,50],ED:[89,82]};
 /* competencia en cada posición: color en vez de número */
 function posMapDiagram(p){
-  const Y=v=>+(v*1.33).toFixed(1);
-  const lines='<g fill="none" stroke="rgba(233,238,233,.18)" stroke-width=".6"><rect x="3" y="3" width="94" height="127" rx="1"/><path d="M3 66.5h94"/><circle cx="50" cy="66.5" r="10"/><rect x="26" y="3" width="48" height="18"/><rect x="26" y="112" width="48" height="18"/></g>';
   const fam=pfOf(p);
+  const lines='<g fill="none" stroke="rgba(233,238,233,.18)" stroke-width=".7"><rect x="3" y="3" width="127" height="94" rx="1"/><path d="M66.5 3v94"/><circle cx="66.5" cy="50" r="10"/><rect x="3" y="26" width="18" height="48"/><rect x="112" y="26" width="18" height="48"/><rect x="3" y="38" width="7" height="24"/><rect x="123" y="38" width="7" height="24"/><path d="M3 44h-2v12h2M130 44h2v12h-2"/></g>';
   const pts=Object.keys(POSMAP).map(code=>{
-    const[x,y]=POSMAP[code],cy=Y(y),lv=posLevel(fam[code]||0);
-    return`<circle cx="${x}" cy="${cy}" r="9" style="fill:${lv.c}"/><text x="${x}" y="${cy+1.9}" text-anchor="middle" font-size="5.6" font-weight="800" fill="${lv.k==='comp'?'#eafff1':'#0b1310'}">${code}</text>`;
+    const[x,y]=POSMAP[code],lv=posLevel(fam[code]||0);
+    return`<circle cx="${x}" cy="${y}" r="6.8" style="fill:${lv.c}"><title>${POS_FULL[code]||code} · ${lv.l} (${fam[code]||0}/20)</title></circle><text x="${x}" y="${y+1.65}" text-anchor="middle" font-size="4.5" font-weight="800" fill="${lv.k==='comp'||lv.k==='acc'?'#eafff1':'#0b1310'}">${code}</text>`;
   }).join('');
-  return`<svg viewBox="0 0 100 133" aria-hidden="true">${lines}${pts}</svg>`;
+  return`<svg viewBox="0 0 133 100" aria-label="Campo con las posiciones">${lines}${pts}</svg>`;
 }
 function pmPositions(f){
   const p=f.p,main=ppOf(p)[0];
@@ -24021,9 +24026,14 @@ function pmPositions(f){
     return `<span class="pos-chip" style="color:${lv.c};background:${lv.c}1f;border-color:${lv.c}55" title="${POS_FULL[k]||k} · ${lv.l} (${pf[k]}/20)">${k}</span>`;
   }).join('');
   const legend=`<div class="pos-leg">${POS_LEVELS.map(l=>`<span><i style="background:${l.c}"></i>${l.l}</span>`).join('')}</div>`;
+  const key=Object.keys(POS_ORD).sort((a,b)=>POS_ORD[a]-POS_ORD[b]).map(k=>{
+    const lv=posLevel(pf[k]||0);
+    return `<span><i style="background:${lv.c}"></i><b>${k}</b> ${POS_FULL[k]||k}</span>`;
+  }).join('');
   return`<div class="pos-top"><div class="pos-top-h"><span>Posiciones</span><small>Bien o perfecto</small></div><div class="pos-chips">${chips||'<span class="muted-s">—</span>'}</div></div>
   <div class="sy-pitch pos-pitch">${posMapDiagram(p)}</div>
-  <p class="pos-main">${POS_FULL[main]||main} <span>(${main}) · ${mainLv.l}</span></p>${legend}`;
+  <p class="pos-main">${POS_FULL[main]||main} <span>(${main}) · ${mainLv.l}</span></p>
+  <div class="pos-key">${key}</div>${legend}`;
 }
 /* ---------- estrellas (0,5 a 5) de calidad actual y potencial ---------- */
 const STAR_PATH='M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.6l1.2-6.5L2.5 9.5l6.6-.9z';
@@ -24037,7 +24047,7 @@ function starsHTML(n,cls){
   return`<span class="stars" title="${n} de 5">${out}</span>`;
 }
 /* los 3 atributos que más definen a cada posición */
-const KEY_ATTRS={POR:['REF','BLO','MAN'],DFC:['MAR','POS','ENT'],LI:['VEL','ENT','CEN'],LD:['VEL','ENT','CEN'],MCD:['ENT','POS','PAS'],MC:['PAS','VIS','DEC'],MCO:['VIS','TEC','PAS'],MI:['CEN','REG','VEL'],MD:['CEN','REG','VEL'],EI:['REG','VEL','CEN'],ED:['REG','VEL','CEN'],DC:['REM','DES','CAB']};
+const KEY_ATTRS={POR:['REF','BLO','MAN'],DFC:['MAR','POS','ENT'],LI:['VEL','ENT','CEN'],CAI:['VEL','ENT','CEN'],LD:['VEL','ENT','CEN'],CAD:['VEL','ENT','CEN'],MCD:['ENT','POS','PAS'],MC:['PAS','VIS','DEC'],MCO:['VIS','TEC','PAS'],MI:['CEN','REG','VEL'],MD:['CEN','REG','VEL'],EI:['REG','VEL','CEN'],ED:['REG','VEL','CEN'],DC:['REM','DES','CAB']};
 function pmInfo(f){
   const p=f.p,nat=natOf(p,f.club),own=f.ctx==='mine'||f.ctx==='fam',pot=Math.max(p.pot||p.ovr,p.ovr);
   const morVal=morOf(p),morCol=morVal>=65?'var(--accent)':morVal>=40?'var(--amber)':'var(--bad)';
