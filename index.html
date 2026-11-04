@@ -1181,7 +1181,36 @@ button.offer-h:hover b{color:var(--accent)}
 .ti-learn{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px;padding:7px 9px;border-radius:11px;background:rgba(220,240,228,.04);border:1px solid var(--line);font-size:11px;color:var(--muted)}
 .ti-learn b{color:var(--text)}
 .ti-learn .btn{height:26px;padding:0 8px;font-size:10px}
-.ti-learn-btn{width:100%;height:30px;margin-top:7px;font-size:11px}.ti-wf{font:600 10px var(--ui);color:var(--accent);white-space:nowrap;align-self:center;margin-left:2px}
+.ti-learn-btn{width:100%;height:30px;margin-top:7px;font-size:11px}.ti-block{display:flex;flex-direction:column;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:13px;background:rgba(220,240,228,.03);margin:3px 0 2px}
+.ti-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ti-label{display:flex;justify-content:space-between;align-items:center;font:700 9px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.ti-label small{font:600 9px var(--ui);letter-spacing:0;text-transform:none;color:var(--accent)}
+.ti-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;border-radius:10px;border:1px solid var(--line);background:rgba(220,240,228,.04)}
+.ti-seg-b{height:38px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:700 9.5px var(--ui);white-space:nowrap;padding:0 3px}
+.ti-seg-b.on{background:var(--accent-soft);color:var(--accent)}
+.ti-seg-b.intense.on{background:rgba(240,140,124,.12);color:#f08c7c}
+.ti-seg-b.rest.on{background:rgba(159,230,189,.08);color:var(--accent)}
+.ti-focus-field{height:38px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 9px;border-radius:9px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font:600 10.5px var(--ui);text-align:left}
+.ti-focus-field span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ti-focus-field svg{width:14px;height:14px;flex:none;color:var(--muted)}
+.ti-wf-line{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}
+.ti-wf-line>div small{display:block;font-size:9px;color:var(--text);margin-top:1px}
+.ti-switch{height:30px;display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:999px;border:1px solid var(--line2);background:rgba(220,240,228,.05);color:var(--muted);font:600 9px var(--ui)}
+.ti-switch i{width:20px;height:11px;border-radius:999px;background:rgba(220,240,228,.16);position:relative;transition:background .2s}
+.ti-switch i::after{content:'';position:absolute;left:2px;top:2px;width:7px;height:7px;border-radius:50%;background:var(--muted);transition:transform .2s,background .2s}
+.ti-switch.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.ti-switch.on i{background:rgba(159,230,189,.28)}
+.ti-switch.on i::after{transform:translateX(9px);background:var(--accent)}
+.ti-switch[disabled]{opacity:.45}
+.ti-learning{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0}
+.ti-learning b{display:block;font:600 11px var(--display)}.ti-learning small{display:block;font-size:9px;color:var(--muted)}
+.ti-learn-action{width:100%;display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:9px;border:1px solid var(--line2);background:rgba(159,230,189,.04);text-align:left}
+.ti-learn-ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.ti-learn-ic svg{width:17px;height:17px}
+.ti-learn-t{flex:1;min-width:0}
+.ti-learn-t b{display:block;font:600 11px var(--display);color:var(--text)}
+.ti-learn-t small{display:block;font-size:9px;color:var(--muted);margin-top:1px}
+.ti-chev{width:13px;height:13px;flex:none;color:var(--muted)}.ti-wf{font:600 10px var(--ui);color:var(--accent);white-space:nowrap;align-self:center;margin-left:2px}
 .ti-pill[disabled]{opacity:.45}
 .pm-mgmt .palgrid.sm{margin-top:4px}.dev-head{margin-bottom:7px}
 .dev-load{display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:4px}
@@ -24150,18 +24179,23 @@ function roleManager(f){
 }
 function trainingPanel(f){
   const p=f.p,own=f.ctx==='mine'||f.ctx==='fam';if(!own)return'';
-  const mode=p.ti||'normal';
-  const it=[['rest','Descanso'],['normal','Normal'],['intense','Intensa']].map(([k,l])=>`<button class="ti-pill${mode===k?' on':''}" data-act="ti-set" data-v="${k}">${l}</button>`).join('');
-  const focus=`<button class="ti-focus-btn" data-act="pm-attrs-open" data-id="${p.id}">${esc(focusNames(p))} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`;
+  const mode=p.ti||'normal',list=trainingFocusList(p);
+  const it=[['rest','Descanso'],['normal','Normal'],['intense','Intensa']].map(([k,l])=>`<button class="ti-seg-b ${mode===k?'on':''} ${k}" data-act="ti-set" data-v="${k}">${l}</button>`).join('');
+  const focus=`<button class="ti-focus-field" data-act="pm-attrs-open" data-id="${p.id}" title="${esc(focusNames(p))}"><span>${esc(focusNames(p))}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`;
   const wi=weakInfo(p),wf=wi?wi.weak:0;
-  const wfBtn=`<button class="ti-pill${p.wfTrain?' on':''}" data-act="wf-toggle"${!wi||wf>=5?' disabled':''}>Entrenar pierna mala</button><span class="ti-wf">${wi?weakLabel(wf):'—'}</span>`;
+  const wfLine=`<div class="ti-wf-line"><div><span class="ti-label">Pierna mala</span><small>${wi?weakLabel(wf):'—'}</small></div><button class="ti-switch${p.wfTrain?' on':''}" data-act="wf-toggle"${!wi||wf>=5?' disabled':''} aria-pressed="${!!p.wfTrain}"><i></i><span>Entrenar</span></button></div>`;
   let learn;
   if(p.tr){
     const lv=posLevel(pfOf(p)[p.tr.pos]||0);
-    learn=`<div class="ti-learn"><span>Aprendiendo <b>${esc(POSNAME[p.tr.pos]||p.tr.pos)}</b> · ${lv.l}</span><button class="btn ghost sm" data-act="pt-cancel" data-id="${p.id}">Cancelar</button></div>`;
-  }else learn=`<button class="btn ghost sm ti-learn-btn" data-act="pt-open-p" data-id="${p.id}" data-src="profile">Aprender una nueva posición</button>`;
-  return`<div class="subh sec-h" style="margin:12px 0 4px"><span>Entrenamiento individual</span></div><div class="ti-row"><small>Intensidad</small><div class="ti-pills">${it}</div></div><div class="ti-row"><small>Enfoque</small>${focus}</div><div class="ti-row"><small>Pierna mala</small><div class="ti-pills">${wfBtn}</div></div>${learn}`;
+    learn=`<div class="ti-learning"><div><b>${esc(POSNAME[p.tr.pos]||p.tr.pos)}</b><small>${lv.l} · aprendiendo</small></div><button class="btn ghost sm" data-act="pt-cancel" data-id="${p.id}">Cancelar</button></div>`;
+  }else learn=`<button class="ti-learn-action" data-act="pt-open-p" data-id="${p.id}" data-src="profile"><span class="ti-learn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="ti-learn-t"><b>Aprender nueva posición</b><small>Elige un puesto para entrenarlo</small></span><svg class="ti-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>`;
+  return`<div class="subh sec-h" style="margin:12px 0 4px"><span>Entrenamiento individual</span></div><div class="ti-block">
+  <div class="ti-field"><span class="ti-label">Intensidad</span><div class="ti-seg">${it}</div></div>
+  <div class="ti-field"><span class="ti-label">Enfoque <small>${list.length}/3</small></span>${focus}</div>
+  <div class="ti-field">${wfLine}</div>
+  <div class="ti-field"><span class="ti-label">Posición</span>${learn}</div></div>`;
 }
+
 function focusManager(f){
   const p=f.p,own=f.ctx==='mine'||f.ctx==='fam';if(!own)return'';
   const keys=trainAttrs(p),sel=focusOf(p);
