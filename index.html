@@ -24363,21 +24363,20 @@ function matchReportHTML(rp,hc,ac,TH,TA){
   };
   const block=(arr,team)=>{
     const starters=arr.filter(x=>(x.on||0)===0).sort((a,b)=>posKey(a.p)-posKey(b.p));
-    const playedSubs=arr.filter(x=>(x.on||0)>0).sort((a,b)=>a.on-b.on||posKey(a.p)-posKey(b.p));
     const bench=team&&team.bench?team.bench:[];
-    const unused=[];
+    const subs=arr.filter(x=>(x.on||0)>0).map(x=>({x,p:null,pos:x.p,on:x.on||0}));
     bench.forEach(id=>{
       if(arr.some(x=>x.id===id))return;
       const p=team.players.find(x=>x.id===id);
-      if(p)unused.push(p);
+      if(p)subs.push({x:null,p,pos:ppOf(p)[0],on:null});
     });
-    unused.sort((a,b)=>posKey(ppOf(a)[0])-posKey(ppOf(b)[0]));
+    /* todos los suplentes, jueguen o no, en el mismo orden de posición que los titulares */
+    subs.sort((a,b)=>posKey(a.pos)-posKey(b.pos)||(a.on==null?999:a.on)-(b.on==null?999:b.on));
     let out=`<div class="mrep-group">Titulares</div>`;
     out+=starters.length?starters.map(x=>rowOf(x,null)).join(''):'<p class="muted-s" style="padding:4px 0">—</p>';
-    if(playedSubs.length||unused.length){
+    if(subs.length){
       out+=`<div class="mrep-group">Suplentes</div>`;
-      out+=playedSubs.map(x=>rowOf(x,null)).join('');
-      out+=unused.map(p=>rowOf(null,p)).join('');
+      out+=subs.map(s=>rowOf(s.x,s.p)).join('');
     }
     return out;
   };
