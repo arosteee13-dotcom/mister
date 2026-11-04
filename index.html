@@ -7646,16 +7646,17 @@ function fixLegacy(p,at){if(!at)return genLegacy(p);const g=genLegacy(p),list=p.
    Jugadores de campo: 14 técnicos + 14 mentales + 8 físicos. Porteros: 12 propios.
    ATTR_OUT / ATTR_GK (arriba) pasan a ser las "áreas" de juego (Ritmo, Tiro, Pase...): se calculan a partir de los atributos de FM
    (compOf) y alimentan al motor, a los estilos y al enfoque de entrenamiento. */
-const FM_OUT_G=[['Técnicos',['COR','CEN','REG','REM','PTO','FAL','CAB','TLE','SLA','MAR','PAS','PEN','ENT','TEC']],
-  ['Mentales',['AGR','ANT','VAL','SER','CON','DEC','DET','TAL','LID','DES','POS','TRA','VIS','SAC']],
-  ['Físicos',['ACE','AGI','EQU','SLT','FFN','VEL','RES','FUE']]];
-const FM_GK_G=[['Portería',['REF','BLO','MAN','ALC','COM','UCU','SAL','PAT','EXC','PUN','LAN']],['Técnicos',['PAS','PTO','TEC']],
-  ['Mentales',['ANT','VAL','SER','CON','DEC','DET','LID','VIS']],['Físicos',['ACE','AGI','EQU','SLT','RES','FUE']]];
+const FM_OUT_G=[['Técnico',['CAB','CEN','PTO','ENT','MAR','PAS','REG','REM','TEC','TLE','FAL','PEN','COR','SLA','TLB']],
+  ['Mental',['AGR','ANT','POS','CON','DEC','DES','DET','TRA','LID','SAC','SER','TAL','VAL','VIS']],
+  ['Físico',['ACE','AGI','SLT','EQU','FUE','FFN','RES','VEL']]];
+const FM_GK_G=[['Portería',['ALC','BLO','COM','PTO','EXC','PUN','MAN','PAS','REF','SAL','LAN','PAT','UCU']],
+  ['Mental',['AGR','ANT','POS','CON','DEC','DES','DET','TRA','LID','SAC','SER','TAL','VAL','VIS']],
+  ['Físico',['ACE','AGI','SLT','EQU','FUE','FFN','RES','VEL']]];
 const FM_OUT=FM_OUT_G.flatMap(g=>g[1]),FM_GK=FM_GK_G.flatMap(g=>g[1]);
-const FM_NAME={COR:'Córners',CEN:'Centros',REG:'Regate',REM:'Remate',PTO:'Primer toque',FAL:'Faltas',CAB:'Cabeceo',TLE:'Tiros lejanos',SLA:'Saques largos',MAR:'Marcaje',PAS:'Pase',PEN:'Penaltis',ENT:'Entradas',TEC:'Técnica',
-  AGR:'Agresividad',ANT:'Anticipación',VAL:'Valentía',SER:'Serenidad',CON:'Concentración',DEC:'Toma de decisiones',DET:'Determinación',TAL:'Talento',LID:'Liderazgo',DES:'Desmarques',POS:'Colocación',TRA:'Trabajo en equipo',VIS:'Visión de juego',SAC:'Sacrificio',
-  ACE:'Aceleración',AGI:'Agilidad',EQU:'Equilibrio',SLT:'Alcance de salto',FFN:'Forma física natural',VEL:'Velocidad',RES:'Resistencia',FUE:'Fuerza',
-  ALC:'Alcance aéreo',MAN:'Mando en el área',COM:'Comunicación',EXC:'Excentricidad',BLO:'Blocaje',PAT:'Saque con el pie',UCU:'Uno contra uno',PUN:'Puñetazos (tendencia)',REF:'Reflejos',SAL:'Salidas',LAN:'Saque con la mano'};
+const FM_NAME={COR:'Saques de esquina',CEN:'Centros',REG:'Regate',REM:'Remate',PTO:'Control',FAL:'Balón parado',CAB:'Cabeceo',TLE:'Tiros lejanos',TLB:'Tiros libres',SLA:'Saques largos',MAR:'Marcaje',PAS:'Pase',PEN:'Penaltis',ENT:'Entradas',TEC:'Técnica',
+  AGR:'Agresividad',ANT:'Anticipación',VAL:'Valentía',SER:'Serenidad',CON:'Concentración',DEC:'Decisiones',DET:'Determinación',TAL:'Talento',LID:'Liderazgo',DES:'Desmarques',POS:'Colocación',TRA:'Juego en equipo',VIS:'Visión',SAC:'Sacrificio',
+  ACE:'Aceleración',AGI:'Agilidad',EQU:'Equilibrio',SLT:'Alcance de salto',FFN:'Recuperación física',VEL:'Velocidad',RES:'Resistencia',FUE:'Fuerza',
+  ALC:'Alcance aéreo',MAN:'Mando en el área',COM:'Comunicación',EXC:'Excentricidad',BLO:'Blocaje',PAT:'Saques de puerta',UCU:'Uno contra uno',PUN:'Golpeo de puños',REF:'Reflejos',SAL:'Salidas',LAN:'Saques de mano'};
 /* qué atributos de FM mueven cada "área" cuando un jugador progresa o aprende una posición */
 const AREA_FM={RIT:['VEL','ACE'],TIR:['REM','TLE','FAL','PEN','SER'],PAS:['PAS','VIS','CEN','COR'],REG:['REG','TEC','PTO','AGI'],DEF:['MAR','ENT','POS','ANT'],'FÍS':['FUE','SLT','EQU','RES','CAB']};
 const GK_AREA_FM={EST:['REF','UCU','SAL'],PAR:['BLO','UCU'],SAQ:['PAT','LAN','PAS'],REF:['REF'],COL:['MAN','ALC','COM']};
@@ -7677,7 +7678,7 @@ function fmGen(p,L){
   const RI=L.RIT/5,TI=L.TIR/5,PA=L.PAS/5,RG=L.REG/5,DF=L.DEF/5,FI=L['FÍS']/5,ov=p.ovr/5,old=age>=30?(age-29)*.25:0,yng=age<=22?(23-age)*.3:0;
   Object.assign(o,{
     VEL:RI+n(.7)-old,ACE:RI+n(.7)-old*.6,
-    REM:TI+1+n(.8),TLE:TI-1+n(1.2),FAL:TI-2+n(1.5),PEN:TI-1+n(1.2),SER:TI-.5+n(1.2)+(age>=26?.5:0),
+    REM:TI+1+n(.8),TLE:TI-1+n(1.2),FAL:TI-2+n(1.5),TLB:TI-2+n(1.5),PEN:TI-1+n(1.2),SER:TI-.5+n(1.2)+(age>=26?.5:0),
     PAS:PA+.8+n(.6),VIS:PA+.5+n(1),CEN:PA-1.5+n(1.5),COR:PA-1.5+n(1.5),
     REG:RG+.7+n(.8),TEC:RG-1+n(1),PTO:RG-.5+n(.9),AGI:RG-.5+n(1.1),
     MAR:DF+.3+n(.8),ENT:DF+.3+n(.8),POS:DF-.3+n(1),ANT:DF-.3+n(1),
@@ -7712,7 +7713,8 @@ function genAttrs(p){return fixAt(p,null)}
 /* atributos de FM del jugador (se generan/migran la primera vez que se piden: así las partidas antiguas no se rompen) */
 function attrsOf(p){
   if(p.at&&isFMat(p.at)){
-    if(p.pos==='GK'&&p.at.SER==null)p.at=fixAt(p,p.at);   /* porteros guardados con el modelo anterior de 12 atributos */
+    const list=p.pos==='GK'?FM_GK:FM_OUT;
+    if(list.some(k=>typeof p.at[k]!=='number'))p.at=fixAt(p,p.at);   /* completa fichas guardadas con modelos anteriores */
     return p.at;
   }
   const old=p.at||null;
