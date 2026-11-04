@@ -1068,6 +1068,7 @@ button.offer-h:hover b{color:var(--accent)}
 .pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pf-grid.three{grid-template-columns:repeat(3,1fr)}
 .pf-c{padding:7px 9px;border-radius:12px;background:rgba(220,240,228,.04);border:1px solid var(--line);min-width:0}
 .pf-c b{display:block;font:600 13px var(--ui);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-c.pf-c-long small{font-size:9px;letter-spacing:0}
 .pf-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .pf-k{padding:10px 6px;border-radius:12px;background:rgba(220,240,228,.04);border:1px solid var(--line);text-align:center}
 .pf-k b{display:block;font:700 26px/1 var(--display);margin-bottom:4px}
@@ -23950,9 +23951,9 @@ function pmInfo(f){
   const enCol=p.en>=70?'var(--accent)':p.en>=40?'var(--amber)':'var(--bad)';
   const estado=p.inj>0?`Lesionado · ${p.inj} j.`:p.sus>0?`Sancionado · ${p.sus} p.`:p.disc>=3?'Descontento':'Disponible';
   const estCol=p.inj>0||p.sus>0?'var(--bad)':p.disc>=3?'var(--amber)':'var(--accent)';
-  const cell=(l,v)=>`<div class="pf-c"><small>${l}</small><b>${v}</b></div>`;
+  const cell=(l,v,cls)=>`<div class="pf-c${cls?' '+cls:''}"><small>${l}</small><b>${v}</b></div>`;
   return`<div class="pf-stars"><div><small>Calidad actual</small>${starsHTML(pStarsOf(p.ovr))}</div><div><small>Potencial</small>${starsHTML(pStarsOf(pot),'pot')}</div></div>
-  <div class="subh">Datos</div><div class="pf-grid">${cell('Edad',p.age+' años')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'))}${cell('Pie',footOf(p))}${cell('Forma',Number.isFinite(p.fm)?p.fm.toFixed(1):'—')}</div>
+  <div class="subh">Datos</div><div class="pf-grid">${cell('Edad',p.age+' años')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'),'pf-c-long')}${cell('Pie',footOf(p))}${cell('Forma',Number.isFinite(p.fm)?p.fm.toFixed(1):'—')}</div>
   ${own?`<div class="subh">Estado</div><div class="pf-grid three"><div class="pf-c"><small>Energía</small><b style="color:${enCol}">${Math.round(p.en)}%</b></div><div class="pf-c"><small>Moral</small><b style="color:${morCol}">${Math.round(morVal)}%</b></div><div class="pf-c"><small>Estado</small><b style="color:${estCol}">${estado}</b></div></div>`:''}
   <div class="subh">Atributos</div>${fmAttrsHTML(p)}`;
 }
