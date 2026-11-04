@@ -1149,7 +1149,17 @@ button.offer-h:hover b{color:var(--accent)}
 .pos-key i{width:6px;height:6px;border-radius:50%;flex:none}
 .pos-key b{color:var(--text);font-weight:700;flex:none}
 .pos-leg{margin-top:7px}
-.pm-mgmt .subh{margin:10px 0 4px!important;font-size:14px}
+.pm-mgmt .subh{margin:8px 0 3px!important;font-size:14px}
+.ti-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0;min-width:0}
+.ti-row>small{font:600 9px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);flex:none}
+.ti-pills{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;min-width:0}
+.ti-pill{height:24px;padding:0 7px;border-radius:999px;border:1px solid var(--line2);background:rgba(220,240,228,.05);color:var(--muted);font:600 9.5px var(--ui);white-space:nowrap}
+.ti-pill.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.ti-learn{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px;padding:7px 9px;border-radius:11px;background:rgba(220,240,228,.04);border:1px solid var(--line);font-size:11px;color:var(--muted)}
+.ti-learn b{color:var(--text)}
+.ti-learn .btn{height:26px;padding:0 8px;font-size:10px}
+.ti-learn-btn{width:100%;height:30px;margin-top:7px;font-size:11px}
+.pm-mgmt .palgrid.sm{margin-top:4px}
 .pm-mgmt .role{padding:5px 10px;font-size:12px}.pm-mgmt .rolepick{gap:5px}
 .pm-mgmt .pm-note{font-size:12px;margin:4px 0 0}
 .pm-mgmt .pm-note .role,.pm-mgmt .pm-note .rchip{padding:2px 8px;font-size:11px;display:inline-block;vertical-align:middle}
@@ -7918,10 +7928,11 @@ function defaultFocus(p){
   const w=p.pos==='GK'?GK_FOCUS_W:(POS_ATTR[ppOf(p)[0]]||{});
   return trainAttrs(p).slice().sort((a,b)=>(w[b]||0)-(w[a]||0)).slice(0,2);
 }
+function trainingAreas(p){return p.pos==='GK'?ATTR_GK:['TIR','PAS','DEF','REG','RIT','FÍS']}
 function focusOf(p){
-  const keys=trainAttrs(p);
-  if(!p.trF||!p.trF.length||p.trF.some(a=>!keys.includes(a)))p.trF=defaultFocus(p);
-  return p.trF;
+  const areas=trainingAreas(p);
+  if(!p.tfArea||!areas.includes(p.tfArea))p.tfArea=defaultFocus(p)[0]||areas[0];
+  return [p.tfArea];
 }
 /* cambia el GRL y reparte el cambio en los atributos: al subir mejoran sobre todo los de su posición; al bajar caen más los que no usa
    (y en los veteranos, ritmo y físico). Así el motor de partidos ve mejoras coherentes con el puesto. */
@@ -16438,8 +16449,19 @@ function progressTick(r){
 function trainingTick(){
   const fb=(state.fac.train-1)/14;
   me().players.forEach(p=>{
-    /* progresión por entrenamiento hasta los 29 años (más lenta a partir de los 24) */
-    if(p.age<=29&&p.ovr<(p.pot||p.ovr)&&Math.random()<(.008+.03*fb)*(p.age<=23?1:p.age<=26?.6:.35)){const before=p.ovr;shiftOvr(p,1);bumpVal(p,before);news(`${p.n} mejora con los entrenamientos: GRL ${p.ovr}.`)}
+    if(p.inj>0)return;
+    const mode=p.ti||'normal';
+    if(mode==='rest'){p.en=clamp((p.en||100)+4,20,100);return}
+    /* más intensidad = más progreso, pero más desgaste y riesgo de lesión; aprender posición frena el atributo */
+    let boost=mode==='intense'?2.2:1;
+    if(p.tr)boost*=.55;
+    if(p.age<=29&&p.ovr<(p.pot||p.ovr)&&Math.random()<(.008+.03*fb)*(p.age<=23?1:p.age<=26?.6:.35)*boost){
+      const before=p.ovr;shiftOvr(p,1);bumpVal(p,before);news(`${p.n} mejora con los entrenamientos: GRL ${p.ovr}.`)
+    }
+    if(mode==='intense'){
+      p.en=clamp((p.en||100)-2,20,100);
+      if(rollInjury(p,.004))news(`${p.n} se lesiona entrenando a alta intensidad.`);
+    }
   });
 }
 function genIntake(){
@@ -23992,6 +24014,19 @@ function roleManager(f){
   const note=own?`<p class="pm-note">Sugerido por su GRL y su posición: ${roleChip(auto)}${p.role?' <button class="lnk" data-act="set-role" data-r="">Usar el sugerido</button>':''}</p>`:'';
   return`<div class="subh sec-h" style="margin:16px 0 4px"><span>Rol en la plantilla</span><button class="ibtn" data-act="role-info" aria-label="Información">i</button></div><div class="rolepick">${chips}</div>${note}`;
 }
+function trainingPanel(f){
+  const p=f.p,own=f.ctx==='mine'||f.ctx==='fam';if(!own)return'';
+  const mode=p.ti||'normal',areas=trainingAreas(p),area=focusOf(p)[0];
+  const it=[['rest','Descanso'],['normal','Normal'],['intense','Intensa']].map(([k,l])=>`<button class="ti-pill${mode===k?' on':''}" data-act="ti-set" data-v="${k}">${l}</button>`).join('');
+  const areaLabel=k=>k==='RIT'?'Velocidad':(ATTR_NAME[k]||k);
+  const focus=areas.map(k=>`<button class="ti-pill${area===k?' on':''}" data-act="tf-area" data-k="${k}" title="${areaLabel(k)}">${areaLabel(k)}</button>`).join('');
+  let learn;
+  if(p.tr){
+    const lv=posLevel(pfOf(p)[p.tr.pos]||0);
+    learn=`<div class="ti-learn"><span>Aprendiendo <b>${esc(POSNAME[p.tr.pos]||p.tr.pos)}</b> · ${lv.l}</span><button class="btn ghost sm" data-act="pt-cancel" data-id="${p.id}">Cancelar</button></div>`;
+  }else learn=`<button class="btn ghost sm ti-learn-btn" data-act="pt-open-p" data-id="${p.id}">Aprender una nueva posición</button>`;
+  return`<div class="subh sec-h" style="margin:12px 0 4px"><span>Entrenamiento individual</span></div><div class="ti-row"><small>Intensidad</small><div class="ti-pills">${it}</div></div><div class="ti-row"><small>Enfoque</small><div class="ti-pills">${focus}</div></div>${learn}`;
+}
 function focusManager(f){
   const p=f.p,own=f.ctx==='mine'||f.ctx==='fam';if(!own)return'';
   const keys=trainAttrs(p),sel=focusOf(p);
@@ -24182,9 +24217,9 @@ function pmMgmt(f){
   tr.forEach(t=>{const name=trophyName(CLUBBY[t.club],t.k),key=t.k+'|'+name;(groups[key]=groups[key]||{k:t.k,name,items:[]}).items.push(t)});
   const list=Object.values(groups).sort((a,b)=>b.items.length-a.items.length);
   const vit=`<div class="subh">Vitrina de trofeos</div>${list.length?`<div class="palgrid sm">${list.map(g=>`<div class="pal"><i>${trophyIcon(CLUBBY[g.items[0].club],g.k)}</i><b>${g.items.length}</b><span>${esc(g.name)}</span></div>`).join('')}</div>`:'<p class="pm-note" style="margin:4px 0 0">Todavía no ha ganado ningún título.</p>'}`;
-  const manage=(f.ctx==='market'||f.ctx==='academy')?'':roleManager(f)+focusManager(f);
-  const tail=(f.ctx==='market'||f.ctx==='academy')?'':posTrainManager(f);
-  return`<div class="pm-mgmt">${loanBox}${manage}${contract}${vit}${tail}</div>`;
+  const manage=(f.ctx==='market'||f.ctx==='academy')?'':roleManager(f);
+  const train=(f.ctx==='market'||f.ctx==='academy')?'':trainingPanel(f);
+  return`<div class="pm-mgmt">${loanBox}${manage}${train}${contract}${vit}</div>`;
 }
 function pmLoanBox(f){
   const p=f.p;if(!p.loanIn)return'';
@@ -25550,6 +25585,8 @@ const H={
   'pt-cancel'(t){cancelPosTraining(t.dataset.id);renderPM();renderGame()},
   'fac-up'(t){const e=startWork(t.dataset.k);toast(e||'Obras iniciadas');renderGame()},
   'set-role'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;const r=t.dataset.r;if(r)f.p.role=r;else delete f.p.role;f.p.disc=0;if(f.ctx==='mine')fixLineup(me());saveGame();renderPM();renderGame()},
+  'ti-set'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;f.p.ti=t.dataset.v;saveGame();renderPM()},
+  'tf-area'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;f.p.tfArea=t.dataset.k;saveGame();renderPM()},
   'tf-tog'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;const p=f.p,k=t.dataset.k;
     let sel=focusOf(p).slice();
     if(sel.includes(k))sel=sel.filter(a=>a!==k);else{if(sel.length>=2)sel.shift();sel.push(k)}
