@@ -4152,7 +4152,7 @@ const POS_LEVELS=[
   {k:'comp',min:10,c:'#eab308',l:'Competente',mult:.85},
   {k:'unc',min:6,c:'#f97316',l:'Poco convincente',mult:.80},
   {k:'awk',min:1,c:'#f87171',l:'Torpe',mult:.65},
-  {k:'ine',min:0,c:'#ef4444',l:'Improvisado',mult:.60}
+  {k:'ine',min:0,c:'#7a7f7d',l:'Improvisado',mult:.60}
 ];
 const posLevel=fam=>POS_LEVELS.find(l=>fam>=l.min)||POS_LEVELS[POS_LEVELS.length-1];
 const famFactor=fam=>posLevel(fam).mult;
