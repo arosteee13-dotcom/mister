@@ -1158,7 +1158,8 @@ button.offer-h:hover b{color:var(--accent)}
 .ti-learn{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px;padding:7px 9px;border-radius:11px;background:rgba(220,240,228,.04);border:1px solid var(--line);font-size:11px;color:var(--muted)}
 .ti-learn b{color:var(--text)}
 .ti-learn .btn{height:26px;padding:0 8px;font-size:10px}
-.ti-learn-btn{width:100%;height:30px;margin-top:7px;font-size:11px}
+.ti-learn-btn{width:100%;height:30px;margin-top:7px;font-size:11px}.ti-wf{font:600 10px var(--ui);color:var(--accent);white-space:nowrap;align-self:center;margin-left:2px}
+.ti-pill[disabled]{opacity:.45}
 .pm-mgmt .palgrid.sm{margin-top:4px}
 .pm-mgmt .role{padding:5px 10px;font-size:12px}.pm-mgmt .rolepick{gap:5px}
 .pm-mgmt .pm-note{font-size:12px;margin:4px 0 0}
@@ -16446,6 +16447,20 @@ function progressTick(r){
   });
   ch.sort((a,b)=>b.p.ovr-a.p.ovr).slice(0,3).forEach(({p,d})=>news(d>0?`${p.n} sube su nivel por su buen rendimiento: GRL ${p.ovr}.`:`${p.n} baja su nivel por su mal rendimiento: GRL ${p.ovr}.`));
 }
+function weakFootTick(p){
+  if(!p.wfTrain)return;
+  const info=weakInfo(p);if(!info||info.weak>=5){p.wfTrain=false;return}
+  if(p.wf==null)p.wf=info.weak;
+  const det=(p.at&&p.at.DET)||10,age=p.age||27;
+  const ageF=age<=22?1.35:age<=25?.85:age<=26?.45:.12;
+  const gain=Math.max(.08,(1+det/4)*ageF*.7);
+  p.wfP=(p.wfP||0)+gain;
+  if(p.wfP>=20){
+    p.wf=Math.min(5,info.weak+1);p.wfP=0;
+    news(`${p.n} mejora su pierna mala: ${weakLabel(p.wf)}.`);
+    if(p.wf>=5)p.wfTrain=false;
+  }
+}
 function trainingTick(){
   const fb=(state.fac.train-1)/14;
   me().players.forEach(p=>{
@@ -16455,6 +16470,8 @@ function trainingTick(){
     /* más intensidad = más progreso, pero más desgaste y riesgo de lesión; aprender posición frena el atributo */
     let boost=mode==='intense'?2.2:1;
     if(p.tr)boost*=.55;
+    if(p.wfTrain)boost*=.5;
+    weakFootTick(p);
     if(p.age<=29&&p.ovr<(p.pot||p.ovr)&&Math.random()<(.008+.03*fb)*(p.age<=23?1:p.age<=26?.6:.35)*boost){
       const before=p.ovr;shiftOvr(p,1);bumpVal(p,before);news(`${p.n} mejora con los entrenamientos: GRL ${p.ovr}.`)
     }
@@ -24020,12 +24037,14 @@ function trainingPanel(f){
   const it=[['rest','Descanso'],['normal','Normal'],['intense','Intensa']].map(([k,l])=>`<button class="ti-pill${mode===k?' on':''}" data-act="ti-set" data-v="${k}">${l}</button>`).join('');
   const areaLabel=k=>k==='RIT'?'Velocidad':(ATTR_NAME[k]||k);
   const focus=areas.map(k=>`<button class="ti-pill${area===k?' on':''}" data-act="tf-area" data-k="${k}" title="${areaLabel(k)}">${areaLabel(k)}</button>`).join('');
+  const wi=weakInfo(p),wf=wi?wi.weak:0;
+  const wfBtn=`<button class="ti-pill${p.wfTrain?' on':''}" data-act="wf-toggle"${!wi||wf>=5?' disabled':''}>Entrenar pierna mala</button><span class="ti-wf">${wi?weakLabel(wf):'—'}</span>`;
   let learn;
   if(p.tr){
     const lv=posLevel(pfOf(p)[p.tr.pos]||0);
     learn=`<div class="ti-learn"><span>Aprendiendo <b>${esc(POSNAME[p.tr.pos]||p.tr.pos)}</b> · ${lv.l}</span><button class="btn ghost sm" data-act="pt-cancel" data-id="${p.id}">Cancelar</button></div>`;
   }else learn=`<button class="btn ghost sm ti-learn-btn" data-act="pt-open-p" data-id="${p.id}">Aprender una nueva posición</button>`;
-  return`<div class="subh sec-h" style="margin:12px 0 4px"><span>Entrenamiento individual</span></div><div class="ti-row"><small>Intensidad</small><div class="ti-pills">${it}</div></div><div class="ti-row"><small>Enfoque</small><div class="ti-pills">${focus}</div></div>${learn}`;
+  return`<div class="subh sec-h" style="margin:12px 0 4px"><span>Entrenamiento individual</span></div><div class="ti-row"><small>Intensidad</small><div class="ti-pills">${it}</div></div><div class="ti-row"><small>Enfoque</small><div class="ti-pills">${focus}</div></div><div class="ti-row"><small>Pierna mala</small><div class="ti-pills">${wfBtn}</div></div>${learn}`;
 }
 function focusManager(f){
   const p=f.p,own=f.ctx==='mine'||f.ctx==='fam';if(!own)return'';
@@ -24174,12 +24193,13 @@ function starsHTML(n,cls){
 }
 /* los 3 atributos que más definen a cada posición */
 const KEY_ATTRS={POR:['REF','BLO','MAN'],DFC:['MAR','POS','ENT'],LI:['VEL','ENT','CEN'],CAI:['VEL','ENT','CEN'],LD:['VEL','ENT','CEN'],CAD:['VEL','ENT','CEN'],MCD:['ENT','POS','PAS'],MC:['PAS','VIS','DEC'],MCO:['VIS','TEC','PAS'],MI:['CEN','REG','VEL'],MD:['CEN','REG','VEL'],EI:['REG','VEL','CEN'],ED:['REG','VEL','CEN'],DC:['REM','DES','CAB']};
+function weakLabel(v){return v>=5?'Muy fuerte':v>=4?'Buena':v>=3?'Razonable':v>=2?'Débil':'Muy débil'}
+function weakInfo(p){const b=REAL_WEAK[p.n];if(!b)return null;return{foot:b.foot,weak:clamp(p.wf!=null?p.wf:b.weak,1,5)}}
 function legStrengthHTML(p){
-  const w=REAL_WEAK[p.n];if(!w||!w.weak)return'';
-  const f=w.foot||footOf(p),side=/^L/i.test(f)?'I':/^R/i.test(f)?'D':'A',weak=clamp(w.weak,1,5);
+  const w=weakInfo(p);if(!w)return'';
+  const f=w.foot||footOf(p),side=/^L/i.test(f)?'I':/^R/i.test(f)?'D':'A',weak=w.weak;
   const l=side==='I'||side==='A'?5:weak,r=side==='D'||side==='A'?5:weak;
-  const lbl=v=>v>=5?'Muy fuerte':v>=4?'Fuerte':v>=3?'Normal':v>=2?'Débil':'Muy débil';
-  const col=v=>v>=5?'#4ade80':v>=4?'#a3e635':v>=3?'#eab308':v>=2?'#f97316':'#ef4444';
+  const lbl=weakLabel,col=v=>v>=5?'#4ade80':v>=4?'#a3e635':v>=3?'#eab308':v>=2?'#f97316':'#ef4444';
   const bars=v=>Array.from({length:5},(_,i)=>`<i class="${i<v?'on':''}"></i>`).join('');
   return`<div class="subh">Piernas</div><div class="leg-grid"><div class="leg"><small>Pierna izquierda</small><b style="color:${col(l)}">${lbl(l)}</b><div class="legbar" style="--legc:${col(l)}">${bars(l)}</div></div><div class="leg"><small>Pierna derecha</small><b style="color:${col(r)}">${lbl(r)}</b><div class="legbar" style="--legc:${col(r)}">${bars(r)}</div></div></div>`;
 }
@@ -24192,7 +24212,7 @@ function pmInfo(f){
   const cell=(l,v,cls)=>`<div class="pf-c${cls?' '+cls:''}"><small>${l}</small><b>${v}</b></div>`,legs=legStrengthHTML(p);
   const intl=REAL_CAPS[p.n],intlHTML=intl&&intl.caps>0?`<div class="subh">Internacional</div><div class="pf-grid three"><div class="pf-c"><small>Selección</small><b>${flagHTML(nat)} ${esc(NATNAME[nat]||nat)}</b></div><div class="pf-c"><small>Partidos</small><b>${intl.caps}</b></div><div class="pf-c"><small>Goles</small><b>${intl.goals}</b></div></div>`:'';
   return`<div class="pf-stars"><div><small>Calidad actual</small>${starsHTML(pStarsOf(p.ovr))}</div><div><small>Potencial</small>${starsHTML(pStarsOf(pot),'pot')}</div></div>
-  <div class="subh">Datos</div><div class="pf-grid">${cell('Edad',p.age+' años')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'),'pf-c-long')}${cell('Pie',footOf(p))}${cell('Forma',Number.isFinite(p.fm)?p.fm.toFixed(1):'—')}</div>${legs}${intlHTML}
+  <div class="subh">Datos</div><div class="pf-grid">${cell('Edad',p.age+' años')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'),'pf-c-long')}${cell('Pie',footOf(p))}${weakInfo(p)?cell('Pierna mala',weakLabel(weakInfo(p).weak)):''}${cell('Forma',Number.isFinite(p.fm)?p.fm.toFixed(1):'—')}</div>${legs}${intlHTML}
   ${own?`<div class="subh">Estado</div><div class="pf-grid three"><div class="pf-c"><small>Energía</small><b style="color:${enCol}">${Math.round(p.en)}%</b></div><div class="pf-c"><small>Moral</small><b style="color:${morCol}">${Math.round(morVal)}%</b></div><div class="pf-c"><small>Estado</small><b style="color:${estCol}">${estado}</b></div></div>`:''}`;
 }
 /* ---------- atributos completos, por grupos (pills) ---------- */
@@ -25585,6 +25605,7 @@ const H={
   'pt-cancel'(t){cancelPosTraining(t.dataset.id);renderPM();renderGame()},
   'fac-up'(t){const e=startWork(t.dataset.k);toast(e||'Obras iniciadas');renderGame()},
   'set-role'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;const r=t.dataset.r;if(r)f.p.role=r;else delete f.p.role;f.p.disc=0;if(f.ctx==='mine')fixLineup(me());saveGame();renderPM();renderGame()},
+  'wf-toggle'(){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;const p=f.p,w=weakInfo(p);if(!w||w.weak>=5)return;if(p.wf==null)p.wf=w.weak;p.wfTrain=!p.wfTrain;saveGame();renderPM()},
   'ti-set'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;f.p.ti=t.dataset.v;saveGame();renderPM()},
   'tf-area'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;f.p.tfArea=t.dataset.k;saveGame();renderPM()},
   'tf-tog'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;const p=f.p,k=t.dataset.k;
