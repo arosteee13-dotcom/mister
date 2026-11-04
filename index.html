@@ -4139,15 +4139,55 @@ function simPos(a,b){
   const ga=POS_G[a],gb=POS_G[b];if(ga==='GK'||gb==='GK')return .3;if(ga===gb)return .86;
   const o=['DF','MD','FW'];return Math.abs(o.indexOf(ga)-o.indexOf(gb))===1?.78:.65;
 }
-/* encaje en un puesto: 1 en las posiciones aprendidas (principal o secundarias); fuera de ellas rinde menos cuanto más lejos esté la más parecida.
-   Mientras aprende una posición, el encaje en ella mejora poco a poco. */
-const OUT_EXP=1.6;
+/* familiaridad con cada posición (1-20) y sus seis niveles de competencia.
+   20 = natural; las posiciones no natas se quedan como máximo en 19 hasta completar el entrenamiento. */
+const POS_LEVELS=[
+  {k:'nat',min:19,c:'#4ade80',l:'Natural',mult:1},
+  {k:'acc',min:13,c:'#22c55e',l:'Logrado',mult:.90},
+  {k:'comp',min:10,c:'#15803d',l:'Competente',mult:.85},
+  {k:'unc',min:6,c:'#eab308',l:'Poco convincente',mult:.80},
+  {k:'awk',min:1,c:'#f97316',l:'Incómodo',mult:.65},
+  {k:'ine',min:0,c:'#ef4444',l:'Ineficaz',mult:.60}
+];
+const posLevel=fam=>POS_LEVELS.find(l=>fam>=l.min)||POS_LEVELS[POS_LEVELS.length-1];
+const famFactor=fam=>posLevel(fam).mult;
+function versatilityOf(p){
+  if(p.vers==null){let h=hashStr('vers'+p.id);p.vers=1+(h%20)}
+  return p.vers;
+}
+function baseFam(p,pos){
+  if((p.natP||[]).includes(pos))return 20;
+  let m=0;for(const q of ppOf(p)){const v=simPos(q,pos);if(v>m)m=v}
+  if(m>=.92)return 13;
+  if(m>=.86)return 11;
+  if(m>=.78)return 8;
+  if(m>=.6)return 5;
+  return 0;
+}
+function pfOf(p){
+  if(!p.natP)p.natP=ppOf(p).slice();
+  if(!p.pf){
+    const o={};for(const k in POS_ORD)o[k]=baseFam(p,k);
+    ppOf(p).forEach(k=>o[k]=20);
+    p.pf=o;
+  }else{
+    for(const k in POS_ORD)if(typeof p.pf[k]!=='number')p.pf[k]=baseFam(p,k);
+  }
+  return p.pf;
+}
+/* si deja de jugar, las posiciones aprendidas pierden familiaridad al final de la temporada */
+function positionDecay(p){
+  if(!p.learnedP||!p.learnedP.length)return;
+  const pf=pfOf(p),ap=p.ap||0,drop=ap<3?2:ap<8?1:0;
+  if(!drop)return;
+  p.learnedP.forEach(pos=>{
+    if(typeof pf[pos]!=='number')return;
+    pf[pos]=Math.max(1,pf[pos]-drop);
+    if(pf[pos]<20)p.pp=(p.pp||[]).filter(x=>x!==pos);
+  });
+}
 function fitOf(p,lab){
-  let m=0;for(const q of ppOf(p)){const v=simPos(q,lab);if(v>m)m=v}
-  if(m>=1)return 1;
-  m=Math.pow(m,OUT_EXP);
-  if(p.tr&&p.tr.pos===lab&&p.tr.total>0)m+=(1-m)*(1-p.tr.left/p.tr.total)*.5;
-  return m;
+  return famFactor((pfOf(p)[lab]||0));
 }
 /* la estamina apenas influye por encima del 75 % y baja poco a poco por debajo */
 const enFactor=e=>e>=75?1:e>=50?1-(75-e)*.0016:.96-(50-e)*.003;
@@ -15236,6 +15276,7 @@ function newSeason(){
       /* revisión anual del potencial: los ojeadores ajustan su estimación según el rendimiento real frente a un techo oculto (potReal), fijado al nacer con más varianza que el POT visible */
       {const prevPot=revisePot(p,old,a,r);
       if(id===state.club&&Math.abs(p.pot-prevPot)>=4)news(`Los ojeadores revisan ${p.pot>prevPot?'al alza':'a la baja'} el potencial de ${p.n}: ahora POT ${p.pot}.`);}
+      positionDecay(p);   /* las posiciones aprendidas pierden familiaridad si no ha jugado */
       p.pa=0;p.pr=0;p.en=100;p.inj=0;p.g=0;p.ge=0;p.sv=0;p.ap=0;p.as=0;p.yc=0;p.rc=0;p.sus=0;p.rt=0;p.st={};p.stD={};p.offers=[];bumpVal(p,old);p.val=Math.max(.2,Math.round(p.val*(AGE_VAL(p.age)/AGE_VAL(p.age-1))*10)/10);p.wage=Math.max(.5,Math.round(p.val*4));return p;
     }).filter(Boolean);
     /* contratos: cada año baja 1 temporada; al expirar, la IA casi siempre renueva (a veces deja libre a un veterano
@@ -16222,8 +16263,10 @@ const trainees=()=>me().players.concat(...famList().map(f=>f.players)).filter(p=
 function trainWeeks(p,pos){
   let sim=0;ppOf(p).forEach(q=>{sim=Math.max(sim,simPos(q,pos))});
   const base=sim>=.92?6:sim>=.85?10:sim>=.75?16:24,L=state.fac?state.fac.train:1;
-  const w=base*(1.15-L*.045)*((p.age||27)>=31?1.4:(p.age||27)>=28?1.15:(p.age||27)<=21?.8:1);
-  return Math.max(3,Math.round(w));
+  const age=p.age||27;
+  const ageF=age>=31?1.45:age>=28?1.2:age<=21?.8:age<=24?.95:1;
+  const versaF=1.45-(versatilityOf(p)-1)/19*.7;   /* más polivalencia = menos semanas */
+  return Math.max(3,Math.round(base*(1.15-L*.045)*ageF*versaF));
 }
 function startPosTraining(pid,pos){
   const p=me().players.concat(...famList().map(f=>f.players)).find(x=>x.id===pid);
@@ -16233,7 +16276,8 @@ function startPosTraining(pid,pos){
   if(p.tr)return'Ese jugador ya está aprendiendo una posición.';
   if(ppOf(p).includes(pos))return'Ya domina esa posición.';
   if(trainees().length>=trainSlots())return'No quedan plazas de entrenamiento. Mejora las instalaciones o cancela otro entrenamiento.';
-  const w=trainWeeks(p,pos);p.tr={pos,total:w,left:w};
+  const w=trainWeeks(p,pos),from=pfOf(p)[pos]||1;
+  p.tr={pos,total:w,left:w,from,ap0:p.ap||0};
   news(`${p.n} empieza a entrenar la posición de ${POSNAME[pos].toLowerCase()} (${w} jornadas).`);saveGame();return null;
 }
 function cancelPosTraining(pid){
@@ -16250,9 +16294,22 @@ function positionTick(){
       const fl=AREA_FM[a];if(!fl)return;const fk=fl[Math.floor(Math.random()*fl.length)];
       if(typeof at[fk]==='number'&&at[fk]*5<Math.min(99,p.ovr+8)&&Math.random()<.14)at[fk]=Math.min(20,at[fk]+1);
     });
-    if(--p.tr.left<=0){
-      const pos=p.tr.pos;p.pp=ppOf(p).concat(pos);delete p.tr;
-      news(`${p.n} ha aprendido la posición de ${POSNAME[pos].toLowerCase()} y ya rinde al 100 % en ella.`);
+    /* jugar partidos mientras entrena acelera el aprendizaje */
+    if(p.tr.ap0==null)p.tr.ap0=p.ap||0;
+    const played=(p.ap||0)-p.tr.ap0;
+    if(played>0){p.tr.left=Math.max(1,p.tr.left-Math.min(2,played));p.tr.ap0=p.ap||0}
+    const from=p.tr.from!=null?p.tr.from:(pfOf(p)[p.tr.pos]||1);
+    p.tr.left--;
+    if(p.tr.left<=0){
+      const pos=p.tr.pos;
+      pfOf(p)[pos]=20;
+      if(!p.pp)p.pp=ppOf(p).slice();
+      if(!p.pp.includes(pos))p.pp=p.pp.concat(pos);
+      p.learnedP=p.learnedP||[];if(!p.learnedP.includes(pos))p.learnedP.push(pos);
+      delete p.tr;
+      news(`${p.n} ha alcanzado el nivel Natural (20/20) en ${POSNAME[pos].toLowerCase()}.`);
+    }else{
+      pfOf(p)[p.tr.pos]=Math.min(19,Math.round(from+(20-from)*(1-p.tr.left/p.tr.total)));
     }
   });
 }
@@ -16262,8 +16319,8 @@ function ptSheetHTML(){
   const p=me().players.concat(...famList().map(f=>f.players)).find(x=>x.id===st.pid);if(!p)return'<p>Jugador no disponible.</p>';
   const learned=ppOf(p),opts=Object.keys(POS_ATTR).filter(q=>!learned.includes(q));
   const sel=st.pos;
-  const list=opts.map(q=>{const w=trainWeeks(p,q),pen=Math.round((1-Math.pow(Math.max(...learned.map(l=>simPos(l,q))),OUT_EXP))*100);
-    return`<button class="act-b${sel===q?' pt-on':''}" data-act="pt-pos" data-pos="${q}"><span class="pb" style="color:${posCol(q)};background:${posCol(q)}26;margin-right:8px">${q}</span>${esc(POSNAME[q])}<small>${w} jornada${w>1?'s':''} · hoy rendiría un ${pen} % menos ahí</small></button>`}).join('');
+  const list=opts.map(q=>{const w=trainWeeks(p,q),pen=Math.round((1-fitOf(p,q))*100),fam=pfOf(p)[q]||0,lv=posLevel(fam);
+    return`<button class="act-b${sel===q?' pt-on':''}" data-act="pt-pos" data-pos="${q}"><span class="pb" style="color:${posCol(q)};background:${posCol(q)}26;margin-right:8px">${q}</span>${esc(POSNAME[q])}<small>${w} jornada${w>1?'s':''} · ${lv.l} (${fam}/20) · hoy rendiría un ${pen} % menos ahí</small></button>`}).join('');
   const detail=sel?`<p class="pm-note" style="margin:10px 0">Tardará <b>${trainWeeks(p,sel)} jornadas</b> en aprender ${esc(POSNAME[sel]).toLowerCase()}. Mientras entrena se centrará en: <b>${Object.keys(POS_ATTR[sel]).sort((a,b)=>POS_ATTR[sel][b]-POS_ATTR[sel][a]).slice(0,3).map(a=>ATTR_NAME[a]).join(', ')}</b>, y cada semana rendirá algo mejor en ese puesto.</p>`:'<p class="pm-note" style="margin:10px 0">Elige la posición que quieres que aprenda.</p>';
   return`<h3>${esc(p.n)}</h3><p class="muted-s">Domina: ${learned.map(l=>`<b>${l}</b>`).join(', ')}. Fuera de esas posiciones rinde menos.</p><div class="pt-list">${list}</div>${detail}<div class="row-btns"><button class="btn ghost" data-act="sheet-close">Cancelar</button><button class="btn ${sel?'primary':'ghost'}" data-act="pt-go"${sel?'':' disabled'}>Empezar entrenamiento</button></div>`;
 }
@@ -23872,8 +23929,8 @@ function posTrainManager(f){
   const slots=trainSlots(),tr=trainees(),full=tr.length>=slots&&!p.tr;
   const head=`<div class="subh sec-h" style="margin:16px 0 4px"><span>Aprender una nueva posición</span><button class="ibtn" data-act="pt-info" aria-label="Información">i</button></div>`;
   if(p.tr){
-    const pr=Math.round((1-p.tr.left/p.tr.total)*100);
-    return`${head}<div class="pt-row" style="border-top:0;padding-top:0"><div class="grow"><b>${esc(POSNAME[p.tr.pos]||p.tr.pos)} (${p.tr.pos})</b><small>Faltan ${p.tr.left} jornada${p.tr.left>1?'s':''}${p.inj>0?' · pausado por lesión':''}</small><div class="meter"><i style="width:${pr}%;background:var(--accent)"></i></div></div><button class="btn ghost sm" data-act="pt-cancel" data-id="${p.id}">Cancelar</button></div>`;
+    const pr=Math.round((1-p.tr.left/p.tr.total)*100),fam=pfOf(p)[p.tr.pos]||0,lv=posLevel(fam);
+    return`${head}<div class="pt-row" style="border-top:0;padding-top:0"><div class="grow"><b>${esc(POSNAME[p.tr.pos]||p.tr.pos)} (${p.tr.pos})</b><small>${lv.l} (${fam}/20) · faltan ${p.tr.left} jornada${p.tr.left>1?'s':''}${p.inj>0?' · pausado por lesión':''}</small><div class="meter"><i style="width:${pr}%;background:var(--accent)"></i></div></div><button class="btn ghost sm" data-act="pt-cancel" data-id="${p.id}">Cancelar</button></div>`;
   }
   return`${head}<p class="pm-note" style="margin:4px 0 8px">Plazas de entrenamiento: ${tr.length} de ${slots} en uso.${full?' No quedan libres: cancela un entrenamiento o mejora el nivel de Entrenamiento en las instalaciones del club.':''}</p><button class="btn ${full?'ghost':'primary'} sm" data-act="pt-open-p" data-id="${p.id}"${full?' disabled':''}>Aprender una nueva posición</button>`;
 }
@@ -23944,13 +24001,12 @@ function pmPalmares(f){
 const POS_FULL={POR:'Portero',LI:'Lateral izq.',LD:'Lateral der.',DFC:'Central',MCD:'Mediocentro def.',MC:'Centrocampista',MCO:'Mediapunta',MI:'Interior izq.',MD:'Interior der.',EI:'Extremo izq.',ED:'Extremo der.',DC:'Delantero centro'};
 const POSMAP={POR:[50,92],LI:[14,74],DFC:[50,78],LD:[86,74],MCD:[50,62],MC:[50,46],MI:[14,46],MD:[86,46],MCO:[50,30],EI:[14,20],DC:[50,14],ED:[86,20]};
 /* competencia en cada posición: color en vez de número */
-const POS_LEVELS=[{k:'nat',c:'#4ade80',l:'Natural'},{k:'comp',c:'#15803d',l:'Competente'},{k:'weak',c:'#eab308',l:'Flojo'},{k:'no',c:'#ef4444',l:'No puede jugar'}];
-const posLevel=fit=>fit>=1?POS_LEVELS[0]:fit>=.85?POS_LEVELS[1]:fit>=.6?POS_LEVELS[2]:POS_LEVELS[3];
 function posMapDiagram(p){
   const Y=v=>+(v*1.33).toFixed(1);
   const lines='<g fill="none" stroke="rgba(233,238,233,.18)" stroke-width=".6"><rect x="3" y="3" width="94" height="127" rx="1"/><path d="M3 66.5h94"/><circle cx="50" cy="66.5" r="10"/><rect x="26" y="3" width="48" height="18"/><rect x="26" y="112" width="48" height="18"/></g>';
+  const fam=pfOf(p);
   const pts=Object.keys(POSMAP).map(code=>{
-    const[x,y]=POSMAP[code],cy=Y(y),lv=posLevel(fitOf(p,code));
+    const[x,y]=POSMAP[code],cy=Y(y),lv=posLevel(fam[code]||0);
     return`<circle cx="${x}" cy="${cy}" r="9" style="fill:${lv.c}"/><text x="${x}" y="${cy+1.9}" text-anchor="middle" font-size="5.6" font-weight="800" fill="${lv.k==='comp'?'#eafff1':'#0b1310'}">${code}</text>`;
   }).join('');
   return`<svg viewBox="0 0 100 133" aria-hidden="true">${lines}${pts}</svg>`;
@@ -23958,15 +24014,16 @@ function posMapDiagram(p){
 function pmPositions(f){
   const p=f.p,main=ppOf(p)[0];
   /* posiciones en las que rinde bien o perfecto (naturales y competentes), de arriba abajo por línea */
-  const strong=ppOf(p).slice().sort((a,b)=>POS_ORD[a]-POS_ORD[b]);
+  const pf=pfOf(p),mainLv=posLevel(pf[main]||0);
+  const strong=Object.keys(POS_ORD).filter(k=>pf[k]>=13).sort((a,b)=>POS_ORD[a]-POS_ORD[b]);
   const chips=strong.map(k=>{
-    const lv=posLevel(fitOf(p,k));
-    return `<span class="pos-chip" style="color:${lv.c};background:${lv.c}1f;border-color:${lv.c}55" title="${POS_FULL[k]||k}">${k}</span>`;
+    const lv=posLevel(pf[k]);
+    return `<span class="pos-chip" style="color:${lv.c};background:${lv.c}1f;border-color:${lv.c}55" title="${POS_FULL[k]||k} · ${lv.l} (${pf[k]}/20)">${k}</span>`;
   }).join('');
   const legend=`<div class="pos-leg">${POS_LEVELS.map(l=>`<span><i style="background:${l.c}"></i>${l.l}</span>`).join('')}</div>`;
-  return`<div class="pos-top"><div class="pos-top-h"><span>Posiciones</span><small>Naturales</small></div><div class="pos-chips">${chips||'<span class="muted-s">—</span>'}</div></div>
+  return`<div class="pos-top"><div class="pos-top-h"><span>Posiciones</span><small>Bien o perfecto</small></div><div class="pos-chips">${chips||'<span class="muted-s">—</span>'}</div></div>
   <div class="sy-pitch pos-pitch">${posMapDiagram(p)}</div>
-  <p class="pos-main">${POS_FULL[main]||main} <span>(${main})</span></p>${legend}`;
+  <p class="pos-main">${POS_FULL[main]||main} <span>(${main}) · ${mainLv.l}</span></p>${legend}`;
 }
 /* ---------- estrellas (0,5 a 5) de calidad actual y potencial ---------- */
 const STAR_PATH='M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.6l1.2-6.5L2.5 9.5l6.6-.9z';
