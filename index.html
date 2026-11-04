@@ -11462,6 +11462,24 @@ function footOf(p){
   const res=p.real?(l?(h<75?'Izquierda':'Derecha'):(h<7?'Izquierda':h<11?'Ambas':'Derecha')):(h<(l?55:r?12:22)?'Izquierda':h<(l?55:r?12:22)+8?'Ambas':'Derecha');
   return p.ft=res;
 }
+/* Altura y peso: se usan los datos reales si la ficha los trae; si no, se estiman de forma
+   determinista y coherente con la posición (porteros/centrales más altos; medios más ligeros). */
+function heightOf(p){
+  const raw=p.h!=null?p.h:p.height!=null?p.height:p.altura;
+  if(raw!=null&&isFinite(+raw))return Math.round(+raw);
+  const pos=ppOf(p)[0];
+  const base={POR:189,DFC:186,LD:180,LI:180,MCD:181,MC:178,MCO:176,MI:177,MD:177,DC:183,EI:176,ED:176}[pos]||180;
+  const v=hashStr('ht'+(p.id||p.n||''))%13-6;
+  return p.h=clamp(Math.round(base+v),165,202);
+}
+function weightOf(p){
+  const raw=p.w!=null?p.w:p.weight!=null?p.weight:p.peso;
+  if(raw!=null&&isFinite(+raw))return Math.round(+raw);
+  const h=heightOf(p),pos=ppOf(p)[0],grp=POS_G[pos]||'MD';
+  const bmi=grp==='GK'?24.2:grp==='DF'?23.8:grp==='FW'?23.2:22.8;
+  const v=hashStr('wt'+(p.id||p.n||''))%7-3;
+  return p.w=clamp(Math.round((h/100)*(h/100)*bmi+v),58,102);
+}
 const stamColor=e=>e>=70?'#4ade80':e>=50?'#f97316':'#ef4444';
 function posFactor(a,b){
   if(a===b)return 1;if(a==='GK'||b==='GK')return .35;
@@ -23703,7 +23721,7 @@ function pmInfo(f){
   const at=attrsOf(p),akeys=p.pos==='GK'?ATTR_GK:ATTR_OUT;
   const attrBox=`<div class="subh">Atributos</div><div class="attrgrid${akeys.length>6?' a7':''}">${akeys.map(k=>`<div class="attr" title="${ATTR_NAME[k]}"><small>${k}</small><b style="color:${ratingColor(at[k])}">${at[k]}${atDl(p,k)}</b></div>`).join('')}</div>`;
   return`${loanBox}<div class="pm-nums"><div><small>GRL</small><b style="color:${ratingColor(p.ovr)}">${p.ovr}${dlHTML(p)}</b><div class="meter"><i style="width:${p.ovr}%;background:${ratingColor(p.ovr)}"></i></div></div><div><small>POT</small><b style="color:${ratingColor(pot)}">${pot}</b><div class="meter dual"><i class="pot" style="width:${pot}%;background:${ratingColor(pot)}55"></i><i style="width:${p.ovr}%;background:${ratingColor(p.ovr)}"></i></div></div></div>${attrBox}
-  <div class="defs"><div><i>Posiciones</i><b class="posc-w">${posChips(f)}</b></div>${p.tr?`<div><i>Aprendiendo</i><b>${p.tr.pos} · ${p.tr.left} jornada${p.tr.left>1?'s':''}</b></div>`:''}${f.ctx==='market'?`${p.free?'':`<div><i>Rol en su club</i><b>${roleChip(pmRole(f))}</b></div>`}<div><i>Rol en tu equipo</i><b>${roleChip(roleAt(p,state.club))}</b></div>`:''}<div><i>Edad</i><b>${p.age}a.</b></div><div><i>Nacionalidad</i><b>${flagHTML(nat)} ${NATNAME[nat]||nat||'—'}</b></div><div><i>Valor de mercado</i><b>${fmtV(p.val)}</b></div><div><i>Sueldo semanal</i><b>${fmtW(p.wage)}${p.loanIn&&p.loanIn.share!=null&&p.loanIn.share<1?' (pagas el '+Math.round(p.loanIn.share*100)+'%)':''}</b></div>${((f.ctx==='mine'||f.ctx==='fam')||(f.ctx==='loan'&&ownLoanRecord(p)))&&p.cy!=null?`<div><i>Contrato</i><b>${contractTxt(p)}${contractDue(p)?' · <span class="tag ren">Renovar</span>':''}</b></div>`:''}<div><i>Pie dominante</i><b>${footOf(p)}</b></div>${extra}</div>${posNote(f)}`;
+  <div class="defs"><div><i>Posiciones</i><b class="posc-w">${posChips(f)}</b></div>${p.tr?`<div><i>Aprendiendo</i><b>${p.tr.pos} · ${p.tr.left} jornada${p.tr.left>1?'s':''}</b></div>`:''}${f.ctx==='market'?`${p.free?'':`<div><i>Rol en su club</i><b>${roleChip(pmRole(f))}</b></div>`}<div><i>Rol en tu equipo</i><b>${roleChip(roleAt(p,state.club))}</b></div>`:''}<div><i>Edad</i><b>${p.age}a.</b></div><div><i>Altura</i><b>${heightOf(p)} cm</b></div><div><i>Peso</i><b>${weightOf(p)} kg</b></div><div><i>Nacionalidad</i><b>${flagHTML(nat)} ${NATNAME[nat]||nat||'—'}</b></div><div><i>Valor de mercado</i><b>${fmtV(p.val)}</b></div><div><i>Sueldo semanal</i><b>${fmtW(p.wage)}${p.loanIn&&p.loanIn.share!=null&&p.loanIn.share<1?' (pagas el '+Math.round(p.loanIn.share*100)+'%)':''}</b></div>${((f.ctx==='mine'||f.ctx==='fam')||(f.ctx==='loan'&&ownLoanRecord(p)))&&p.cy!=null?`<div><i>Contrato</i><b>${contractTxt(p)}${contractDue(p)?' · <span class="tag ren">Renovar</span>':''}</b></div>`:''}<div><i>Pie dominante</i><b>${footOf(p)}</b></div>${extra}</div>${posNote(f)}`;
 }
 function pmStats(f){
   const p=f.p,ap=p.ap||0,gk=p.pos==='GK',g=gk?(p.ge||0):(p.g||0),a=p.as||0;

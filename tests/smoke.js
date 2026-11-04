@@ -34,6 +34,8 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
       ui.seed = 12345;
       newGame(1, 'MCI');
       ok('nueva partida', state && state.club === 'MCI' && Object.keys(state.teams).length > 0);
+      const p0 = me().players[0];
+      ok('altura y peso', heightOf(p0) >= 165 && heightOf(p0) <= 202 && weightOf(p0) >= 58 && weightOf(p0) <= 102);
 
       const res = playLeagueStage();
       ok('jornada de liga', res && res.mine && res.mine.rp);
