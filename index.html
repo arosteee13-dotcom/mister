@@ -1160,7 +1160,21 @@ button.offer-h:hover b{color:var(--accent)}
 .ti-learn .btn{height:26px;padding:0 8px;font-size:10px}
 .ti-learn-btn{width:100%;height:30px;margin-top:7px;font-size:11px}.ti-wf{font:600 10px var(--ui);color:var(--accent);white-space:nowrap;align-self:center;margin-left:2px}
 .ti-pill[disabled]{opacity:.45}
-.pm-mgmt .palgrid.sm{margin-top:4px}
+.pm-mgmt .palgrid.sm{margin-top:4px}.dev-head{margin-bottom:8px}
+.dev-load{display:flex;gap:12px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:4px}
+.dev-head .card-h{margin-bottom:2px}
+.dev-list{display:flex;flex-direction:column;gap:5px}
+.dev-row{display:grid;grid-template-columns:minmax(0,1fr) 86px 92px;gap:6px;align-items:center;padding:7px 8px;border:1px solid var(--line);border-radius:12px;background:rgba(220,240,228,.035);min-height:56px}
+.dev-p{min-width:0}
+.dev-p b{display:block;font:700 12px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev-p small{display:flex;align-items:center;gap:4px;font-size:9.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden}
+.dev-int{height:44px;min-width:44px;padding:0 7px;border-radius:10px;border:1px solid var(--line2);font:700 9.5px var(--ui);color:var(--text);background:rgba(220,240,228,.06);white-space:nowrap}
+.dev-int.rest{border-color:rgba(159,230,189,.26);color:var(--accent);background:rgba(159,230,189,.07)}
+.dev-int.intense{border-color:rgba(240,140,124,.4);color:#f08c7c;background:rgba(240,140,124,.1)}
+.dev-focus{height:44px;width:100%;border-radius:10px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font:600 10px var(--ui);padding:0 6px}
+.dev-tag{display:inline-flex;align-items:center;height:15px;padding:0 4px;border-radius:4px;font:700 8px var(--ui);background:rgba(159,230,189,.12);color:var(--accent)}
+.dev-tag.pos{background:rgba(143,180,255,.12);color:#8fb4ff}
+@media(max-width:360px){.dev-row{grid-template-columns:minmax(0,1fr) 76px 80px}.dev-int{font-size:9px;padding:0 4px}}
 .pm-mgmt .role{padding:5px 10px;font-size:12px}.pm-mgmt .rolepick{gap:5px}
 .pm-mgmt .pm-note{font-size:12px;margin:4px 0 0}
 .pm-mgmt .pm-note .role,.pm-mgmt .pm-note .rchip{padding:2px 8px;font-size:11px;display:inline-block;vertical-align:middle}
@@ -1603,6 +1617,7 @@ details.rd,.rd{padding:12px 0;border-top:1px solid var(--line)}
             <button type="button" data-act="tab" data-tab="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>Calendario</span></button>
             <button type="button" data-act="tab" data-tab="finance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2.2-3-2.2s-3 .8-3 2.1 1.3 1.8 3 2.1 3 .8 3 2.1-1.3 2.2-3 2.2-3-.8-3-2.2"/></svg><span>Finanzas</span></button>
             <button type="button" data-act="tab" data-tab="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h12v14H6a2 2 0 0 1-2-2z"/><path d="M16 8h4v9a2 2 0 0 1-2 2h-2M7 8h6M7 11h6M7 14h4"/></svg><span>Noticias</span></button>
+            <button type="button" data-act="tab" data-tab="dev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M6 19V9l6-4 6 4v10"/><path d="M9 19v-5h6v5"/><path d="M12 5V2"/></svg><span>Desarrollo</span></button>
           </div>
         </div>
       </div>
@@ -12735,7 +12750,7 @@ function wear(t,clubId){
       const cost=(6.5+Math.random()*3)*clamp(1+((p.age||27)-27)*.03,.9,1.3)*(gk?.12:1)*fatMul;  /* el portero se cansa muy poco */
       p.en=clamp(p.en-cost,20,100);
       p.en=Math.min(100,p.en+(100-p.en)*.25+1);
-      rollInjury(p,gk?.0012:.0035);
+      const tl=teamLoad(t);rollInjury(p,(gk?.0012:.0035)*(tl.label==='Intensa'?1.35:tl.label==='Ligera'?.8:1));
     }else{
       p.en=Math.min(100,p.en+(100-p.en)*.6+8);if(p.inj>0)p.inj--;if(p.sus>0)p.sus--;
       if(p.fm!=null)p.fm+=((p.pos==='GK'?5.8:6.3)-p.fm)*.08;   /* la mala racha se olvida poco a poco */
@@ -24606,7 +24621,29 @@ function calendarRows(){
   rows.sort((a,b)=>a.week-b.week||a.comp.localeCompare(b.comp));
   return rows;
 }
+function trainingAreaName(k){return k==='RIT'?'Velocidad':(ATTR_NAME[k]||k)}
+function teamLoad(team){
+  const ps=(team&&team.players)||((typeof me==='function'&&me()&&me().players)||[]);const v={rest:0,normal:0,intense:0};
+  ps.forEach(p=>{const k=p.ti||'normal';if(v[k]!=null)v[k]++});
+  const avg=ps.length?(v.rest*0+v.normal*1+v.intense*2)/ps.length:1;
+  return{...v,avg,label:avg>=1.45?'Intensa':avg<=.55?'Ligera':'Normal'};
+}
+function devLoadHTML(){
+  const l=teamLoad(),col=l.label==='Intensa'?'var(--bad)':l.label==='Ligera'?'var(--accent)':'var(--amber)';
+  return`<div class="card dev-head"><div class="card-h"><h3>Carga de trabajo</h3><span style="color:${col};font-weight:700">${l.label}</span></div><div class="dev-load"><span>${l.rest} descanso</span><span>${l.normal} normal</span><span>${l.intense} intensa</span></div></div>`;
+}
+function developmentView(){
+  const ps=me().players.slice().sort((a,b)=>(POS_ORD[ppOf(a)[0]]??99)-(POS_ORD[ppOf(b)[0]]??99));
+  const rows=ps.map(p=>{
+    const mode=p.ti||'normal',modeLabel={rest:'Descanso',normal:'Normal',intense:'Intensa'}[mode];
+    const area=focusOf(p)[0],areas=trainingAreas(p),tags=(p.wfTrain?'<span class="dev-tag wf" title="Entrenando pierna mala">PM</span>':'')+(p.tr?`<span class="dev-tag pos" title="Aprendiendo posición">${esc(p.tr.pos)}</span>`:'');
+    const opts=areas.map(k=>`<option value="${k}"${k===area?' selected':''}>${trainingAreaName(k)}</option>`).join('');
+    return`<div class="dev-row"><div class="dev-p"><b>${esc(cardName(p.n))}</b><small>${ppOf(p)[0]} · ${p.age}a. ${tags}</small></div><button class="dev-int ${mode}" data-act="dev-int" data-id="${p.id}" title="Cambiar intensidad">${modeLabel}</button><select class="dev-focus" data-devfocus="${p.id}" aria-label="Enfoque de ${esc(p.n)}">${opts}</select></div>`;
+  }).join('');
+  return`<div class="sec-h"><h2>Desarrollo</h2><span>Entrenamiento del equipo</span></div><div id="dev-load">${devLoadHTML()}</div><div class="dev-list">${rows||'<p class="muted-s">Sin jugadores.</p>'}</div>`;
+}
 const VIEWS={
+dev(){return developmentView()},
 calendar(){
   const rows=calendarRows();let next=true;
   const html=rows.map(r=>{
@@ -25633,6 +25670,7 @@ const H={
   sqsort(t){const k=t.dataset.k,row=t.closest('.sort-row'),sl=row?row.scrollLeft:0;ui.sqSort=(ui.sqSort&&ui.sqSort.k===k)?{k,dir:-ui.sqSort.dir}:{k,dir:1};renderGame();const row2=$('.sort-row');if(row2)row2.scrollLeft=sl;},
   crd(t){ui.crd=ui.crd||{};ui.crd[ui.cc]=+t.dataset.i;renderKeepScroll()},
   take(){takeControl()},
+  'dev-int'(t){const p=(me().players||[]).find(x=>x.id===t.dataset.id);if(!p)return;const seq=['rest','normal','intense'];p.ti=seq[(seq.indexOf(p.ti||'normal')+1)%3];saveGame();const load=document.getElementById('dev-load');if(load)load.innerHTML=devLoadHTML();t.textContent={rest:'Descanso',normal:'Normal',intense:'Intensa'}[p.ti];t.className='dev-int '+p.ti;},
   tab(t){closeDrawer();closeSheet();ui.tab=t.dataset.tab;ui.sel=null;ui.sqSort=null;renderGame();$('#gmain').scrollTop=0},
   'live-start'(){
     if(!state||(state.phase!=='play'&&!(state.phase==='end'&&userPoTie())))return;
@@ -26051,6 +26089,7 @@ function bindEvents(){
       reader.readAsDataURL(file);
       return;
     }
+    if(t&&t.dataset&&t.dataset.devfocus&&state){const p=me().players.find(x=>x.id===t.dataset.devfocus);if(p){p.tfArea=t.value;saveGame()}}
     if(t&&t.dataset&&t.dataset.mkt&&ui.mkt&&typeof ui.mkt==='object'){ui.mkt[t.dataset.mkt]=t.value;ui.mkt.page=0;if(t.dataset.mkt==='country'){ui.mkt.league='ALL';ui.mkt.team='ALL'}if(t.dataset.mkt==='league')ui.mkt.team='ALL';renderGame();refreshMktSheet()}
     if(t&&t.dataset&&t.dataset.ccview){ui.cc=t.dataset.ccview;ui.ct=t.value;renderGame()}});
   window.addEventListener('resize',()=>{if(ui.level===2)layoutPins()});
