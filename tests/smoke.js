@@ -37,6 +37,9 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
       const res = playLeagueStage();
       ok('jornada de liga', res && res.mine && res.mine.rp);
+      const rh = res && res.mine && res.mine.rp && res.mine.rp.rt ? res.mine.rp.rt.h : [];
+      const ra = res && res.mine && res.mine.rp && res.mine.rp.rt ? res.mine.rp.rt.a : [];
+      ok('cambios simulados en ambos', rh.some(x => (x.on || 0) > 0) && ra.some(x => (x.on || 0) > 0));
 
       ok('calendario con datos', calendarRows().length > 0);
       const cal = VIEWS.calendar();

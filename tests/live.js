@@ -48,6 +48,9 @@ setTimeout(() => {
       while (LIVE && !LIVE.finished) liveMinute();
       ok('final en pantalla', LIVE && LIVE.finished && m.done);
       ok('informe del partido', !!m.rp);
+      const subH = (m.rp.rt.h || []).some(x => (x.on || 0) > 0);
+      const subA = (m.rp.rt.a || []).some(x => (x.on || 0) > 0);
+      ok('cambios en ambos equipos', subH && subA);
       liveContinue();
       ok('partido cerrado', !LIVE && state.week === before + 1);
       const tabs = document.getElementById('resp') && document.getElementById('resp')._tabs || [];

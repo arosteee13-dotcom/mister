@@ -1170,7 +1170,7 @@ button.tm:hover{opacity:.8}
 .mrep-p .pos{flex:none;min-width:20px;padding:1px 3px;border-radius:4px;font:600 8.5px var(--ui);letter-spacing:.02em;text-align:center;color:var(--muted);background:rgba(220,240,228,.05)}
 .mrep-p .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mrep-p b{font:600 11.5px var(--ui);font-variant-numeric:tabular-nums;min-width:24px;text-align:right}
-.mrep-p .mins{flex:none;min-width:46px;text-align:right;font:600 9px var(--ui);color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mrep-p .mins{flex:none;min-width:54px;text-align:right;font:600 9px var(--ui);color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 .mrep-group{margin:8px 0 2px;font:700 9px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
 .mrep-group:first-child{margin-top:2px}
 .mrep-p .stm{flex:none;min-width:30px;text-align:right;font:600 10.5px var(--ui);font-variant-numeric:tabular-nums;color:var(--muted);transition:color .3s}
@@ -12616,6 +12616,7 @@ function liveMinute(){
   if(Math.random()<.0005)liveInjury('h');
   if(Math.random()<.0005)liveInjury('a');
   if(LIVE.min<90){evaluarSustitucionIA('h',LIVE.min,LIVE.goals);evaluarSustitucionIA('a',LIVE.min,LIVE.goals)}
+  if(LIVE.min>=89){forceLiveSub('h');forceLiveSub('a')}
   if(LIVE.aiSubbed){
     LIVE.aiSubbed=false;
     /* pausa breve para que se vea el cambio del rival; se reanuda sola salvo que hayas pausado tú */
@@ -12719,6 +12720,21 @@ function liveSub(side,slot,inId){
   const outP=outId?T.players.find(p=>p.id===outId):null;
   LIVE.events.push({min:LIVE.min,type:'sub',cls:'',text:`Cambio en el ${CLUBBY[side==='h'?LIVE.m.h:LIVE.m.a].name}: Entra ${shortName(inP.n)}${outP?` por ${shortName(outP.n)}`:''}`});
   return true;
+}
+function forceLiveSub(side){
+  if(!LIVE||LIVE.finished||LIVE.subs[side]>0||!LIVE.bench[side].length)return false;
+  const T=side==='h'?LIVE.H:LIVE.A;
+  const cands=[];
+  LIVE.lineups[side].forEach((id,i)=>{
+    if(!id)return;const p=T.players.find(x=>x.id===id);
+    if(!p||p.pos==='GK')return;
+    cands.push({p,slot:i,st:liveStam(side,id),r:liveRate(side,id)||6});
+  });
+  if(!cands.length)return false;
+  cands.sort((a,b)=>a.st-b.st||a.r-b.r);
+  const inP=LIVE.bench[side].map(id=>T.players.find(p=>p.id===id)).find(p=>p&&!unav(p));
+  if(!inP)return false;
+  return liveSub(side,cands[0].slot,inP.id);
 }
 function liveTacticsHTML(){
   if(!LIVE)return '';
@@ -13229,6 +13245,30 @@ function liveRest(){
   LIVE.auto=true;LIVE.paused=false;if(LIVE.timer){clearInterval(LIVE.timer);LIVE.timer=null}
   let guard=0;while(LIVE&&!LIVE.finished&&guard++<200)liveMinute();
 }
+function addSimReportSubs(m,H,A){
+  if(!m||!m.rp||!m.rp.rt)return;
+  [['h',H,m.hg,m.ag],['a',A,m.ag,m.hg]].forEach(([side,T,gf,ga])=>{
+    if(!T||!T.players)return;
+    const rt=m.rp.rt[side];if(!rt||rt.some(x=>(x.on||0)>0))return;
+    if(!T.bench||!T.bench.length){try{T.bench=autoBench(T)}catch(e){}}
+    const bench=(T.bench||[]).map(id=>T.players.find(p=>p.id===id)).filter(p=>p&&!unav(p));
+    const starters=rt.filter(x=>(x.on||0)===0).filter(x=>x.p!=='POR');
+    if(!bench.length||!starters.length)return;
+    const out=starters.slice().sort((a,b)=>a.r-b.r)[0];
+    const inP=bench.slice().sort((a,b)=>slotScore(b,out.p)-slotScore(a,out.p))[0];
+    if(!out||!inP)return;
+    const min=62+Math.floor(Math.random()*20);
+    const rr=matchRating({pos:inP.pos,ovr:inP.ovr,gd:gf-ga,g:0,a:0,ga,sv:0,yc:0,rc:0});
+    out.off=min;
+    rt.push({id:inP.id,n:shortName(inP.n),p:ppOf(inP)[0],r:+rr.toFixed(1),g:0,a:0,yc:0,rc:0,on:min,off:90});
+    const slot=T.lineup.indexOf(out.id);
+    if(slot>=0){
+      T.lineup[slot]=inP.id;
+      T.bench=T.bench.filter(id=>id!==inP.id);
+      if(!T.bench.includes(out.id))T.bench.push(out.id);
+    }
+  });
+}
 function simMatch(m){
   if(m._live){
     const hg=m.hg,ag=m.ag;delete m._live;
@@ -13249,6 +13289,7 @@ function simMatch(m){
   rateXI(H,m.hg>m.ag?1:m.hg<m.ag?-1:0,aH,m.h,rH);rateXI(A,m.ag>m.hg?1:m.ag<m.hg?-1:0,aA,m.a,rA);
   if(mine)m.rp=matchReportData(sh,sa,1,xh,xa,m.hg,m.ag,rH,rA,m.poss);
   tally(m.h,m.hg,m.ag);tally(m.a,m.ag,m.hg);wear(H,m.h);wear(A,m.a);
+  if(mine)addSimReportSubs(m,H,A);
 }
 /* taquilla de un partido en casa: junta lo que antes eran TV+comercial+taquilla en un único concepto, para que
    las finanzas sean fáciles de seguir: solo entra dinero cuando juegas en casa (liga o copa), según tu reputación
@@ -17790,6 +17831,7 @@ function simLeagueTie(t,cup,tb){
   for(let i=0;i<t.ag;i++)goalFor(t,cup,t.a,'a',T,gmA);
   liteExtras(cup.sc,t.h,gmH,t.hg,t.ag,t.h===me,rH);liteExtras(cup.sc,t.a,gmA,t.ag,t.hg,t.a===me,rA);
   if(mine)t.rp=matchReportData(sh,sa,1,xh,xa,t.hg,t.ag,rH,rA);
+  if(mine)addSimReportSubs({h:t.h,a:t.a,hg:t.hg,ag:t.ag,rp:t.rp},state.teams[t.h],state.teams[t.a]);
   if(t.sc)t.sc.sort((a,b)=>a.min-b.min);
   tb=tb||cup.league.tb;
   tallyIn(tb,t.h,t.hg,t.ag);tallyIn(tb,t.a,t.ag,t.hg);
@@ -18746,6 +18788,7 @@ function simTie(t,cup,neutral,ri,light){
     if(eh||ea){if(!lite){const eH={},eA={};for(let i=0;i<eh;i++)goalFor(t,cup,t.h,'h',T,eH);for(let i=0;i<ea;i++)goalFor(t,cup,t.a,'a',T,eA);liteExtras(cup.sc,t.h,eH,eh,ea,t.h===me);liteExtras(cup.sc,t.a,eA,ea,eh,t.a===me);if(t.sc)t.sc.sort((a,b)=>a.min-b.min)}t.hg+=eh;t.ag+=ea;t.et=1}
   }
   if(mine)t.rp=matchReportData(sh,sa,neutral?0:1,xh,xa,t.hg,t.ag,rH,rA);
+  if(mine)addSimReportSubs({h:t.h,a:t.a,hg:t.hg,ag:t.ag,rp:t.rp},state.teams[t.h],state.teams[t.a]);
   if(t.hg===t.ag){
     const wh=Math.random()<.5+(sh.ovr-sa.ovr)*.004,k=3+Math.floor(Math.random()*3);
     t.pen=wh?[k+1,k]:[k,k+1];t.w=wh?t.h:t.a;
@@ -18767,6 +18810,7 @@ function simTieLeg(t,cup,leg,light){
     for(let i=0;i<L.ag;i++)goalFor(t,cup,away,'a',T,gmA);
     liteExtras(cup.sc,home,gmH,L.hg,L.ag,home===me,rH);liteExtras(cup.sc,away,gmA,L.ag,L.hg,away===me,rA);
     if(mine)L.rp=matchReportData(sh,sa,1,xh,xa,L.hg,L.ag,rH,rA);
+    if(mine)addSimReportSubs({h:home,a:away,hg:L.hg,ag:L.ag,rp:L.rp},state.teams[home],state.teams[away]);
     if(t.sc){L.sc=t.sc.slice(n0).sort((a,b)=>a.min-b.min);t.sc.sort((a,b)=>a.min-b.min)}
   }
 }
@@ -24203,7 +24247,8 @@ function matchReportHTML(rp,hc,ac,TH,TA){
     const pc=pos?colOf(pos):'';
     const posTag=pos?`<span class="pos" style="color:${pc};background:${pc}26">${esc(pos)}</span>`:'';
     const on=x&&x.on!=null?+x.on:0,off=x&&x.off!=null?+x.off:90;
-    const mins=x?`${on}'–${off}'`:'—';
+    let mins='—';
+    if(x){if(on>0&&off<90)mins=`${on}' / ${off}'`;else if(on>0)mins=`Entra ${on}'`;else if(off<90)mins=`Sale ${off}'`}
     return `<div class="mrep-p${x&&x.id===mvp.id?' mvp':''}">${posTag}<span class="n">${esc(name)}</span>${ev.join('')}${card}<span class="mins">${mins}</span><b>${r!=null?(+r).toFixed(1):'—'}</b></div>`;
   };
   const block=(arr,team)=>{
