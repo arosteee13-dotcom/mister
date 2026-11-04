@@ -4148,11 +4148,11 @@ function simPos(a,b){
    20 = natural; las posiciones no natas se quedan como máximo en 19 hasta completar el entrenamiento. */
 const POS_LEVELS=[
   {k:'nat',min:19,c:'#4ade80',l:'Natural',mult:1},
-  {k:'acc',min:13,c:'#22c55e',l:'Logrado',mult:.90},
+  {k:'acc',min:13,c:'#a3e635',l:'Eficaz',mult:.90},
   {k:'comp',min:10,c:'#eab308',l:'Competente',mult:.85},
-  {k:'unc',min:6,c:'#f59e0b',l:'Poco convincente',mult:.80},
-  {k:'awk',min:1,c:'#f97316',l:'Incómodo',mult:.65},
-  {k:'ine',min:0,c:'#4b5563',l:'Ineficaz',mult:.60}
+  {k:'unc',min:6,c:'#f97316',l:'Poco convincente',mult:.80},
+  {k:'awk',min:1,c:'#f87171',l:'Torpe',mult:.65},
+  {k:'ine',min:0,c:'#ef4444',l:'Improvisado',mult:.60}
 ];
 const posLevel=fam=>POS_LEVELS.find(l=>fam>=l.min)||POS_LEVELS[POS_LEVELS.length-1];
 const famFactor=fam=>posLevel(fam).mult;
