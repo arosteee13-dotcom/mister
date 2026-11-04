@@ -1214,7 +1214,9 @@ button.offer-h:hover b{color:var(--accent)}
 .attr-group{margin-bottom:8px}
 .attr-group small{display:block;font:700 9px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 .attr-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.attr-pick{height:40px;border-radius:8px;border:1px solid var(--line2);background:rgba(220,240,228,.04);color:var(--muted);font:600 10px var(--ui);text-align:left;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.attr-pick{height:40px;border-radius:8px;border:1px solid var(--line2);background:rgba(220,240,228,.04);color:var(--muted);font:600 10px var(--ui);text-align:left;padding:0 8px;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.attr-pick>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attr-pick>b{font:700 11px var(--display);flex:none;font-variant-numeric:tabular-nums}
 .attr-pick.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .attr-pick[disabled]{opacity:.4}
 @media(max-width:370px){.dev-row{grid-template-columns:38px minmax(0,1fr) auto;gap:5px}.dev-ava{width:38px;height:38px}.dev-mode{display:none}}
@@ -8017,7 +8019,8 @@ function focusOf(p){
 function focusNames(p){return trainingFocusList(p).map(k=>FM_NAME[k]||k).join(', ')}
 function attrPickerHTML(p){
   const sel=ui.focusSel||trainingFocusList(p),groups=focusGroups(p);
-  const body=groups.map(([g,keys])=>`<div class="attr-group"><small>${esc(g)}</small><div class="attr-grid">${keys.map(k=>{const on=sel.includes(k),dis=!on&&sel.length>=3;return`<button class="attr-pick${on?' on':''}" data-act="dev-attr-tog" data-k="${k}"${dis?' disabled':''}>${esc(FM_NAME[k]||k)}</button>`}).join('')}</div></div>`).join('');
+  const at=attrsOf(p);
+  const body=groups.map(([g,keys])=>`<div class="attr-group"><small>${esc(g)}</small><div class="attr-grid">${keys.map(k=>{const on=sel.includes(k),dis=!on&&sel.length>=3,val=at[k];return`<button class="attr-pick${on?' on':''}" data-act="dev-attr-tog" data-k="${k}"${dis?' disabled':''}><span>${esc(FM_NAME[k]||k)}</span><b style="color:${fmColor(val)}">${val==null?'—':val}</b></button>`}).join('')}</div></div>`).join('');
   return`<div class="dev-sh-head"><div><b>Enfoque de atributos</b><small>Elige hasta 3 atributos para entrenar.</small></div><button class="cc-x" data-act="dev-attrs-close" aria-label="Cerrar">${xIcon}</button></div><p class="attr-count">${sel.length}/3 seleccionados</p>${body}<div class="row-btns"><button class="btn ghost" data-act="dev-attrs-close">Cancelar</button><button class="btn primary" data-act="dev-attrs-save"${sel.length?'':' disabled'}>Guardar</button></div>`;
 }
 /* cambia el GRL y reparte el cambio en los atributos: al subir mejoran sobre todo los de su posición; al bajar caen más los que no usa
