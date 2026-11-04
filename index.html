@@ -24005,14 +24005,14 @@ function pmPalmares(f){
 }
 const POS_FULL={POR:'Portero',LI:'Lateral izq.',CAI:'Carrilero izq.',DFC:'Central',LD:'Lateral der.',CAD:'Carrilero der.',MCD:'Mediocentro def.',MC:'Centrocampista',MCO:'Mediapunta',MI:'Interior izq.',MD:'Interior der.',EI:'Extremo izq.',ED:'Extremo der.',DC:'Delantero centro'};
 /* coordenadas del campo horizontal: la portería propia queda a la izquierda */
-const POSMAP={POR:[6,50],LI:[22,18],CAI:[36,18],DFC:[22,50],MCD:[38,50],MC:[52,50],MI:[52,18],MCO:[68,50],EI:[68,18],DC:[84,50],LD:[22,82],CAD:[36,82],MD:[52,82],ED:[68,82]};
+const POSMAP={POR:[7,50],LI:[22,18],CAI:[37,18],DFC:[22,50],MCD:[43,50],MC:[58,50],MI:[58,18],MCO:[74,50],EI:[74,18],DC:[90,50],LD:[22,82],CAD:[37,82],MD:[58,82],ED:[74,82]};
 /* competencia en cada posición: color en vez de número */
 function posMapDiagram(p){
   const fam=pfOf(p);
   const lines='<g fill="none" stroke="rgba(233,238,233,.18)" stroke-width=".7"><rect x="3" y="3" width="127" height="94" rx="1"/><path d="M66.5 3v94"/><circle cx="66.5" cy="50" r="10"/><rect x="3" y="26" width="18" height="48"/><rect x="112" y="26" width="18" height="48"/><rect x="3" y="38" width="7" height="24"/><rect x="123" y="38" width="7" height="24"/><path d="M3 44h-2v12h2M130 44h2v12h-2"/></g>';
   const pts=Object.keys(POSMAP).map(code=>{
     const[x,y]=POSMAP[code],lv=posLevel(fam[code]||0);
-    return`<circle cx="${x}" cy="${y}" r="6.8" style="fill:${lv.c}"><title>${POS_FULL[code]||code} · ${lv.l} (${fam[code]||0}/20)</title></circle><text x="${x}" y="${y+1.65}" text-anchor="middle" font-size="4.5" font-weight="800" fill="${lv.k==='comp'||lv.k==='acc'?'#eafff1':'#0b1310'}">${code}</text>`;
+    return`<circle cx="${x}" cy="${y}" r="6.5" style="fill:${lv.c}"><title>${POS_FULL[code]||code} · ${lv.l} (${fam[code]||0}/20)</title></circle><text x="${x}" y="${y+1.55}" text-anchor="middle" font-size="4.2" font-weight="800" fill="${lv.k==='comp'||lv.k==='acc'?'#eafff1':'#0b1310'}">${code}</text>`;
   }).join('');
   return`<svg viewBox="0 0 133 100" aria-label="Campo con las posiciones">${lines}${pts}</svg>`;
 }
