@@ -1151,7 +1151,8 @@ button.offer-h:hover b{color:var(--accent)}
 .pos-leg{margin-top:7px}
 .pm-mgmt .subh{margin:8px 0 3px!important;font-size:14px}
 .ti-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0;min-width:0}
-.ti-row>small{font:600 9px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);flex:none}.ti-focus-select{flex:1;min-width:0;height:32px;border-radius:9px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font:600 10px var(--ui);padding:0 6px}
+.ti-row>small{font:600 9px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);flex:none}.ti-focus-select{flex:1;min-width:0;height:32px;border-radius:9px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font:600 10px var(--ui);padding:0 6px}.ti-focus-btn{flex:1;min-width:0;height:32px;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 8px;border-radius:9px;border:1px solid var(--line2);background:rgba(220,240,228,.05);color:var(--text);font:600 10px var(--ui);text-align:left;overflow:hidden}
+.ti-focus-btn svg{width:13px;height:13px;flex:none;color:var(--muted)}
 .ti-pills{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;min-width:0}
 .ti-pill{height:24px;padding:0 7px;border-radius:999px;border:1px solid var(--line2);background:rgba(220,240,228,.05);color:var(--muted);font:600 9.5px var(--ui);white-space:nowrap}
 .ti-pill.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
@@ -1192,11 +1193,30 @@ button.offer-h:hover b{color:var(--accent)}
 .dev-sh-head small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 .dev-sh-mor{display:flex;align-items:center;gap:4px}
 .dev-sh-mor .mor-face,.dev-sh-mor svg{width:14px;height:14px}
-.dev-sh-sec{padding:9px 0;border-bottom:1px solid var(--line)}
-.dev-sh-sec>small{display:block;font:600 9px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
-.dev-sh-sec .ti-focus-select{width:100%;height:40px}
+.dev-sh-sec{padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(220,240,228,.03);margin-bottom:6px}
+.dev-sh-lbl{font:700 9px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.dev-sh-lbl span{float:right;color:var(--accent)}
 .dev-sh-sec .ti-pills{justify-content:flex-start}
-.dev-sh-close{width:100%;margin-top:12px}
+.dev-sh-select{width:100%;height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border-radius:9px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font:600 11px var(--ui);text-align:left}
+.dev-sh-select span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dev-sh-chev{width:14px;height:14px;flex:none;color:var(--muted)}
+.dev-sh-inline{display:flex;align-items:center;gap:7px}
+.dev-sh-action{width:100%;display:flex;align-items:center;gap:8px;padding:8px;border-radius:9px;border:1px solid var(--line2);background:rgba(159,230,189,.04);text-align:left}
+.dev-sh-action-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.dev-sh-action-ic svg{width:18px;height:18px}
+.dev-sh-action-t{flex:1;min-width:0}
+.dev-sh-action-t b{display:block;font:600 11.5px var(--display);color:var(--text)}
+.dev-sh-action-t small{display:block;font-size:9px;color:var(--muted);margin-top:1px}
+.dev-sh-learning{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0}
+.dev-sh-learning b{display:block;font:600 11.5px var(--display)}.dev-sh-learning small{display:block;font-size:9px;color:var(--muted)}
+.dev-sh-close{width:100%;margin-top:4px}
+.attr-count{font-size:11px;color:var(--muted);margin:0 0 8px}
+.attr-group{margin-bottom:8px}
+.attr-group small{display:block;font:700 9px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.attr-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.attr-pick{height:40px;border-radius:8px;border:1px solid var(--line2);background:rgba(220,240,228,.04);color:var(--muted);font:600 10px var(--ui);text-align:left;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.attr-pick.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.attr-pick[disabled]{opacity:.4}
 @media(max-width:370px){.dev-row{grid-template-columns:38px minmax(0,1fr) auto;gap:5px}.dev-ava{width:38px;height:38px}.dev-mode{display:none}}
 @media(max-width:370px){.dev-row{grid-template-columns:minmax(0,1fr) auto;gap:3px;padding:5px 5px 5px 7px}.dev-seg-b{width:30px;font-size:7.5px}.dev-ctrl .ti-focus-select{width:82px;font-size:8.5px}.dev-info small{font-size:8.5px}}
 @media(max-width:360px){.dev-actions{grid-template-columns:minmax(0,1fr) 82px}.dev-seg-b{font-size:8.5px}.dev-focus-btn{font-size:9px}}
@@ -7976,19 +7996,29 @@ function focusSelectHTML(p,attrs){
   const opts=groups.map(([g,keys])=>`<optgroup label="${esc(g)}">${keys.map(k=>`<option value="${k}"${k===cur?' selected':''}>${esc(FM_NAME[k]||k)}</option>`).join('')}</optgroup>`).join('');
   return`<select class="ti-focus-select" ${attrs||''} aria-label="Enfoque de atributo">${opts}</select>`;
 }
-function trainingFocusOf(p){
-  const groups=focusGroups(p),keys=groups.flatMap(g=>g[1]);
-  if(!p.tfa||!keys.includes(p.tfa)){
+function trainingFocusList(p){
+  const keys=focusGroups(p).flatMap(g=>g[1]);
+  let list=Array.isArray(p.tfas)?p.tfas.slice():(p.tfa?[p.tfa]:[]);
+  list=list.filter(k=>keys.includes(k)).slice(0,3);
+  if(!list.length){
     const map=p.pos==='GK'?GK_AREA_FM:AREA_FM;
-    if(p.pos==='GK')p.tfa=keys.includes('REF')?'REF':keys[0];
-    else p.tfa=((map[p.tfArea||defaultFocus(p)[0]]||[])[0])||keys[0];
+    if(p.pos==='GK')list=[keys.includes('REF')?'REF':keys[0]];
+    else list=[((map[p.tfArea||defaultFocus(p)[0]]||[])[0])||keys[0]];
   }
-  return p.tfa;
+  p.tfas=list;p.tfa=list[0];
+  return list;
 }
+function trainingFocusOf(p){return trainingFocusList(p)[0]}
 function focusOf(p){
   const key=trainingFocusOf(p),map=p.pos==='GK'?GK_AREA_FM:AREA_FM;
   for(const a in map)if(map[a].includes(key))return[a];
   return [p.pos==='GK'?'PAR':'PAS'];
+}
+function focusNames(p){return trainingFocusList(p).map(k=>FM_NAME[k]||k).join(', ')}
+function attrPickerHTML(p){
+  const sel=ui.focusSel||trainingFocusList(p),groups=focusGroups(p);
+  const body=groups.map(([g,keys])=>`<div class="attr-group"><small>${esc(g)}</small><div class="attr-grid">${keys.map(k=>{const on=sel.includes(k),dis=!on&&sel.length>=3;return`<button class="attr-pick${on?' on':''}" data-act="dev-attr-tog" data-k="${k}"${dis?' disabled':''}>${esc(FM_NAME[k]||k)}</button>`}).join('')}</div></div>`).join('');
+  return`<div class="dev-sh-head"><div><b>Enfoque de atributos</b><small>Elige hasta 3 atributos para entrenar.</small></div><button class="cc-x" data-act="dev-attrs-close" aria-label="Cerrar">${xIcon}</button></div><p class="attr-count">${sel.length}/3 seleccionados</p>${body}<div class="row-btns"><button class="btn ghost" data-act="dev-attrs-close">Cancelar</button><button class="btn primary" data-act="dev-attrs-save"${sel.length?'':' disabled'}>Guardar</button></div>`;
 }
 /* cambia el GRL y reparte el cambio en los atributos: al subir mejoran sobre todo los de su posición; al bajar caen más los que no usa
    (y en los veteranos, ritmo y físico). Así el motor de partidos ve mejoras coherentes con el puesto. */
@@ -16530,10 +16560,10 @@ function trainingTick(){
     if(p.age<=29&&p.ovr<(p.pot||p.ovr)&&Math.random()<(.008+.03*fb)*(p.age<=23?1:p.age<=26?.6:.35)*boost){
       const before=p.ovr;shiftOvr(p,1);bumpVal(p,before);news(`${p.n} mejora con los entrenamientos: GRL ${p.ovr}.`)
     }
-    const fk=trainingFocusOf(p),at=attrsOf(p);
-    if((at[fk]==null||at[fk]<20)&&Math.random()<(.012+.03*fb)*boost){
-      at[fk]=Math.min(20,(at[fk]||1)+1);
-    }
+    const at=attrsOf(p);
+    trainingFocusList(p).forEach((fk,i)=>{
+      if((at[fk]==null||at[fk]<20)&&Math.random()<(.012+.03*fb)*boost*(i===0?1:.6))at[fk]=Math.min(20,(at[fk]||1)+1);
+    });
     if(mode==='intense'){
       p.en=clamp((p.en||100)-2,20,100);
       if(rollInjury(p,.004))news(`${p.n} se lesiona entrenando a alta intensidad.`);
@@ -24094,7 +24124,7 @@ function trainingPanel(f){
   const p=f.p,own=f.ctx==='mine'||f.ctx==='fam';if(!own)return'';
   const mode=p.ti||'normal';
   const it=[['rest','Descanso'],['normal','Normal'],['intense','Intensa']].map(([k,l])=>`<button class="ti-pill${mode===k?' on':''}" data-act="ti-set" data-v="${k}">${l}</button>`).join('');
-  const focus=focusSelectHTML(p,`data-pmfocus="${p.id}"`);
+  const focus=`<button class="ti-focus-btn" data-act="pm-attrs-open" data-id="${p.id}">${esc(focusNames(p))} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`;
   const wi=weakInfo(p),wf=wi?wi.weak:0;
   const wfBtn=`<button class="ti-pill${p.wfTrain?' on':''}" data-act="wf-toggle"${!wi||wf>=5?' disabled':''}>Entrenar pierna mala</button><span class="ti-wf">${wi?weakLabel(wf):'—'}</span>`;
   let learn;
@@ -24688,16 +24718,16 @@ function developmentView(){
 function devTrainingSheetHTML(p){
   const mode=p.ti||'normal',en=Math.round(p.en==null?100:p.en),enCol=en>70?'#4ade80':en>=40?'#eab308':'#ef4444';
   const it=[['rest','Descanso'],['normal','Normal'],['intense','Intensa']].map(([k,l])=>`<button class="ti-pill${mode===k?' on':''}" data-act="dev-sheet-int" data-id="${p.id}" data-v="${k}">${l}</button>`).join('');
-  const wi=weakInfo(p),wf=wi?weakInfo(p).weak:0;
-  const wfBtn=`<button class="ti-pill${p.wfTrain?' on':''}" data-act="dev-sheet-wf" data-id="${p.id}"${!wi||wf>=5?' disabled':''}>Entrenar pierna mala</button><span class="ti-wf">${wi?weakLabel(wf):'—'}</span>`;
+  const wi=weakInfo(p),wf=wi?wi.weak:0;
+  const wfBtn=`<div class="dev-sh-inline"><button class="ti-pill${p.wfTrain?' on':''}" data-act="dev-sheet-wf" data-id="${p.id}"${!wi||wf>=5?' disabled':''}>Entrenar pierna mala</button><span class="ti-wf">${wi?weakLabel(wf):'—'}</span></div>`;
   let learn;
-  if(p.tr){const lv=posLevel(pfOf(p)[p.tr.pos]||0);learn=`<div class="ti-learn"><span>Aprendiendo <b>${esc(POSNAME[p.tr.pos]||p.tr.pos)}</b> · ${lv.l}</span><button class="btn ghost sm" data-act="dev-pos-cancel" data-id="${p.id}">Cancelar</button></div>`}
-  else learn=`<button class="btn ghost sm ti-learn-btn" data-act="pt-open-p" data-id="${p.id}">Aprender una nueva posición</button>`;
+  if(p.tr){const lv=posLevel(pfOf(p)[p.tr.pos]||0);learn=`<div class="dev-sh-learning"><div><b>${esc(POSNAME[p.tr.pos]||p.tr.pos)}</b><small>${lv.l} · aprendiendo</small></div><button class="btn ghost sm" data-act="dev-pos-cancel" data-id="${p.id}">Cancelar</button></div>`}
+  else learn=`<button class="dev-sh-action" data-act="pt-open-p" data-id="${p.id}"><span class="dev-sh-action-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="dev-sh-action-t"><b>Aprender nueva posición</b><small>Elige un puesto para entrenarlo</small></span><svg class="dev-sh-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>`;
   return`<div class="dev-sh-head"><div class="dev-sh-ava">${avatarHTML(p)}</div><div><b>${esc(cardName(p.n))}</b><small>${ppOf(p)[0]} · ${p.age}a. · <span style="color:${enCol};font-weight:700">${en}% energía</span></small><small class="dev-sh-mor">${moraleFaceHTML(p)} ${p.inj>0?'Lesionado':p.sus>0?'Sancionado':'Disponible'}</small></div><button class="cc-x" data-act="dev-sheet-close" aria-label="Cerrar">${xIcon}</button></div>
-  <div class="dev-sh-sec"><small>Intensidad</small><div class="ti-pills">${it}</div></div>
-  <div class="dev-sh-sec"><small>Atributo</small>${focusSelectHTML(p,`data-devfocus="${p.id}"`)}</div>
-  <div class="dev-sh-sec"><small>Pierna mala</small><div class="ti-pills">${wfBtn}</div></div>
-  <div class="dev-sh-sec"><small>Posición</small>${learn}</div>
+  <div class="dev-sh-sec"><div class="dev-sh-lbl">Intensidad</div><div class="ti-pills">${it}</div></div>
+  <div class="dev-sh-sec"><div class="dev-sh-lbl">Atributos <span>${trainingFocusList(p).length}/3</span></div><button class="dev-sh-select" data-act="dev-attrs-open" data-id="${p.id}"><span>${esc(focusNames(p))}</span><svg class="dev-sh-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  <div class="dev-sh-sec"><div class="dev-sh-lbl">Pierna mala</div>${wfBtn}</div>
+  <div class="dev-sh-sec"><div class="dev-sh-lbl">Posición</div>${learn}</div>
   <button class="btn ghost dev-sh-close" data-act="dev-sheet-close">Cerrar</button>`;
 }
 function refreshDevSheet(){if(!ui.devPid)return;const p=me().players.find(x=>x.id===ui.devPid);if(p&&$('#sheet-body'))openSheet(devTrainingSheetHTML(p),true)}
@@ -25732,6 +25762,11 @@ const H={
   sqsort(t){const k=t.dataset.k,row=t.closest('.sort-row'),sl=row?row.scrollLeft:0;ui.sqSort=(ui.sqSort&&ui.sqSort.k===k)?{k,dir:-ui.sqSort.dir}:{k,dir:1};renderGame();const row2=$('.sort-row');if(row2)row2.scrollLeft=sl;},
   crd(t){ui.crd=ui.crd||{};ui.crd[ui.cc]=+t.dataset.i;renderKeepScroll()},
   take(){takeControl()},
+  'dev-attrs-open'(t){const p=me().players.find(x=>x.id===t.dataset.id);if(!p)return;ui.focusPid=p.id;ui.focusSel=trainingFocusList(p).slice();openSheet2(attrPickerHTML(p),true)},
+  'dev-attr-tog'(t){const p=me().players.find(x=>x.id===ui.focusPid);if(!p)return;const k=t.dataset.k;ui.focusSel=ui.focusSel||trainingFocusList(p).slice();if(ui.focusSel.includes(k))ui.focusSel=ui.focusSel.filter(x=>x!==k);else if(ui.focusSel.length<3)ui.focusSel.push(k);openSheet2(attrPickerHTML(p),true)},
+  'dev-attrs-close'(){closeSheet2()},
+  'dev-attrs-save'(){const p=me().players.find(x=>x.id===ui.focusPid);if(!p||!ui.focusSel||!ui.focusSel.length)return;p.tfas=ui.focusSel.slice(0,3);p.tfa=p.tfas[0];saveGame();closeSheet2();if(ui.devPid===p.id)refreshDevSheet();else if(ui.pm)renderPM()},
+  'pm-attrs-open'(t){const p=me().players.find(x=>x.id===t.dataset.id);if(!p)return;ui.focusPid=p.id;ui.focusSel=trainingFocusList(p).slice();openSheet2(attrPickerHTML(p),true)},
   'dev-open'(t){const p=(me().players||[]).find(x=>x.id===t.dataset.id);if(!p)return;ui.devPid=p.id;openSheet(devTrainingSheetHTML(p),true)},
   'dev-sheet-int'(t){const p=me().players.find(x=>x.id===t.dataset.id);if(!p)return;p.ti=t.dataset.v;saveGame();refreshDevSheet()},
   'dev-sheet-wf'(t){const p=me().players.find(x=>x.id===t.dataset.id);if(!p)return;const w=weakInfo(p);if(!w||w.weak>=5)return;if(p.wf==null)p.wf=w.weak;p.wfTrain=!p.wfTrain;saveGame();refreshDevSheet()},
