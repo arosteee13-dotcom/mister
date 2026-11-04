@@ -634,7 +634,11 @@ button.foc.sel{opacity:1;background:var(--accent-soft);color:var(--accent);box-s
 .pm-nums b{display:block;font:700 40px/1.05 var(--display);letter-spacing:-.03em;margin-bottom:8px}
 .pm-nums b.hi{color:var(--accent)}
 .dl{font:700 .42em var(--display);font-style:normal;letter-spacing:0;margin-left:5px;vertical-align:middle}
-.pc-num small .dl{font-size:11px;margin-left:3px;letter-spacing:0}
+.pc-num small .dl{font-size:11px;margin-left:3px;letter-spacing:0}.pc-quality{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.pc-quality>div{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.pc-quality small{font:600 8px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pc-stars .stars{display:flex;gap:1px;margin-top:0}
+.pc-stars .star{width:10px;height:10px}
 .dl.up{color:#4ade80}.dl.dn{color:#ef4444}.dl.z{color:var(--dim)}
 .fmgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;margin:2px 0 8px}
 .fma{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 2px;border-bottom:1px solid var(--line);font-size:13px;min-width:0}
@@ -22919,7 +22923,7 @@ function playerCard(p,clubId,opts){
       <div class="pc-meta"><span class="pc-age">${p.age}a.</span>${posChips}</div>
       <div class="pc-fin"><span>${fmtV(p.val)}</span><span>${mk?(mk.free?'Libre · '+fmtW(p.wage):'Pide '+fmtM(mk.price)):fmtW(p.wage)}</span>${mor}</div></div>
     <div class="pc-right">
-      <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}</b><small>GRL${dlHTML(p)}</small></div><div><b style="color:${ratingColor(pot)}">${pot}</b><small>POT</small></div></div>
+      <div class="pc-quality"><div><small>Calidad</small><div class="pc-stars">${starsHTML(pStarsOf(p.ovr),'pc-star')}</div></div><div><small>Potencial</small><div class="pc-stars">${starsHTML(pStarsOf(pot),'pc-star')}</div></div></div>
       <div class="pc-foot"><div class="pc-role">${mk?(mk.free?(lock?'<span class="pc-club lib">No está interesado</span>':'<span class="pc-club lib">Agente libre</span>'):`<span class="pc-club">${mc?crestHTML(mc,16):''}<span>${esc(mc?mc.short:cname(mk.from))}</span></span>`):roleChip(role)}</div>
       <div class="pc-nat">${flagHTML(nat)} <span>${esc(NATNAME[nat]||'')}</span></div></div></div></button>`;
 }
