@@ -1170,7 +1170,10 @@ button.tm:hover{opacity:.8}
 .mrep-p .pos{flex:none;min-width:20px;padding:1px 3px;border-radius:4px;font:600 8.5px var(--ui);letter-spacing:.02em;text-align:center;color:var(--muted);background:rgba(220,240,228,.05)}
 .mrep-p .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mrep-p b{font:600 11.5px var(--ui);font-variant-numeric:tabular-nums;min-width:24px;text-align:right}
-.mrep-p .mins{flex:none;min-width:54px;text-align:right;font:600 9px var(--ui);color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mrep-p .mins{flex:none;min-width:54px;display:inline-flex;justify-content:flex-end;align-items:center;gap:3px;font:600 9px var(--ui);color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mrep-p .mins .in{color:var(--accent);display:inline-flex;align-items:center;gap:1px}
+.mrep-p .mins .out{color:var(--bad);display:inline-flex;align-items:center;gap:1px}
+.mrep-p .mins svg{width:9px;height:9px;display:block}
 .mrep-group{margin:8px 0 2px;font:700 9px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
 .mrep-group:first-child{margin-top:2px}
 .mrep-p .stm{flex:none;min-width:30px;text-align:right;font:600 10.5px var(--ui);font-variant-numeric:tabular-nums;color:var(--muted);transition:color .3s}
@@ -12481,14 +12484,40 @@ function seasonTeams(p){
 let LIVE=null;
 /* ============ PARTIDO EN DIRECTO (solo liga) ============ */
 function startLiveMatch(auto){
-  if(!state||state.phase!=='play'||LIVE)return false;
+  if(!state||LIVE)return false;
   ensureUserSquad();
-  if(userCupTie(state.week))return false;
-  const round=state.fixtures[state.week];if(!round)return false;
-  const m=round.find(x=>x.h===state.club||x.a===state.club);if(!m)return false;
-  const H=state.teams[m.h],A=state.teams[m.a];
+  const cupCtx=state.phase==='play'?userCupTie(state.week):null;
+  const poCtx=state.phase==='end'?userPoTie():null;
+  let mode='league',m=null,tie=null,leg=null,homeId=null,awayId=null,label='';
+  if(cupCtx){
+    mode='cup';tie=cupCtx.t;
+    if(cupCtx.group||cupCtx.league){
+      homeId=tie.h;awayId=tie.a;
+      label=cupCtx.group?`${cupCtx.cup.name} · Fase de grupos · Jornada ${cupCtx.md+1}`:`${cupCtx.cup.name} · Fase de liga · Jornada ${cupCtx.ri+1}`;
+    }else{
+      const R=cupCtx.cup.rounds[cupCtx.ri],two=typeof R.w2==='number'&&R.w2>R.w;leg=cupCtx.leg;
+      homeId=two?(leg===0?tie.h:tie.a):tie.h;awayId=two?(leg===0?tie.a:tie.h):tie.a;
+      label=`${cupCtx.cup.name} · ${R.n}${two?(leg===0?' · ida':' · vuelta'):''}`;
+    }
+  }else if(poCtx){
+    mode='po';tie=poCtx.t;leg=poCtx.leg;
+    if(poCtx.it.single){homeId=poCtx.it.homeBetter?tie.a:tie.b;awayId=poCtx.it.homeBetter?tie.b:tie.a}
+    else{homeId=leg===0?tie.b:tie.a;awayId=leg===0?tie.a:tie.b}
+    label='Playoff';
+  }else{
+    if(state.phase!=='play')return false;
+    const round=state.fixtures[state.week];if(!round)return false;
+    m=round.find(x=>x.h===state.club||x.a===state.club);if(!m)return false;
+    homeId=m.h;awayId=m.a;
+    label=`${divName(state.country,state.div)} · Jornada ${state.week+1}`;
+  }
+  const teamOf=id=>state.teams[id]||previewTeam(id);
+  const H=teamOf(homeId),A=teamOf(awayId);
+  if(!H||!A)return false;
   fixLineup(me());
-  if(m.h===state.club)A.lineup=aiLineup(A);else H.lineup=aiLineup(H);
+  if(homeId!==state.club){H.lineup=aiLineup(H);if(!H.bench||!H.bench.length)H.bench=autoBench(H)}
+  if(awayId!==state.club){A.lineup=aiLineup(A);if(!A.bench||!A.bench.length)A.bench=autoBench(A)}
+  if(!m)m={h:homeId,a:awayId,hg:0,ag:0,sc:[],done:false};
   const initRec=(T,side)=>{
     const sl=FORMS[T.formation]||[],out={};
     T.lineup.forEach((id,i)=>{if(!id)return;const p=T.players.find(x=>x.id===id);if(!p)return;out[id]={on:0,off:null,pos:sl[i]?sl[i][3]:p.pos,yc:0,rc:false,inj:null,nz:rateNoise()}});
@@ -12496,7 +12525,7 @@ function startLiveMatch(auto){
   };
   const benchOfT=T=>{let b=(T.bench&&T.bench.length)?T.bench:[];if(!b.length){try{b=autoBench(T)}catch(e){b=[]}}return b.filter(id=>T.players.some(p=>p.id===id)&&!T.lineup.includes(id))};
   const bench={h:benchOfT(H),a:benchOfT(A)};
-  LIVE={m,H,A,userSide:m.h===state.club?'h':'a',min:0,goals:{h:0,a:0},xg:{h:0,a:0},events:[],paused:false,auto:!!auto,headless:!!auto,finished:false,mentality:'normal',subs:{h:0,a:0},lineups:{h:H.lineup.slice(),a:A.lineup.slice()},bench,rec:{h:initRec(H,'h'),a:initRec(A,'a')},acc:{h:{g:{},a:{}},a:{g:{},a:{}}},empty:{h:[],a:[]},subbedOff:{h:[],a:[]},sh:{h:0,a:0},sot:{h:0,a:0},timer:null};
+  LIVE={m,H,A,userSide:m.h===state.club?'h':'a',mode,tie,leg,ct:cupCtx,pt:poCtx,label,min:0,goals:{h:0,a:0},xg:{h:0,a:0},events:[],paused:false,auto:!!auto,headless:!!auto,finished:false,mentality:'normal',subs:{h:0,a:0},lineups:{h:H.lineup.slice(),a:A.lineup.slice()},bench,rec:{h:initRec(H,'h'),a:initRec(A,'a')},acc:{h:{g:{},a:{}},a:{g:{},a:{}}},empty:{h:[],a:[]},subbedOff:{h:[],a:[]},sh:{h:0,a:0},sot:{h:0,a:0},timer:null};
   m.sc=[];ui.liveOut=null;ui.liveIn=null;ui.liveAll=false;ui.liveTab='res';ui.liveAct=null;ui.liveFb=null;ui.liveSwap=false;
   if(auto){let guard=0;while(LIVE&&!LIVE.finished&&guard++<200)liveMinute();return true}
   openLive();
@@ -12846,8 +12875,28 @@ function finishLive(){
   m.hg=LIVE.goals.h;m.ag=LIVE.goals.a;m.poss=possOf(sh,sa,1);m.done=true;
   m.rp=matchReportData(sh,sa,1,LIVE.xg.h,LIVE.xg.a,m.hg,m.ag,rH,rA,m.poss);
   m.rp.s=[LIVE.sh.h,LIVE.sh.a];m.rp.t=[LIVE.sot.h,LIVE.sot.a];
-  m._liveInj=Object.keys(LIVE.rec[LIVE.userSide]).filter(id=>LIVE.rec[LIVE.userSide][id].inj);
-  m._live=true;
+  const liveInj=Object.keys(LIVE.rec[LIVE.userSide]).filter(id=>LIVE.rec[LIVE.userSide][id].inj);
+  if(LIVE.mode==='cup'){
+    const ct=LIVE.ct,t=LIVE.tie,sc=m.sc.map(x=>({s:x.s,n:x.n,min:x.min}));
+    Object.entries(LIVE.acc).forEach(([side,acc])=>{
+      const cid=side==='h'?m.h:m.a,T=side==='h'?H:A;
+      Object.entries(acc.g).forEach(([id,n])=>{const p=T.players.find(x=>x.id===id);if(p)for(let i=0;i<n;i++)recordGoal(ct.cup.sc,p,cid)});
+    });
+    if(ct.group||ct.league){t.hg=m.hg;t.ag=m.ag;t.sc=sc;t.rp=m.rp;t._live=true}
+    else{
+      const R=ct.cup.rounds[ct.ri],two=typeof R.w2==='number'&&R.w2>R.w;
+      if(two){t.l=t.l||[];const L={hg:m.hg,ag:m.ag,sc};L.rp=m.rp;t.l[LIVE.leg]=L;t._liveLeg=LIVE.leg}
+      else{t.hg=m.hg;t.ag=m.ag;t.sc=sc;t.rp=m.rp;t._live=true;
+        if(t.hg===t.ag){const k=3+Math.floor(Math.random()*3);t.pen=Math.random()<.5?[k+1,k]:[k,k+1];t.w=t.pen[0]>t.pen[1]?t.h:t.a}
+        else t.w=t.hg>t.ag?t.h:t.a}
+    }
+    t._liveApplied=true;t._liveInj=liveInj;
+  }else if(LIVE.mode==='po'){
+    const t=LIVE.tie;t.l=t.l||[];const L={hg:m.hg,ag:m.ag,sc:m.sc.map(x=>({s:x.s,n:x.n,min:x.min})),rp:m.rp};
+    t.l[LIVE.leg]=L;t._liveLeg=LIVE.leg;t._liveApplied=true;t._liveInj=liveInj;
+  }else{
+    m._liveInj=liveInj;m._live=true;
+  }
   if(LIVE.headless){liveContinue();return}
   /* el partido termina pero la pantalla se queda con el marcador final, las estadísticas y las notas: se sale con Continuar */
   ui.liveAct=null;if(LIVE.fbTimer)clearTimeout(LIVE.fbTimer);
@@ -12859,12 +12908,23 @@ function finishLive(){
 function liveContinue(){
   if(!LIVE||!LIVE.finished||LIVE.closing)return;
   LIVE.closing=true;
+  const mode=LIVE.mode,liveCt=LIVE.ct,livePt=LIVE.pt;
   closeLive();
   LIVE=null;
   try{
-    const res=playLeagueStage();
-    renderGame();
-    if(res&&res.mine)roundSheet(res);else toast('Partido simulado.');
+    if(mode==='cup'){
+      const res=playCupStage(liveCt);
+      renderGame();
+      if(res&&res.cups&&res.cups.length)cupSheet(res);else toast('Partido de copa simulado.');
+    }else if(mode==='po'){
+      const res=playPoStage(livePt);
+      renderGame();
+      if(res)poSheet(res);else toast('Playoff simulado.');
+    }else{
+      const res=playLeagueStage();
+      renderGame();
+      if(res&&res.mine)roundSheet(res);else toast('Partido simulado.');
+    }
   }catch(e){console.error(e);toast('No se pudo cerrar el partido.');}
 }
 function openLive(){
@@ -13198,7 +13258,7 @@ function renderLive(){
   if(el._lv!==LIVE){
     el._lv=LIVE;
     el.innerHTML=`<div class="live-head">
-    <div class="live-meta"><span>${esc(divName(state.country,state.div))} · Jornada ${state.week+1}</span><b class="lv-status"></b></div>
+    <div class="live-meta"><span>${esc(LIVE.label||(divName(state.country,state.div)+' · Jornada '+(state.week+1)))}</span><b class="lv-status"></b></div>
     <div class="live-score">
       <div class="live-team">${crestHTML(H,36)}<span>${esc(H.name)}</span></div>
       <div class="live-num lv-num"></div>
@@ -14222,6 +14282,7 @@ function poPrepare(){
 }
 /* ida en casa del peor cabeza de serie (b) y vuelta en casa del mejor (a) */
 function poSimLeg(t,leg,homeA){
+  if(t._liveLeg===leg){delete t._liveLeg;return}
   const home=homeA?t.a:(leg===0?t.b:t.a),away=homeA?t.b:(leg===0?t.a:t.b),me=state.club;
   let sh=virt(home),sa=virt(away),T=null;
   if((home===me||away===me)&&state.teams[me]){T=state.teams[me];const S=strength(T);if(home===me)sh=S;else sa=S}
@@ -14474,11 +14535,14 @@ function setupPlayoffs(){
   state.po=planPlayoffs();
   if(state.po.items.every(it=>it.winner))poFinish();else{poPrepare();poAutoRun()}
 }
-function playPoStage(){
-  const ut=userPoTie();if(!ut)return null;
+function playPoStage(livePt){
+  const ut=livePt||userPoTie();if(!ut)return null;
   const t=me(),hadInj=new Set(t.players.filter(p=>p.inj>0).map(p=>p.id));
+  const ut0=ut,liveWear=!!(ut0&&ut0.t._liveApplied);
+  if(ut0&&ut0.t._liveInj)ut0.t._liveInj.forEach(id=>hadInj.delete(id));
   const mine=poAdvance()[0]||null;
-  cupWear(t);
+  if(!liveWear)cupWear(t);
+  if(ut0){delete ut0.t._liveApplied;delete ut0.t._liveInj}
   const injNow=t.players.filter(p=>p.inj>0&&!hadInj.has(p.id));
   injNow.forEach(p=>news(`${p.n} se ha lesionado en el playoff (${p.injType||'lesión'}) y es baja ${p.inj} jornada${p.inj>1?'s':''}.`));
   if(injNow.length)ui.injPending=(ui.injPending||[]).concat(injNow);
@@ -14517,7 +14581,7 @@ function poSheet(res){
   <div class="scorers"><div>${sc('h')}</div><div class="r">${sc('a')}</div></div>
   ${leg===1?`<p style="text-align:center;margin-top:6px"><b>Global ${t.agg[0]} - ${t.agg[1]}</b>${t.pen?`, penaltis ${t.pen[0]}-${t.pen[1]}`:''}</p>`:''}
   <p style="text-align:center;margin-top:6px">${poResultTxt(res.mine)}</p></div>
-  <div class="res-scroll">${others?`<div class="subh">Resto de eliminatorias</div>${others}`:''}</div>
+  <div class="res-scroll">${L.rp?matchReportHTML(L.rp,hc,ac,previewTeam(home),previewTeam(away)):''}${others?`<div class="subh">Resto de eliminatorias</div>${others}`:''}</div>
   <div class="row-btns"><button class="btn primary" data-act="po-ok">Continuar</button></div>`);
 }
 function movesHTML(){
@@ -17839,6 +17903,10 @@ function cupInitUCL(ids){return cupInitLeaguePhase('UCL','Champions League',ids,
 function cupInitUEL(ids){return cupInitLeaguePhase('UEL','Europa League',ids,UCL_LEAGUE_W,UCL_KO_W)} function cupInitECL(ids){return cupInitLeaguePhase('ECL','Conference League',ids,ECL_LEAGUE_W,UCL_KO_W)}
 /* simula un partido de la fase de liga (sin penaltis: los empates suman punto para cada uno, como una liga normal) */
 function simLeagueTie(t,cup,tb){
+  if(t._live){
+    delete t._live;tb=tb||cup.league.tb;
+    tallyIn(tb,t.h,t.hg,t.ag);tallyIn(tb,t.a,t.ag,t.hg);return;
+  }
   const me=state.club,mine=t.h===me||t.a===me;
   let sh=virt(t.h),sa=virt(t.a),T=null;
   if(mine&&state.teams[me]){T=state.teams[me];const S=strength(T);if(t.h===me)sh=S;else sa=S}
@@ -17849,7 +17917,7 @@ function simLeagueTie(t,cup,tb){
   for(let i=0;i<t.ag;i++)goalFor(t,cup,t.a,'a',T,gmA);
   liteExtras(cup.sc,t.h,gmH,t.hg,t.ag,t.h===me,rH);liteExtras(cup.sc,t.a,gmA,t.ag,t.hg,t.a===me,rA);
   if(mine)t.rp=matchReportData(sh,sa,1,xh,xa,t.hg,t.ag,rH,rA);
-  if(mine)addSimReportSubs({h:t.h,a:t.a,hg:t.hg,ag:t.ag,rp:t.rp},state.teams[t.h],state.teams[t.a]);
+  if(mine)addSimReportSubs({h:t.h,a:t.a,hg:t.hg,ag:t.ag,rp:t.rp},previewTeam(t.h),previewTeam(t.a));
   if(t.sc)t.sc.sort((a,b)=>a.min-b.min);
   tb=tb||cup.league.tb;
   tallyIn(tb,t.h,t.hg,t.ag);tallyIn(tb,t.a,t.ag,t.hg);
@@ -18705,12 +18773,13 @@ function afterLeague(){
   }
   state.phase='end';finishAll();setupPlayoffs();
 }
-function playCupStage(){
-  const ct=userCupTie(state.week);if(!ct)return null;
+function playCupStage(liveCt){
+  const ct=liveCt||userCupTie(state.week);if(!ct)return null;
   ensureUserSquad();
   if(state.country==='AR')arEnsureCups(state.week);if(state.country==='MX')mxEnsureCups(state.week);bulEnsureCups(state.week);czEnsureCups(state.week);auEnsureCups(state.week);usEnsureCups(state.week);caEnsureCups(state.week);qaEnsureCups(state.week);
   ensureFinBase();
   const t=me(),hadInj=new Set(t.players.filter(p=>p.inj>0).map(p=>p.id)),mine=[];
+  (ct.t._liveInj||[]).forEach(id=>hadInj.delete(id));
   if(ct.group){
     simGroupTie(ct.t,ct.cup,ct.group.tb);
     ct.cup.groups.forEach(g=>{g.fx[ct.md]&&g.fx[ct.md].forEach(o=>{if(o!==ct.t&&o.hg===undefined)simGroupTie(o,ct.cup,g.tb)})});
@@ -18729,7 +18798,7 @@ function playCupStage(){
   if(ct.group||ct.league)rpCup=ct.t.rp;
   else{const L=ct.t.l&&(ct.leg!=null?ct.t.l[ct.leg]:ct.t.l[1]||ct.t.l[0]);rpCup=(L&&L.rp)||ct.t.rp}
   if(rpCup&&rpCup.rt)rpCup=ct.t.h===state.club?rpCup.rt.h:rpCup.rt.a;else rpCup=null;
-  cupWear(t,ct.cup.sc,rpCup);
+  const liveWear=!!ct.t._liveApplied;if(!liveWear)cupWear(t,ct.cup.sc,rpCup);delete ct.t._liveApplied;delete ct.t._liveInj;
   const injNow=t.players.filter(p=>p.inj>0&&!hadInj.has(p.id));
   injNow.forEach(p=>news(`${p.n} se ha lesionado en la copa (${p.injType||'lesión'}) y es baja ${p.inj} jornada${p.inj>1?'s':''}.`));
   if(injNow.length)ui.injPending=(ui.injPending||[]).concat(injNow);
@@ -18787,6 +18856,13 @@ function cupTieLine(t,R,leg,mine){
   return`<div class="res${mine?' mine':''}">${teamCell(g.h,'',false)}<b>${g.hg} - ${g.ag}</b>${agg}${teamCell(g.a,'',true)}</div>${t.et?`<div class="pen">Prórroga</div>`:''}${g.pen?`<div class="pen">${Array.isArray(g.pen)?`Penaltis ${g.pen[0]}-${g.pen[1]}`:'Penaltis'}</div>`:''}${t.gk?`<div class="pen">Juega de portero ${esc(t.gk)}, el segundo portero</div>`:''}`;
 }
 function simTie(t,cup,neutral,ri,light){
+  if(t._live){
+    delete t._live;
+    if(t.hg===t.ag){
+      const k=3+Math.floor(Math.random()*3);t.pen=Math.random()<.5?[k+1,k]:[k,k+1];t.w=t.pen[0]>t.pen[1]?t.h:t.a;
+    }else t.w=t.hg>t.ag?t.h:t.a;
+    return;
+  }
   const me=state.club,mine=t.h===me||t.a===me,lite=!!light&&!mine;
   let sh=lite?worldStrength(t.h):virt(t.h),sa=lite?worldStrength(t.a):virt(t.a),T=null;
   if(mine&&state.teams[me]){T=state.teams[me];const S=strength(T);if(t.h===me)sh=S;else sa=S}
@@ -18806,7 +18882,7 @@ function simTie(t,cup,neutral,ri,light){
     if(eh||ea){if(!lite){const eH={},eA={};for(let i=0;i<eh;i++)goalFor(t,cup,t.h,'h',T,eH);for(let i=0;i<ea;i++)goalFor(t,cup,t.a,'a',T,eA);liteExtras(cup.sc,t.h,eH,eh,ea,t.h===me);liteExtras(cup.sc,t.a,eA,ea,eh,t.a===me);if(t.sc)t.sc.sort((a,b)=>a.min-b.min)}t.hg+=eh;t.ag+=ea;t.et=1}
   }
   if(mine)t.rp=matchReportData(sh,sa,neutral?0:1,xh,xa,t.hg,t.ag,rH,rA);
-  if(mine)addSimReportSubs({h:t.h,a:t.a,hg:t.hg,ag:t.ag,rp:t.rp},state.teams[t.h],state.teams[t.a]);
+  if(mine)addSimReportSubs({h:t.h,a:t.a,hg:t.hg,ag:t.ag,rp:t.rp},previewTeam(t.h),previewTeam(t.a));
   if(t.hg===t.ag){
     const wh=Math.random()<.5+(sh.ovr-sa.ovr)*.004,k=3+Math.floor(Math.random()*3);
     t.pen=wh?[k+1,k]:[k,k+1];t.w=wh?t.h:t.a;
@@ -18814,6 +18890,7 @@ function simTie(t,cup,neutral,ri,light){
 }
 /* un partido de una eliminatoria a doble partido (leg 0 = ida en casa de h, leg 1 = vuelta en casa de a) */
 function simTieLeg(t,cup,leg,light){
+  if(t._liveLeg===leg){delete t._liveLeg;return}
   const me=state.club,mine=t.h===me||t.a===me,lite=!!light&&!mine;
   const home=leg===0?t.h:t.a,away=leg===0?t.a:t.h;
   let sh=lite?worldStrength(home):virt(home),sa=lite?worldStrength(away):virt(away),T=null;
@@ -18828,7 +18905,7 @@ function simTieLeg(t,cup,leg,light){
     for(let i=0;i<L.ag;i++)goalFor(t,cup,away,'a',T,gmA);
     liteExtras(cup.sc,home,gmH,L.hg,L.ag,home===me,rH);liteExtras(cup.sc,away,gmA,L.ag,L.hg,away===me,rA);
     if(mine)L.rp=matchReportData(sh,sa,1,xh,xa,L.hg,L.ag,rH,rA);
-    if(mine)addSimReportSubs({h:home,a:away,hg:L.hg,ag:L.ag,rp:L.rp},state.teams[home],state.teams[away]);
+    if(mine)addSimReportSubs({h:home,a:away,hg:L.hg,ag:L.ag,rp:L.rp},previewTeam(home),previewTeam(away));
     if(t.sc){L.sc=t.sc.slice(n0).sort((a,b)=>a.min-b.min);t.sc.sort((a,b)=>a.min-b.min)}
   }
 }
@@ -18856,6 +18933,16 @@ function playCupRound(cup,ri,leg,light){
   const last=ri===cup.rounds.length-1;
   const two=typeof R.w2==='number'&&R.w2>R.w;
   R.ties.forEach(t=>{
+    if(t._liveApplied){
+      if(t._live)delete t._live;
+      if(two){
+        const li=leg==null?((t.l&&t.l[1])?1:0):leg;
+        if(t.l&&t.l[li]){if(li===1&&t.w===undefined)resolveTie(t,cup,light);if(t.h===state.club||t.a===state.club)out.push(t)}
+      }else{
+        if(t.h===state.club||t.a===state.club)out.push(t);
+      }
+      return;
+    }
     if(t.w!==undefined)return;
     if(two){
       if((leg==null||leg===0)&&!(t.l&&t.l[0])){simTieLeg(t,cup,0,light);if(t.h===state.club||t.a===state.club)out.push(t)}
@@ -24105,7 +24192,7 @@ home(){
     next=`<div class="card next"><div class="card-h"><h3>${esc(ct.cup.name)}</h3><span>${esc(RC.n)}</span></div>
     <div class="vs"><button class="tm" data-act="club-view" data-club="${c.id}">${crestHTML(c,52)}<span>${esc(c.name)}</span></button><div class="mid">${homeC?'en casa':'fuera'}</div><button class="tm" data-act="club-view" data-club="${oidC}">${crestHTML(ocC,52)}<span>${esc(ocC.name)}</span></button></div>
     <div class="cmp"><span>GRL del once titular: ${Math.round(s.ovr)} frente a ${ovC}.</span><div class="bar"><i style="width:${pwC}%"></i><i style="width:${100-pwC}%"></i></div>${inj?`<span class="bad">Tienes ${inj} lesionado${inj>1?'s':''} en la plantilla.</span>`:''}</div>
-    <button class="btn primary" data-act="play">Simular</button></div>`;
+    <div class="next-actions"><button class="btn primary" data-act="live-start">Jugar</button><button class="btn ghost" data-act="play">Simular</button></div></div>`;
   }else if(state.phase==='play'&&state.fixtures[state.week]){
     const rd=state.fixtures[state.week];
     const jl=arJornadaInfo(state.week)||mxJornadaInfo(state.week),jlab=jl?(jl.t+' · Jornada '+jl.n+' de '+jl.tot):('Jornada '+(state.week+1)+' de '+total);
@@ -24137,7 +24224,7 @@ home(){
     next=`<div class="card next"><div class="card-h"><h3>${pt.it.kind==='promo'||pt.it.kind==='rfpo'?'Playoff de ascenso':(pt.it.kind==='nlpo'||pt.it.kind==='dkpo')?'Playoff por la Conference League':'Playoff de permanencia'}</h3><span>${esc(pt.R.n)}${pt.it.single?'':', '+(pt.leg===0?'ida':'vuelta')}</span></div>
     <div class="vs"><div class="tm">${crestHTML(c,52)}<span>${esc(c.name)}</span></div><div class="mid">${homeP?'en casa':'fuera'}</div><div class="tm">${crestHTML(ocP,52)}<span>${esc(ocP.name)}</span></div></div>
     <div class="cmp"><span>GRL del once titular: ${Math.round(s.ovr)} frente a ${ovP}. ${pt.it.kind==='promo'?'Ascenso a '+esc(divName(pt.it.co,1))+' en juego.':pt.it.kind==='rfpo'?'Ascenso a '+esc(divName('ES',2))+' en juego.':(pt.it.kind==='nlpo'||pt.it.kind==='dkpo')?'La plaza de la Conference League en juego.':'La permanencia en Primera en juego.'}${pt.leg===1?' Global: '+(t2.l[0]?(t2.a===state.club?t2.l[0].ag:t2.l[0].hg)+' - '+(t2.a===state.club?t2.l[0].hg:t2.l[0].ag):''):''}</span><div class="bar"><i style="width:${pwP}%"></i><i style="width:${100-pwP}%"></i></div>${inj?`<span class="bad">Tienes ${inj} lesionado${inj>1?'s':''} en la plantilla.</span>`:''}</div>
-    <button class="btn primary" data-act="play">Simular</button></div>`;
+    <div class="next-actions"><button class="btn primary" data-act="live-start">Jugar</button><button class="btn ghost" data-act="play">Simular</button></div></div>`;
   }else{
     const st=standings();
     next=`<div class="card next"><div class="card-h"><h3>Temporada terminada</h3><span>Campeón: ${esc(CLUBBY[st[0].id].name)}</span></div><p class="muted-s" style="margin-bottom:14px">Has acabado ${pos}º. La directiva te ingresará ${fmtM(leaguePosPrize())} por la clasificación.</p><button class="btn ${sackedNow?'danger':'primary'}" data-act="${sackedNow?'sacked-open':'newseason'}">${sackedNow?'Ver decisión de la directiva':`Empezar la temporada ${state.season+1}`}</button><button class="btn ghost" style="margin-top:8px;width:100%" data-act="season-summary">Resumen temporada</button></div>`;
@@ -24266,7 +24353,12 @@ function matchReportHTML(rp,hc,ac,TH,TA){
     const posTag=pos?`<span class="pos" style="color:${pc};background:${pc}26">${esc(pos)}</span>`:'';
     const on=x&&x.on!=null?+x.on:0,off=x&&x.off!=null?+x.off:90;
     let mins='—';
-    if(x){if(on>0&&off<90)mins=`${on}' / ${off}'`;else if(on>0)mins=`Entra ${on}'`;else if(off<90)mins=`Sale ${off}'`}
+    if(x){
+      const bits=[];
+      if(on>0)bits.push(`<span class="in" title="Entra">${MREP_UP}${on}'</span>`);
+      if(off<90)bits.push(`<span class="out" title="Sale">${MREP_DOWN}${off}'</span>`);
+      if(bits.length)mins=bits.join('');
+    }
     return `<div class="mrep-p${x&&x.id===mvp.id?' mvp':''}">${posTag}<span class="n">${esc(name)}</span>${ev.join('')}${card}<span class="mins">${mins}</span><b>${r!=null?(+r).toFixed(1):'—'}</b></div>`;
   };
   const block=(arr,team)=>{
@@ -24317,7 +24409,7 @@ function cupSheet(res){
     <div class="scorers"><div>${sc('h')}</div><div class="r">${sc('a')}</div></div>
     ${posTxt?`<p style="text-align:center;margin-top:6px">${posTxt}</p>`:''}
     </div>
-    <div class="res-scroll">${matchReportHTML(t.rp,hc,ac,state.teams[t.h],state.teams[t.a])}${othersL?`<div class="subh">Resto de la jornada</div>${othersL}`:''}</div>
+    <div class="res-scroll">${matchReportHTML(t.rp,hc,ac,previewTeam(t.h),previewTeam(t.a))}${othersL?`<div class="subh">Resto de la jornada</div>${othersL}`:''}</div>
     <div class="row-btns"><button class="btn primary" data-act="round-ok">Continuar</button></div>`);
     return;
   }
@@ -24330,7 +24422,7 @@ function cupSheet(res){
     <div class="verdict ${cls}">${txt}</div>
     <div class="scorers"><div>${sc('h')}</div><div class="r">${sc('a')}</div></div>
     </div>
-    <div class="res-scroll">${matchReportHTML(t.rp,CLUBBY[t.h],CLUBBY[t.a],state.teams[t.h],state.teams[t.a])}</div>
+    <div class="res-scroll">${matchReportHTML(t.rp,CLUBBY[t.h],CLUBBY[t.a],previewTeam(t.h),previewTeam(t.a))}</div>
     <div class="row-btns"><button class="btn primary" data-act="round-ok">Continuar</button></div>`);
     return;
   }
@@ -24356,7 +24448,7 @@ function cupSheet(res){
   ${globalTxt}
   <p style="text-align:center;margin-top:6px">${endTxt}</p>
   </div>
-  <div class="res-scroll">${matchReportHTML(two?L.rp:t.rp,hc,ac,state.teams[home],state.teams[away])}${others?`<div class="subh">${two&&leg===0?'Resto de partidos de ida':'Resto de la eliminatoria'}</div>${others}`:''}</div>
+  <div class="res-scroll">${matchReportHTML(two?L.rp:t.rp,hc,ac,previewTeam(home),previewTeam(away))}${others?`<div class="subh">${two&&leg===0?'Resto de partidos de ida':'Resto de la eliminatoria'}</div>${others}`:''}</div>
   <div class="row-btns"><button class="btn primary" data-act="round-ok">Continuar</button></div>`);
 }
 /* pantalla completa de resultado (apartado propio, no hoja modal): res-top + res-scroll arriba, botón Continuar fijo abajo */
@@ -25090,12 +25182,12 @@ const H={
   take(){takeControl()},
   tab(t){closeDrawer();closeSheet();ui.tab=t.dataset.tab;ui.sel=null;ui.sqSort=null;renderGame();$('#gmain').scrollTop=0},
   'live-start'(){
-    if(!state||state.phase!=='play')return;
+    if(!state||(state.phase!=='play'&&!(state.phase==='end'&&userPoTie())))return;
     if(preTalkGate('live-start'))return;
     flushWorld();
     const bad=lineupIssues(me());
     if(bad.length){toast(bad.map(p=>p.n).join(', ')+' no puede jugar: revisa el once.');return}
-    if(!startLiveMatch())toast('El modo Jugar solo está disponible en los partidos de liga.');
+    if(!startLiveMatch())toast('No se pudo abrir el partido en directo.');
   },
   'live-pause'(){if(!LIVE||LIVE.finished)return;LIVE.aiPauseId=null;LIVE.paused=!LIVE.paused;renderLive()},
   'live-tactics'(){if(!LIVE||LIVE.finished)return;LIVE.aiPauseId=null;LIVE.paused=true;renderLive();openLiveTactics()},
