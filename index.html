@@ -24050,8 +24050,7 @@ function pmHistoria(f){
   if(!list.length)return'<p class="pm-note" style="margin:14px 0 0">Sin historial de temporadas.</p>';
   const fmtRt=v=>v==null||!Number.isFinite(+v)?'—':(+v).toFixed(2).replace('.',',');
   const total=list.reduce((o,r)=>{o.ap+=(r.ap||0);o.g+=(r.g||0);if(typeof r.as==='number')o.as+=r.as;if(typeof r.yc==='number')o.yc+=r.yc;if(typeof r.rc==='number')o.rc+=r.rc;return o},{ap:0,g:0,as:0,yc:0,rc:0});
-  const row=r=>`<tr class="${r.now?'now':''}"><td>${r.season}</td><td class="left">${careerClubHTML(r.club,r.comp)}</td><td>${r.ap||0}</td><td>${r.g||0}</td><td>${typeof r.as==='number'?r.as:'—'}</td><td>${typeof r.yc==='number'?r.yc:'—'}</td><td>${typeof r.rc==='number'?r.rc:'—'}</td><td>${fmtRt(r.rt)}</td></tr>`;
-  return`<div class="subh">Trayectoria</div><div class="career-wrap"><table class="career-table"><thead><tr><th title="Temporada">Temp.</th><th class="left">Equipo</th><th>PJ</th><th>${gk?'GE':'Goles'}</th><th title="Asistencias">A</th><th title="Amarillas">TA</th><th title="Rojas">TR</th><th>Med</th></tr></thead><tbody>${list.map(row).join('')}</tbody><tfoot><tr><td colspan="2">Total</td><td>${total.ap}</td><td>${total.g}</td><td>${total.as}</td><td>${total.yc}</td><td>${total.rc}</td><td>—</td></tr></tfoot></table></div>`;
+  return`<div class="hcards">${list.map(r=>seasonStatsCard(r,gk)).join('')}</div>`;
 }
 function pmPalmares(f){
   const p=f.p,tr=allTrophiesOf(p);
@@ -24188,17 +24187,29 @@ function pmLoanBox(f){
   const from=p.loanIn.from,to=f.ctx==='loan'?(f.loan&&f.loan.to)||f.club:f.ctx==='mine'?(state&&state.club):f.club,a=esc(cname(from)),b=esc(cname(to));
   return`<div class="pm-loanbox"><div class="pm-loan-team">${crestHTML(CLUBBY[from]||ensureClub(from),30)}<div><small>${p.famDown?'Del primer equipo':'Cedido por'}</small><b title="${a}">${a}</b></div></div><span class="pm-loan-arrow">→</span><div class="pm-loan-team">${crestHTML(CLUBBY[to]||ensureClub(to),30)}<div><small>${p.famDown?'En el filial':'Cedido a'}</small><b title="${b}">${b}</b></div></div></div>`;
 }
+function seasonStatsCard(r,gk){
+  const num=v=>v==null?'—':v;
+  const per=v=>v==null||!r.ap?'—':((v||0)/r.ap).toFixed(2).replace('.',',');
+  const pct=(sv,ge)=>sv==null||ge==null||!ge?'—':Math.round((sv||0)/ge*100)+'%';
+  const rt=v=>v==null||!Number.isFinite(+v)?'—':(+v).toFixed(2).replace('.',',');
+  const stats=(gk?[
+    ['PJ',num(r.ap)],['GE',num(r.ge)],['PAR',num(r.sv)],['GE/PJ',per(r.ge)],
+    ['%PAR',pct(r.sv,r.ge)],['NOTA',rt(r.rt)],['TA',num(r.yc)],['TR',num(r.rc)]
+  ]:[
+    ['PJ',num(r.ap)],['G',num(r.g)],['A',num(r.as)],['G/PJ',per(r.g)],
+    ['A/PJ',per(r.as)],['NOTA',rt(r.rt)],['TA',num(r.yc)],['TR',num(r.rc)]
+  ]).map(([l,v])=>`<div><small>${l}</small><b>${v}</b></div>`).join('');
+  return`<div class="hcard${r.now?' now':''}"><div class="hcard-h"><b>Temporada ${r.season}</b>${r.now?'<span class="nw">actual</span>':''}${r.loan?'<span class="tag loan">Cedido</span>':''}${r.fee&&r.fee!=='—'?`<span class="tag fee">${r.fee}</span>`:''}</div><div class="hcard-clubs">${careerClubHTML(r.club,r.comp)}</div><div class="hcard-stats">${stats}</div></div>`;
+}
 function pmStats(f){
   const p=f.p,gk=p.pos==='GK',S=typeof state!=='undefined'?state:null;
   const curId=f.ctx==='mine'?(S?S.club:null):f.ctx==='fam'?f.club:f.ctx==='loan'?(f.loan&&f.loan.to):f.ctx==='market'?p.from:f.club;
-  const tm=teamStats(p),rows=tm.length?tm:(curId?[{id:curId,ap:0,g:0,ge:0,sv:0,as:0,yc:0,rc:0,rt:null}]:[]);
-  const total=rows.reduce((o,r)=>({ap:o.ap+(r.ap||0),g:o.g+(r.g||0),ge:o.ge+(r.ge||0),as:o.as+(r.as||0),yc:o.yc+(r.yc||0),rc:o.rc+(r.rc||0),rt:o.rt+(r.rt||0),rtN:o.rtN+(r.rt!=null?1:0)}),{ap:0,g:0,ge:0,as:0,yc:0,rc:0,rt:0,rtN:0});
   const y=2026+(S?S.season||1:1)-1,label=y+'/'+String(y+1).slice(-2);
-  const clubCell=id=>{const c=CLUBBY[id];return`<div class="stats-team">${c?crestHTML(c,16):'<span class="career-generic"></span>'}<span>${esc(c?c.name:cname(id))}</span></div>`};
-  const avg=v=>v==null?'—':v.toFixed(2).replace('.',',');
-  const row=r=>`<tr><td class="left">${clubCell(r.id)}</td><td>${r.ap||0}</td><td>${gk?(r.ge||0):'—'}</td><td>${r.g||0}</td><td>${r.as||0}</td><td>${r.yc||0}</td><td>${r.rc||0}</td><td>${avg(r.rt)}</td></tr>`;
-  const note=!total.ap?'<p class="pm-note" style="margin-top:8px">Todavía no ha disputado partidos esta temporada.</p>':'';
-  return`<div class="subh">Estadísticas de ${label}</div><div class="stats-wrap"><table class="stats-table"><thead><tr><th class="left">Equipo</th><th>PJ</th><th>Enc</th><th>Gol</th><th>As</th><th>Ama</th><th>Roj</th><th>Med</th></tr></thead><tbody>${rows.map(row).join('')}</tbody><tfoot><tr><td class="left">Total</td><td>${total.ap}</td><td>${gk?total.ge:'—'}</td><td>${total.g}</td><td>${total.as}</td><td>${total.yc}</td><td>${total.rc}</td><td>${total.rtN?avg(total.rt/total.rtN):'—'}</td></tr></tfoot></table></div>${note}`;
+  const r={season:label,now:true,club:curId?cname(curId):'—',comp:curId&&CLUBBY[curId]?divName(CLUBBY[curId].co,CLUBBY[curId].div):'—',
+    ap:p.ap||0,g:gk?(p.ge||0):(p.g||0),ge:p.ge||0,sv:p.sv,as:p.as||0,yc:p.yc||0,rc:p.rc||0,
+    rt:(p.ap||0)?((p.rt||0)/p.ap):null,loan:!!p.loanIn,fee:'—'};
+  const note=!(p.ap||0)?'<p class="pm-note" style="margin-top:8px">Todavía no ha disputado partidos esta temporada.</p>':'';
+  return`<div class="hcards">${seasonStatsCard(r,gk)}</div>${note}`;
 }
 function offerHTML(p,o){
   const c=CLUBBY[o.from],left=Math.max(1,o.exp-state.week),open=ui.pm.cnt===o.id;
