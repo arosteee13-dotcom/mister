@@ -625,6 +625,14 @@ button.foc.sel{opacity:1;background:var(--accent-soft);color:var(--accent);box-s
 .dl{font:700 .42em var(--display);font-style:normal;letter-spacing:0;margin-left:5px;vertical-align:middle}
 .pc-num small .dl{font-size:11px;margin-left:3px;letter-spacing:0}
 .dl.up{color:#4ade80}.dl.dn{color:#ef4444}.dl.z{color:var(--dim)}
+.fmgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;margin:2px 0 8px}
+.fma{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 2px;border-bottom:1px solid var(--line);font-size:13px;min-width:0}
+.fma span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fma b{font:700 14px var(--display);font-variant-numeric:tabular-nums;flex:none}
+.fma .dl{font-size:10px;margin-left:3px;vertical-align:baseline}
+.fmedit{display:flex;flex-direction:column;gap:4px;margin:2px 0 8px}
+.fme{display:grid;grid-template-columns:1fr 26px;align-items:center;gap:2px 8px;font-size:12.5px}
+.fme span{color:var(--muted)}.fme b{font:700 14px var(--display);text-align:right}.fme input{grid-column:1/3}
 .attrgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 6px}
 .attrgrid.a7{grid-template-columns:repeat(4,1fr)}
 .attr{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border-radius:12px;background:rgba(220,240,228,.04);border:1px solid var(--line)}
@@ -1051,6 +1059,33 @@ button.offer-h:hover b{color:var(--accent)}
 .rqc-val small{color:var(--muted);font-size:10.5px}
 .rqc-off-note{font-size:11px;color:var(--muted);margin:8px 0 0}
 .subtabs.five{grid-template-columns:repeat(5,1fr);margin:16px 0 4px}
+.subtabs.six{grid-template-columns:repeat(6,1fr);margin:14px 0 4px;gap:2px;padding:3px}
+.subtabs.six button{height:36px}.subtabs.six button svg{width:18px;height:18px}
+.stars{display:inline-flex;gap:3px;margin-top:4px}
+.star{width:24px;height:24px}.star .st-bg{fill:rgba(220,240,228,.1)}.star .st-fg{fill:#f5b942}.star.pot .st-fg{fill:#7dd3fc}
+.pf-stars{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 4px 4px}
+.pf-stars small,.pf-c small,.pf-k small{display:block;font:600 10.5px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pf-grid.three{grid-template-columns:repeat(3,1fr)}
+.pf-c{padding:7px 9px;border-radius:12px;background:rgba(220,240,228,.04);border:1px solid var(--line);min-width:0}
+.pf-c b{display:block;font:600 13px var(--ui);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pf-k{padding:10px 6px;border-radius:12px;background:rgba(220,240,228,.04);border:1px solid var(--line);text-align:center}
+.pf-k b{display:block;font:700 26px/1 var(--display);margin-bottom:4px}
+.pf-k small{text-transform:none;letter-spacing:0;font-size:11px}
+.seg.pills{display:flex;gap:6px;margin:10px 0 6px}.seg.pills button{flex:1;height:34px;border-radius:999px;font-size:12.5px}
+.fmgrid.big .fma{padding:9px 2px;font-size:13.5px}.fmgrid.big .fma b{font-size:16px}
+.palgrid.sm{grid-template-columns:repeat(4,1fr);gap:6px}
+.pos-pitch{width:min(100%,205px);margin:4px auto 8px}
+.pm-mgmt .subh{margin:10px 0 4px!important;font-size:14px}
+.pm-mgmt .role{padding:5px 10px;font-size:12px}.pm-mgmt .rolepick{gap:5px}
+.pm-mgmt .pm-note{font-size:12px;margin:4px 0 0}
+.pm-mgmt .pm-note .role,.pm-mgmt .pm-note .rchip{padding:2px 8px;font-size:11px;display:inline-block;vertical-align:middle}
+.pm-mgmt .foc{padding:6px 0}.pm-mgmt .pf-c{padding:5px 8px}.pm-mgmt .pf-c small{font-size:9.5px}
+.pm-mgmt .palgrid.sm .pal{padding:6px 2px}.pm-mgmt .pm-loanbox{margin:0 0 6px}
+.pos-leg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;font-size:11.5px;color:var(--muted)}
+.pos-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.pos-main{text-align:center;margin:10px 0 0;color:var(--muted)}.pos-main b{color:var(--text)}
+
 .subtabs button svg{width:19px;height:19px;display:block;margin:0 auto}
 .hcards{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .hcard{padding:10px 12px;border-radius:14px;background:rgba(220,240,228,.05);border:1px solid var(--line)}
@@ -7605,9 +7640,96 @@ function genAttrsProfile(p){
   const raw={};ATTR_OUT.forEach(k=>raw[k]=base+acc[k]+j());
   return finish(raw,ATTR_OUT);
 }
-function genAttrs(p){return attrProfileExcluded(p)?genAttrsLegacy(p):genAttrsProfile(p)}
-function fixAt(p,at){if(!at)return genAttrs(p);const g=genAttrs(p),list=p.pos==='GK'?ATTR_GK:ATTR_OUT,o={};list.forEach(k=>{o[k]=at[k]!=null?at[k]:g[k]});return o}
-function attrsOf(p){if(p.at){if(p.at.SAL!=null)delete p.at.SAL;return p.at}p.at=fixAt(p,REAL_ATTR[p.n]);return p.at}
+function genLegacy(p){return attrProfileExcluded(p)?genAttrsLegacy(p):genAttrsProfile(p)}
+function fixLegacy(p,at){if(!at)return genLegacy(p);const g=genLegacy(p),list=p.pos==='GK'?ATTR_GK:ATTR_OUT,o={};list.forEach(k=>{o[k]=at[k]!=null?at[k]:g[k]});return o}
+/* ====================== ATRIBUTOS DE FOOTBALL MANAGER (1-20) ======================
+   Jugadores de campo: 14 técnicos + 14 mentales + 8 físicos. Porteros: 12 propios.
+   ATTR_OUT / ATTR_GK (arriba) pasan a ser las "áreas" de juego (Ritmo, Tiro, Pase...): se calculan a partir de los atributos de FM
+   (compOf) y alimentan al motor, a los estilos y al enfoque de entrenamiento. */
+const FM_OUT_G=[['Técnicos',['COR','CEN','REG','REM','PTO','FAL','CAB','TLE','SLA','MAR','PAS','PEN','ENT','TEC']],
+  ['Mentales',['AGR','ANT','VAL','SER','CON','DEC','DET','TAL','LID','DES','POS','TRA','VIS','SAC']],
+  ['Físicos',['ACE','AGI','EQU','SLT','FFN','VEL','RES','FUE']]];
+const FM_GK_G=[['Portería',['REF','BLO','MAN','ALC','COM','UCU','SAL','PAT','EXC','PUN','LAN']],['Técnicos',['PAS','PTO','TEC']],
+  ['Mentales',['ANT','VAL','SER','CON','DEC','DET','LID','VIS']],['Físicos',['ACE','AGI','EQU','SLT','RES','FUE']]];
+const FM_OUT=FM_OUT_G.flatMap(g=>g[1]),FM_GK=FM_GK_G.flatMap(g=>g[1]);
+const FM_NAME={COR:'Córners',CEN:'Centros',REG:'Regate',REM:'Remate',PTO:'Primer toque',FAL:'Faltas',CAB:'Cabeceo',TLE:'Tiros lejanos',SLA:'Saques largos',MAR:'Marcaje',PAS:'Pase',PEN:'Penaltis',ENT:'Entradas',TEC:'Técnica',
+  AGR:'Agresividad',ANT:'Anticipación',VAL:'Valentía',SER:'Serenidad',CON:'Concentración',DEC:'Toma de decisiones',DET:'Determinación',TAL:'Talento',LID:'Liderazgo',DES:'Desmarques',POS:'Colocación',TRA:'Trabajo en equipo',VIS:'Visión de juego',SAC:'Sacrificio',
+  ACE:'Aceleración',AGI:'Agilidad',EQU:'Equilibrio',SLT:'Alcance de salto',FFN:'Forma física natural',VEL:'Velocidad',RES:'Resistencia',FUE:'Fuerza',
+  ALC:'Alcance aéreo',MAN:'Mando en el área',COM:'Comunicación',EXC:'Excentricidad',BLO:'Blocaje',PAT:'Saque con el pie',UCU:'Uno contra uno',PUN:'Puñetazos (tendencia)',REF:'Reflejos',SAL:'Salidas',LAN:'Saque con la mano'};
+/* qué atributos de FM mueven cada "área" cuando un jugador progresa o aprende una posición */
+const AREA_FM={RIT:['VEL','ACE'],TIR:['REM','TLE','FAL','PEN','SER'],PAS:['PAS','VIS','CEN','COR'],REG:['REG','TEC','PTO','AGI'],DEF:['MAR','ENT','POS','ANT'],'FÍS':['FUE','SLT','EQU','RES','CAB']};
+const GK_AREA_FM={EST:['REF','UCU','SAL'],PAR:['BLO','UCU'],SAQ:['PAT','LAN','PAS'],REF:['REF'],COL:['MAN','ALC','COM']};
+/* valores reales de FM (1-20) por nombre de jugador: se irán rellenando club a club. Si un jugador está aquí, su GRL sale directamente de sus atributos. */
+const REAL_FM={};
+const isFMat=a=>!!(a&&(a.REM!=null||a.ALC!=null));
+/* genera los atributos de FM de un jugador a partir de sus "áreas" (L, escala 20-99): mismo perfil, otra escala */
+function fmGen(p,L){
+  const r=rng(hashStr('fm'+p.id)),n=s=>(r()-.5)*2*s,age=p.age||27,c=v=>clamp(Math.round(v),1,20),o={};
+  if(p.pos==='GK'){
+    const E=L.EST/5,P=L.PAR/5,S=L.SAQ/5,R=L.REF/5,C=L.COL/5;
+    const ov=p.ovr/5,vet=age>28?1:0;
+    Object.assign(o,{BLO:P+n(.7),UCU:P+n(.9),REF:R+n(.6),ALC:C-.5+n(1),MAN:C+.4+n(.8),COM:C-1+n(1.2)+vet,EXC:5+r()*9,PAT:S+.3+n(.8),LAN:S+.3+n(1),PUN:5+r()*9,SAL:E+n(1),
+      PAS:S-.5+n(1),PTO:S-2+n(1.2),TEC:S-2.5+n(1.2),
+      SER:C+n(1),CON:C+.5+n(1),DEC:C+n(1)+vet*.5,DET:ov+n(1.5),ANT:(R+C)/2+n(1),VAL:ov+n(1.5),LID:ov-3+n(2)+vet*(age-28)*.2,AGR:ov-5+n(2),TAL:5+r()*5,DES:3+r()*3,POS:C+n(1),TRA:ov-1+n(1.5),VIS:S-1+n(1.2),SAC:ov-3+n(1.5),
+      AGI:(R+E)/2+n(.8),EQU:ov-1+n(1.2),SLT:(C+E)/2+n(1),ACE:ov-3+n(1.2),VEL:ov-4+n(1.2),RES:ov-3+n(1.5),FUE:ov-2+n(1.2),FFN:ov+n(2)});
+    const k={};FM_GK.forEach(a=>k[a]=c(o[a]));return k;
+  }
+  const RI=L.RIT/5,TI=L.TIR/5,PA=L.PAS/5,RG=L.REG/5,DF=L.DEF/5,FI=L['FÍS']/5,ov=p.ovr/5,old=age>=30?(age-29)*.25:0,yng=age<=22?(23-age)*.3:0;
+  Object.assign(o,{
+    VEL:RI+n(.7)-old,ACE:RI+n(.7)-old*.6,
+    REM:TI+1+n(.8),TLE:TI-1+n(1.2),FAL:TI-2+n(1.5),PEN:TI-1+n(1.2),SER:TI-.5+n(1.2)+(age>=26?.5:0),
+    PAS:PA+.8+n(.6),VIS:PA+.5+n(1),CEN:PA-1.5+n(1.5),COR:PA-1.5+n(1.5),
+    REG:RG+.7+n(.8),TEC:RG-1+n(1),PTO:RG-.5+n(.9),AGI:RG-.5+n(1.1),
+    MAR:DF+.3+n(.8),ENT:DF+.3+n(.8),POS:DF-.3+n(1),ANT:DF-.3+n(1),
+    FUE:FI+.3+n(.8),SLT:FI+.3+n(1.1),EQU:FI-.2+n(1.1),RES:FI+.3+n(1.2),CAB:FI-.7+n(1.2),
+    AGR:(DF+FI)/2-1.5+n(1.5),DET:ov+n(1.8),LID:ov-3+n(2)+(age>=28?(age-27)*.3:0),TRA:ov+n(1.8),SAC:(FI+ov)/2+n(1.5),
+    FFN:ov+n(2.2),SLA:FI-3+n(2),DES:(TI+RI)/2+n(1.2),DEC:(PA+ov)/2+n(1.1)+(age>=28?.6:0),CON:(DF+ov)/2+n(1.1)+(age>=28?.6:0),
+    TAL:RG-1+n(1.5)+yng,VAL:FI+n(1.5),ANT2:0});
+  delete o.ANT2;
+  const k={};FM_OUT.forEach(a=>k[a]=c(o[a]));return k;
+}
+/* FM -> áreas de juego (escala 20-99) que usa el motor. Con atributos antiguos (guardados sin migrar) los devuelve tal cual. */
+function compOf(p){
+  const a=p.at||(p.at=fixLegacy(p,REAL_ATTR[p.n]));
+  if(!isFMat(a)){if(REAL_FM[p.n]!==undefined&&p.pos!==undefined)return compOf2(p,attrsOf(p));return a}
+  return compOf2(p,a);
+}
+function compOf2(p,a){
+  const x=k=>a[k]!=null?a[k]:p.ovr/5,f=v=>clamp(Math.round(v*5),20,99);
+  if(a.ALC!=null)return{EST:f(x('REF')*.5+x('UCU')*.3+x('SAL')*.2),PAR:f(x('BLO')*.6+x('UCU')*.4),SAQ:f(x('PAT')*.4+x('LAN')*.3+x('PAS')*.3),REF:f(x('REF')),COL:f(x('MAN')*.4+x('ALC')*.3+x('COM')*.3)};
+  return{RIT:f(x('VEL')*.5+x('ACE')*.5),TIR:f(x('REM')*.45+x('TLE')*.2+x('FAL')*.1+x('PEN')*.1+x('SER')*.15),
+    PAS:f(x('PAS')*.45+x('VIS')*.3+x('CEN')*.15+x('COR')*.1),REG:f(x('REG')*.4+x('TEC')*.25+x('PTO')*.2+x('AGI')*.15),
+    DEF:f(x('MAR')*.3+x('ENT')*.3+x('POS')*.25+x('ANT')*.15),'FÍS':f(x('FUE')*.3+x('SLT')*.2+x('EQU')*.15+x('RES')*.2+x('CAB')*.15)};
+}
+/* completa y convierte a FM unos atributos cualesquiera (FM completos, antiguos o ninguno) */
+function fixAt(p,at){
+  if(isFMat(at)){const g=fmGen(p,fixLegacy(p,null)),list=p.pos==='GK'?FM_GK:FM_OUT,o={};list.forEach(k=>o[k]=at[k]!=null?at[k]:g[k]);return o}
+  const o=fmGen(p,fixLegacy(p,at||REAL_ATTR[p.n]));
+  const rf=REAL_FM[p.n];if(rf){Object.keys(rf).forEach(k=>{if(o[k]!=null)o[k]=clamp(Math.round(rf[k]),1,20)});}
+  return o;
+}
+function genAttrs(p){return fixAt(p,null)}
+/* atributos de FM del jugador (se generan/migran la primera vez que se piden: así las partidas antiguas no se rompen) */
+function attrsOf(p){
+  if(p.at&&isFMat(p.at)){
+    if(p.pos==='GK'&&p.at.SER==null)p.at=fixAt(p,p.at);   /* porteros guardados con el modelo anterior de 12 atributos */
+    return p.at;
+  }
+  const old=p.at||null;
+  p.at=fixAt(p,old);p.ac={};p._aOff=null;p.a0=Object.assign({},p.at);p.adl=null;
+  if(REAL_FM[p.n]){p._fmReal=1;p._aOff=0;p.ovr=clamp(Math.round(attrOverall(p)),20,95)}
+  return p.at;
+}
+/* escala 1-20 de FM: colores como en el juego original (rojo bajo, verde alto) */
+const fmColor=v=>v>=17?'#4ade80':v>=14?'#16a34a':v>=11?'#65a30d':v>=8?'#eab308':v>=5?'#f97316':'#ef4444';
+function fmAttrsHTML(p){
+  const at=attrsOf(p),groups=p.pos==='GK'?FM_GK_G:FM_OUT_G;
+  return groups.map(g=>`<div class="subh">${g[0]}</div><div class="fmgrid">${g[1].map(k=>`<div class="fma" title="${FM_NAME[k]}"><span>${FM_NAME[k]}</span><b style="color:${fmColor(at[k])}">${at[k]}${atDl(p,k)}</b></div>`).join('')}</div>`).join('');
+}
+function fmEditHTML(at,isGK){
+  const groups=isGK?FM_GK_G:FM_OUT_G;
+  return groups.map(g=>`<div class="subh">${g[0]}</div><div class="fmedit">${g[1].map(k=>`<label class="fme"><span>${FM_NAME[k]}</span><b id="pform-at-${k}-num" style="color:${fmColor(at[k])}">${at[k]}</b><input type="range" class="cform-rep-rng" data-pform-at="${k}" min="1" max="20" step="1" value="${at[k]}"></label>`).join('')}</div>`).join('');
+}
 /* Puntuaciones de juego a partir de los atributos (los porteros usan los suyos: paradas, reflejos, estirada, colocación).
    Si falta un atributo se usa el GRL del jugador. */
 /* cambio de atributos de la temporada que termina (para mostrarlo al empezar la siguiente) y nueva línea base */
@@ -7672,7 +7794,7 @@ function posAttrWeights(p){
 }
 /* media ponderada de sus atributos: es lo que debe reflejar el GRL */
 function attrOverall(p){
-  const at=p.at;if(!at)return p.ovr;
+  if(!p.at)return p.ovr;const at=compOf(p);
   const w=posAttrWeights(p),keys=p.pos==='GK'?ATTR_GK:ATTR_OUT;let s=0,tw=0;
   keys.forEach(a=>{if(typeof at[a]==='number'){s+=(w[a]||0)*at[a];tw+=(w[a]||0)}});
   return tw?s/tw:p.ovr;
@@ -7685,7 +7807,13 @@ function shiftOvr(p,d){
      atributos, para que el GRL siga subiendo/bajando al mismo ritmo que los atributos sin descuadrar el punto de partida */
   if(p.at&&p._aOff==null)p._aOff=p.ovr-attrOverall(p);
   const o=p.ovr;p.ovr=clamp(o+d,20,95);const k=p.ovr-o;
-  if(k&&p.at){
+  if(k&&p.at&&isFMat(p.at)){
+    const gk=p.pos==='GK',areas=gk?ATTR_GK:ATTR_OUT,map=gk?GK_AREA_FM:AREA_FM,f=gk?gkAttrFocus(p):attrFocus(p),m={};
+    areas.forEach(a=>m[a]=gk?(k>0?clamp(f[a],.8,1.25):clamp(2-f[a],.4,1.8)):(k>0?clamp(f[a],.75,1.35):clamp(2-f[a],.3,1.7)*((p.age||27)>=30&&(a==='RIT'||a==='FÍS')?1.4:1)));
+    const mean=areas.reduce((x,a)=>x+m[a],0)/areas.length;
+    p.ac=p.ac||{};
+    areas.forEach(a=>{const dv=k*m[a]/mean/5;map[a].forEach(fk=>{const v=dv+(p.ac[fk]||0),iv=Math.trunc(v);p.ac[fk]=v-iv;p.at[fk]=clamp((p.at[fk]!=null?p.at[fk]:10)+iv,1,20)})});
+  }else if(k&&p.at){
     if(p.pos==='GK'&&ATTR_GK.every(a=>typeof p.at[a]==='number')){
       const f=gkAttrFocus(p),m={};
       ATTR_GK.forEach(a=>m[a]=k>0?clamp(f[a],.8,1.25):clamp(2-f[a],.4,1.8));
@@ -7707,13 +7835,13 @@ function shiftOvr(p,d){
   return p.ovr-o;
 }
 const atv=(a,k,p)=>a&&a[k]!=null?a[k]:p.ovr;
-function gkScore(p){const a=attrsOf(p);return atv(a,'PAR',p)*.3+atv(a,'REF',p)*.3+atv(a,'EST',p)*.2+atv(a,'COL',p)*.2}
-function atkScore(p){if(p.pos==='GK')return p.ovr*.5;const a=attrsOf(p);return atv(a,'TIR',p)*.30+atv(a,'REG',p)*.25+atv(a,'RIT',p)*.20+atv(a,'PAS',p)*.25}
-function creScore(p){if(p.pos==='GK')return p.ovr*.6;const a=attrsOf(p);return atv(a,'PAS',p)*.40+atv(a,'REG',p)*.28+atv(a,'FÍS',p)*.14+atv(a,'DEF',p)*.18}
-function dfnScore(p){if(p.pos==='GK')return gkScore(p);const a=attrsOf(p);return atv(a,'DEF',p)*.50+atv(a,'FÍS',p)*.30+atv(a,'RIT',p)*.20}
+function gkScore(p){const a=compOf(p);return atv(a,'PAR',p)*.3+atv(a,'REF',p)*.3+atv(a,'EST',p)*.2+atv(a,'COL',p)*.2}
+function atkScore(p){if(p.pos==='GK')return p.ovr*.5;const a=compOf(p);return atv(a,'TIR',p)*.30+atv(a,'REG',p)*.25+atv(a,'RIT',p)*.20+atv(a,'PAS',p)*.25}
+function creScore(p){if(p.pos==='GK')return p.ovr*.6;const a=compOf(p);return atv(a,'PAS',p)*.40+atv(a,'REG',p)*.28+atv(a,'FÍS',p)*.14+atv(a,'DEF',p)*.18}
+function dfnScore(p){if(p.pos==='GK')return gkScore(p);const a=compOf(p);return atv(a,'DEF',p)*.50+atv(a,'FÍS',p)*.30+atv(a,'RIT',p)*.20}
 /* quién remata: manda el Tiro; quién asiste: manda el Pase */
-function shotScore(p){if(p.pos==='GK')return p.ovr;const a=attrsOf(p);return atv(a,'TIR',p)*.5+atv(a,'REG',p)*.15+atv(a,'RIT',p)*.15+p.ovr*.2}
-function passScore(p){if(p.pos==='GK')return p.ovr;const a=attrsOf(p);return atv(a,'PAS',p)*.5+atv(a,'REG',p)*.2+atv(a,'RIT',p)*.1+p.ovr*.2}
+function shotScore(p){if(p.pos==='GK')return p.ovr;const a=compOf(p);return atv(a,'TIR',p)*.5+atv(a,'REG',p)*.15+atv(a,'RIT',p)*.15+p.ovr*.2}
+function passScore(p){if(p.pos==='GK')return p.ovr;const a=compOf(p);return atv(a,'PAS',p)*.5+atv(a,'REG',p)*.2+atv(a,'RIT',p)*.1+p.ovr*.2}
 Object.assign(NATNAME,{NL:'Países Bajos',BE:'Bélgica',HR:'Croacia',UY:'Uruguay',CO:'Colombia',EC:'Ecuador',MA:'Marruecos',NG:'Nigeria',SN:'Senegal',CI:'Costa de Marfil',GH:'Ghana',CM:'Camerún',DZ:'Argelia',EG:'Egipto',EE:'Estonia',BG:'Bulgaria',JP:'Japón',KR:'República de Corea',US:'Estados Unidos',CA:'Canadá',DK:'Dinamarca',NO:'Noruega',SE:'Suecia',FI:'Finlandia',PL:'Polonia',CZ:'Chequia',SK:'Eslovaquia',AT:'Austria',CH:'Suiza',RS:'Serbia',GE:'Georgia',UA:'Ucrania',TR:'Turquía',SC:'Escocia',WA:'Gales',NIR:'Irlanda del Norte',HU:'Hungría',RO:'Rumanía',BA:'Bosnia y Herzegovina',XK:'Kosovo',SI:'Eslovenia',ML:'Malí',GN:'Guinea',BF:'Burkina Faso',CV:'Cabo Verde',IR:'Irán',AM:'Armenia',AL:'Albania',ME:'Montenegro',VE:'Venezuela',MX:'México',UZ:'Uzbekistán',RU:'Rusia',IS:'Islandia',AE:'Emiratos Árabes Unidos',KE:'Kenia',DO:'República Dominicana',CL:'Chile',IL:'Israel',CD:'RD Congo',TG:'Togo',BO:'Bolivia',AU:'Australia',IE:'República de Irlanda',AO:'Angola',ID:'Indonesia',GA:'Gabón',GR:'Grecia',MK:'Macedonia del Norte',MQ:'Martinica',CW:'Curazao',KM:'Comoras',AD:'Andorra',GQ:'Guinea Ecuatorial',PH:'Filipinas',SA:'Arabia Saudí',GM:'Gambia',TN:'Túnez',ZM:'Zambia',QA:'Catar',TH:'Tailandia',JM:'Jamaica',CF:'Rep. Centroafricana',CR:'Costa Rica',GW:'Guinea-Bissau',MZ:'Mozambique',PR:'Puerto Rico',HN:'Honduras',MR:'Mauritania',LB:'Líbano'});
 const isoFlag=c=>String.fromCodePoint(0x1F1E6+c.charCodeAt(0)-65,0x1F1E6+c.charCodeAt(1)-65);
 Object.assign(FLAG,{SC:'\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}',WA:'\u{1F3F4}\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}',NIR:'\u{1F1EC}\u{1F1E7}'});
@@ -7840,7 +7968,7 @@ function bumpVal(p,beforeOvr){
 function mkPlayer(r,id,pos,ovr,age,co,used,clubId){
   const who=mkPerson(r,co,used,clubId),gap=age<=21?6+r()*8:age<=24?3+r()*6:age<=27?r()*3:age<=29?.5+r()*2:0;
   const p={id,n:who[0],nat:who[1],pos,age,ovr,pot:clamp(Math.round(ovr+gap),ovr,96),en:100,inj:0,g:0,ap:0,cid:clubId};
-  p.val=calcVal(p);p.wage=Math.round(p.val*4);p.at=genAttrs(p);return p;
+  p.val=calcVal(p);p.wage=Math.round(p.val*4);p.at=genLegacy(p);return p;
 }
 /* p.photo: normalmente REAL_PHOTO[nombre] es directamente la URL; si dos jugadores reales comparten nombre,
    se guarda como {clubId: url, ...} para no mezclar sus fotos (ver colisiones más abajo) */
@@ -7900,7 +8028,7 @@ function realSquad(club){
     if(potClubOf(club.id)!==club.id&&age<=23&&!r[5])p.pot=Math.max(p.pot,acadPotFloor(club.id));
     p.val=r[6]!=null?r[6]:calcVal(p);
     p.wage=(club.div===5||club.div===6)?Math.max(r[7]||0,calcWage(p)):(r[7]!=null?r[7]:Math.round(p.val*4));
-    if(r[8])p.pp=r[8].split('/');p.at=fixAt(p,REAL_ATTR[p.n]);const ph=photoFor(p.n,club.id);if(ph)p.photo=ph;if(club.id==='ATH')p.eus=1;return p;
+    if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,REAL_ATTR[p.n]);const ph=photoFor(p.n,club.id);if(ph)p.photo=ph;if(club.id==='ATH')p.eus=1;return p;
   });
 }
 /* jugador cedido cuyo club de origen no tiene plantilla real: sus datos van en la propia entrada de REAL_LOANS (6.º valor) */
@@ -7911,7 +8039,7 @@ function extLoanPlayer(idx){
   const dc=CLUBBY[L[1]];
   p.val=r[6]!=null?r[6]:calcVal(p);
   p.wage=(dc&&(dc.div===5||dc.div===6))?Math.max(r[7]||0,calcWage(p)):(r[7]!=null?r[7]:Math.round(p.val*4));
-  if(r[8])p.pp=r[8].split('/');p.at=fixAt(p,REAL_ATTR[p.n]);const ph=photoFor(p.n,L[1]);if(ph)p.photo=ph;return p;
+  if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,REAL_ATTR[p.n]);const ph=photoFor(p.n,L[1]);if(ph)p.photo=ph;return p;
 }
 function genSquad(club,seed){
   if(curMode()==='real'&&REAL_DB[club.id]){
@@ -11697,7 +11825,7 @@ function styleFit(t,id){
   const sl=FORMS[t.formation],xi=xiPlayers(t);let tot=0,ws=0;const rows=[];
   S.req.forEach(r=>{
     const G=STYLE_GROUPS[r.g],vals=[];
-    xi.forEach((pl,i)=>{if(pl&&G.includes(sl[i][3])){const a=attrsOf(pl);if(a&&a[r.k]!=null)vals.push(a[r.k])}});
+    xi.forEach((pl,i)=>{if(pl&&G.includes(sl[i][3])){const a=compOf(pl);if(a&&a[r.k]!=null)vals.push(a[r.k])}});
     if(!vals.length){rows.push(Object.assign({avg:null,sc:null},r));return}
     const avg=vals.reduce((a,x)=>a+x,0)/vals.length,sc=clamp((avg-(r.t-30))/30,0,1);
     tot+=sc*r.w;ws+=r.w;rows.push(Object.assign({avg,sc},r));
@@ -11719,7 +11847,7 @@ const fitHex=f=>f>=70?'#4ade80':f>=45?'#eab308':'#ef4444';
 /* nota (0-1) de un jugador en un puesto según lo que pide el sistema; null si ese puesto no influye */
 function styleSlotScore(id,pl,code){
   const S=STYLES[id];if(!S||!pl)return null;let tot=0,n=0;
-  S.req.forEach(r=>{if(!STYLE_GROUPS[r.g].includes(code))return;const a=attrsOf(pl);if(a&&a[r.k]!=null){tot+=clamp((a[r.k]-(r.t-30))/30,0,1);n++}});
+  S.req.forEach(r=>{if(!STYLE_GROUPS[r.g].includes(code))return;const a=compOf(pl);if(a&&a[r.k]!=null){tot+=clamp((a[r.k]-(r.t-30))/30,0,1);n++}});
   return n?tot/n:null;
 }
 /* diseño del sistema sobre el campo, con los jugadores de tu once coloreados según lo bien que encajan */
@@ -11810,7 +11938,7 @@ function strength(t){
     at[grp].push(p?atkScore(p)*k:35);
     if(grp==='MD')cre.push(p?creScore(p)*k:35);
     if(grp==='DF'||grp==='MD')dfn[grp].push(p?dfnScore(p)*k:35);
-    if(grp==='FW')fin.push(p?atv(attrsOf(p),'TIR',p)*k:35);
+    if(grp==='FW')fin.push(p?atv(compOf(p),'TIR',p)*k:35);
   });
   const avg=(a,d)=>a.length?a.reduce((s,x)=>s+x,0)/a.length:(d==null?40:d);
   const sy=styleEffect(t);
@@ -12545,7 +12673,7 @@ function liveTire(){
     LIVE.lineups[side].forEach(id=>{
       if(!id)return;
       const p=T.players.find(x=>x.id===id);if(!p)return;
-      let fis=70;try{const a=attrsOf(p);if(p.pos!=='GK'&&typeof a['FÍS']==='number')fis=a['FÍS']}catch(e){}
+      let fis=70;try{const a=attrsOf(p);if(p.pos!=='GK'&&typeof a.RES==='number')fis=a.RES*3.5+a.FFN*1.5+(a.FUE||10)*0}catch(e){}
       const res=clamp(1.5-fis*.01,.7,1.2),age=clamp(1+((p.age||27)-27)*.02,.9,1.2),gk=p.pos==='GK'?.12:1;
       const d=.75*res*age*gk*tac*(.85+Math.random()*.3);
       LIVE.stam[side][id]=Math.max(0,liveStam(side,id)-d);
@@ -16092,7 +16220,8 @@ function positionTick(){
     const w=POS_ATTR[p.tr.pos],at=attrsOf(p);
     if(!p.a0)p.a0=Object.assign({},at);
     Object.keys(w).sort((a,b)=>w[b]-w[a]).slice(0,2).forEach(a=>{
-      if(typeof at[a]==='number'&&at[a]<Math.min(99,p.ovr+8)&&Math.random()<.14)at[a]++;
+      const fl=AREA_FM[a];if(!fl)return;const fk=fl[Math.floor(Math.random()*fl.length)];
+      if(typeof at[fk]==='number'&&at[fk]*5<Math.min(99,p.ovr+8)&&Math.random()<.14)at[fk]=Math.min(20,at[fk]+1);
     });
     if(--p.tr.left<=0){
       const pos=p.tr.pos;p.pp=ppOf(p).concat(pos);delete p.tr;
@@ -21828,8 +21957,8 @@ function pformAvatarHTML(f){
 }
 function playerFormHTML(){
   const f=ui.custom.pform;
-  const isGK=f.pos==='POR',atKeys=isGK?ATTR_GK:ATTR_OUT;
-  if(!f.at)f.at=genAttrs({pos:isGK?'GK':(POS_G[f.pos]||'MD'),ovr:f.ovr,id:'tmp'+(f.name||'x')});
+  const isGK=f.pos==='POR';
+  if(!f.at||!isFMat(f.at))f.at=fixAt({pos:isGK?'GK':(POS_G[f.pos]||'MD'),ovr:f.ovr,age:f.age,id:'tmp'+(f.name||'x'),pp:[f.pos]},f.at||null);
   const pot=Math.max(f.pot,f.ovr),val=calcVal({ovr:f.ovr,age:f.age}),effVal=(f.val!=null?f.val:val);
   return`<div class="res-scroll" data-full="1"><div class="pm-head"><span class="pb" style="color:${posCol(f.pos)};background:${posCol(f.pos)}26">${f.pos}</span><span class="tag">${esc(f.foot)}</span></div>
   <div class="pm-top"><button type="button" class="pm-photo" data-act="pform-avatar-pick" aria-label="Cambiar foto">${pformAvatarHTML(f)}</button><input class="pform-name" type="text" data-pform="name" maxlength="40" value="${esc(f.name)}" placeholder="Nombre y apellido" autocomplete="off"></div>
@@ -21843,9 +21972,7 @@ function playerFormHTML(){
   </div>
   <input type="range" class="cform-rep-rng" data-pform="ovr" min="1" max="99" step="1" value="${f.ovr}">
   <input type="range" class="cform-rep-rng" data-pform="pot" min="${f.ovr}" max="99" step="1" value="${pot}">
-  <div class="subh">Atributos</div>
-  <div class="attrgrid${atKeys.length>6?' a7':''}">${atKeys.map(k=>`<div class="attr"><small>${k}</small><b id="pform-at-${k}-num" style="color:${ratingColor(f.at[k])}">${f.at[k]}</b></div>`).join('')}</div>
-  ${atKeys.map(k=>`<input type="range" class="cform-rep-rng" data-pform-at="${k}" min="1" max="99" step="1" value="${f.at[k]}">`).join('')}
+  ${fmEditHTML(f.at,isGK)}
   <div class="defs sm">
     <div><i>Posición principal</i><button type="button" class="pos2-btn" data-act="pform-pos1-open">${esc((PFORM_POS.find(x=>x[0]===f.pos)||[,f.pos])[1])} (${f.pos})</button></div>
     <div><i>Posiciones secundarias</i><button type="button" class="pos2-btn" data-act="pform-pos2-open">${(f.pos2s||[]).length?esc(f.pos2s.join(', ')):'Ninguna'}</button></div>
@@ -23742,7 +23869,8 @@ function pmHistoria(f){
   };
   const curId=f.ctx==='mine'?state.club:f.ctx==='fam'?f.club:f.ctx==='loan'?(f.loan&&f.loan.to):f.ctx==='market'?p.from:f.club;
   const curTm=teamStats(p),cur={s:state?state.season:1,ap:p.ap||0,g:p.g||0,ge:p.ge||0,sv:p.sv,as:p.as||0,yc:p.yc||0,rc:p.rc||0,rt:(p.ap||0)?((p.rt||0)/p.ap).toFixed(2).replace('.',','):'—',loan:!!p.loanIn,tm:curTm.length?curTm:(curId&&CLUBBY[curId]?[{id:curId,ap:0}]:[])};
-  return`<div class="hcards">${row(cur,true)}${hist.map(x=>row(x,false)).join('')}</div>`;
+  if(!hist.length)return'<p class="pm-note" style="margin:14px 0 0">Todavía no tiene temporadas anteriores.</p>';
+  return`<div class="hcards">${hist.map(x=>row(x,false)).join('')}</div>`;
 }
 function pmPalmares(f){
   const p=f.p,tr=allTrophiesOf(p);
@@ -23784,31 +23912,78 @@ function pmPalmares(f){
 }
 const POS_FULL={POR:'Portero',LI:'Lateral izq.',LD:'Lateral der.',DFC:'Central',MCD:'Mediocentro def.',MC:'Centrocampista',MCO:'Mediapunta',MI:'Interior izq.',MD:'Interior der.',EI:'Extremo izq.',ED:'Extremo der.',DC:'Delantero centro'};
 const POSMAP={POR:[50,92],LI:[14,74],DFC:[50,78],LD:[86,74],MCD:[50,62],MC:[50,46],MI:[14,46],MD:[86,46],MCO:[50,30],EI:[14,20],DC:[50,14],ED:[86,20]};
+/* competencia en cada posición: color en vez de número */
+const POS_LEVELS=[{k:'nat',c:'#4ade80',l:'Natural'},{k:'comp',c:'#15803d',l:'Competente'},{k:'weak',c:'#eab308',l:'Flojo'},{k:'no',c:'#ef4444',l:'No puede jugar'}];
+const posLevel=fit=>fit>=1?POS_LEVELS[0]:fit>=.85?POS_LEVELS[1]:fit>=.6?POS_LEVELS[2]:POS_LEVELS[3];
 function posMapDiagram(p){
   const Y=v=>+(v*1.33).toFixed(1);
   const lines='<g fill="none" stroke="rgba(233,238,233,.18)" stroke-width=".6"><rect x="3" y="3" width="94" height="127" rx="1"/><path d="M3 66.5h94"/><circle cx="50" cy="66.5" r="10"/><rect x="26" y="3" width="48" height="18"/><rect x="26" y="112" width="48" height="18"/></g>';
   const pts=Object.keys(POSMAP).map(code=>{
-    const[x,y]=POSMAP[code],cy=Y(y),fit=fitOf(p,code),sc=Math.round(p.ovr*fit),col=fit>=1?'#4ade80':fitHex(fit*100);
-    return`<circle cx="${x}" cy="${cy}" r="9" style="fill:${col}"/><text x="${x}" y="${cy-1.4}" text-anchor="middle" font-size="4.6" font-weight="700" fill="#0b1310">${code}</text><text x="${x}" y="${cy+5.6}" text-anchor="middle" font-size="6.2" font-weight="800" fill="#0b1310">${sc}</text>`;
+    const[x,y]=POSMAP[code],cy=Y(y),lv=posLevel(fitOf(p,code));
+    return`<circle cx="${x}" cy="${cy}" r="9" style="fill:${lv.c}"/><text x="${x}" y="${cy+1.9}" text-anchor="middle" font-size="5.6" font-weight="800" fill="${lv.k==='comp'?'#eafff1':'#0b1310'}">${code}</text>`;
   }).join('');
   return`<svg viewBox="0 0 100 133" aria-hidden="true">${lines}${pts}</svg>`;
 }
 function pmPositions(f){
-  const p=f.p;
-  const list=Object.keys(POSMAP).map(code=>({code,fit:fitOf(p,code)})).map(x=>Object.assign(x,{sc:Math.round(p.ovr*x.fit)})).sort((a,b)=>b.sc-a.sc);
-  const rows=list.map(x=>{const col=x.fit>=1?'#4ade80':fitHex(x.fit*100);return`<div class="rqc${x.fit>=1?' main':''}"><div class="rqc-h"><b>${x.code}</b><span>${POS_FULL[x.code]}</span></div><div class="rqc-val"><b style="color:${col}">${x.sc}</b>${x.fit>=1?'<small>natural</small>':''}</div><i class="bar"><u style="width:${Math.round(x.fit*100)}%;background:${col}"></u></i></div>`}).join('');
-  return`<div class="sy-pitch" style="margin:0 auto 12px">${posMapDiagram(p)}</div><div class="rqs">${rows}</div>`;
+  const p=f.p,main=ppOf(p)[0];
+  const legend=`<div class="pos-leg">${POS_LEVELS.map(l=>`<span><i style="background:${l.c}"></i>${l.l}</span>`).join('')}</div>`;
+  return`<div class="sy-pitch pos-pitch">${posMapDiagram(p)}</div>${legend}<p class="pos-main">Posición principal: <b>${POS_FULL[main]||main} (${main})</b></p>`;
 }
+/* ---------- estrellas (0,5 a 5) de calidad actual y potencial ---------- */
+const STAR_PATH='M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.6l1.2-6.5L2.5 9.5l6.6-.9z';
+const pStarsOf=v=>clamp(Math.round(((v-35)/55*5)*2)/2,.5,5);
+function starsHTML(n,cls){
+  let out='';
+  for(let i=1;i<=5;i++){
+    const fill=n>=i?1:n>=i-.5?.5:0,id='sg'+Math.random().toString(36).slice(2,8);
+    out+=`<svg viewBox="0 0 24 24" class="star ${cls||''}"><defs><clipPath id="${id}"><rect x="0" y="0" width="${fill*24}" height="24"/></clipPath></defs><path d="${STAR_PATH}" class="st-bg"/><path d="${STAR_PATH}" class="st-fg" clip-path="url(#${id})"/></svg>`;
+  }
+  return`<span class="stars" title="${n} de 5">${out}</span>`;
+}
+/* los 3 atributos que más definen a cada posición */
+const KEY_ATTRS={POR:['REF','BLO','MAN'],DFC:['MAR','POS','ENT'],LI:['VEL','ENT','CEN'],LD:['VEL','ENT','CEN'],MCD:['ENT','POS','PAS'],MC:['PAS','VIS','DEC'],MCO:['VIS','TEC','PAS'],MI:['CEN','REG','VEL'],MD:['CEN','REG','VEL'],EI:['REG','VEL','CEN'],ED:['REG','VEL','CEN'],DC:['REM','DES','CAB']};
 function pmInfo(f){
-  const p=f.p,nat=natOf(p,f.club),pot=Math.round(Math.max(p.pot||p.ovr,p.ovr)),own=f.ctx==='mine'||f.ctx==='fam';
+  const p=f.p,nat=natOf(p,f.club),own=f.ctx==='mine'||f.ctx==='fam',pot=Math.max(p.pot||p.ovr,p.ovr);
   const morVal=morOf(p),morCol=morVal>=65?'var(--accent)':morVal>=40?'var(--amber)':'var(--bad)';
-  const extra=(own?`<div><i>Energía</i><b>${Math.round(p.en)}%</b></div><div><i>Estado</i><b>${p.inj>0?`Lesionado, ${p.inj} jornada${p.inj>1?'s':''}`:p.sus>0?`Sancionado, ${p.sus} partido${p.sus>1?'s':''}`:p.disc>=3?'Descontento':'Disponible'}</b></div><div><i>Moral</i><b style="color:${morCol}">${Math.round(morVal)}%</b></div><div><i>Forma</i><b>${Number.isFinite(p.fm)?p.fm.toFixed(1):'—'}</b></div>`:'')
-   +(f.ctx==='academy'?`<div><i>Origen</i><b>Academia de ${esc(cname(state.club))}</b></div><div><i>Rol en tu equipo</i><b>${roleChip(pmRole(f))}</b></div>`:'')+(f.ctx==='market'?(p.free?`<div><i>Situación</i><b>Agente libre</b></div><div><i>Coste</i><b>Sin traspaso, solo sueldo</b></div>`:`<div><i>Club actual</i><b>${esc(cname(p.from))}</b></div><div><i>Precio</i><b>${fmtV(p.price)}</b></div>`):'');
-  const loanBox=p.loanIn?(()=>{const from=p.loanIn.from,to=f.ctx==='loan'?(f.loan&&f.loan.to)||f.club:f.ctx==='mine'?(state&&state.club):f.club;const a=esc(cname(from)),b=esc(cname(to));return`<div class="pm-loanbox"><div class="pm-loan-team">${crestHTML(CLUBBY[from]||ensureClub(from),30)}<div><small>${p.famDown?'Del primer equipo':'Cedido por'}</small><b title="${a}">${a}</b></div></div><span class="pm-loan-arrow">→</span><div class="pm-loan-team">${crestHTML(CLUBBY[to]||ensureClub(to),30)}<div><small>${p.famDown?'En el filial':'Cedido a'}</small><b title="${b}">${b}</b></div></div></div>`})():'';
-  const at=attrsOf(p),akeys=p.pos==='GK'?ATTR_GK:ATTR_OUT;
-  const attrBox=`<div class="subh">Atributos</div><div class="attrgrid${akeys.length>6?' a7':''}">${akeys.map(k=>`<div class="attr" title="${ATTR_NAME[k]}"><small>${k}</small><b style="color:${ratingColor(at[k])}">${at[k]}${atDl(p,k)}</b></div>`).join('')}</div>`;
-  return`${loanBox}<div class="pm-nums"><div><small>GRL</small><b style="color:${ratingColor(p.ovr)}">${p.ovr}${dlHTML(p)}</b><div class="meter"><i style="width:${p.ovr}%;background:${ratingColor(p.ovr)}"></i></div></div><div><small>POT</small><b style="color:${ratingColor(pot)}">${pot}</b><div class="meter dual"><i class="pot" style="width:${pot}%;background:${ratingColor(pot)}55"></i><i style="width:${p.ovr}%;background:${ratingColor(p.ovr)}"></i></div></div></div>${attrBox}
-  <div class="defs"><div><i>Posiciones</i><b class="posc-w">${posChips(f)}</b></div>${p.tr?`<div><i>Aprendiendo</i><b>${p.tr.pos} · ${p.tr.left} jornada${p.tr.left>1?'s':''}</b></div>`:''}${f.ctx==='market'?`${p.free?'':`<div><i>Rol en su club</i><b>${roleChip(pmRole(f))}</b></div>`}<div><i>Rol en tu equipo</i><b>${roleChip(roleAt(p,state.club))}</b></div>`:''}<div><i>Edad</i><b>${p.age}a.</b></div><div><i>Altura</i><b>${heightOf(p)} cm</b></div><div><i>Peso</i><b>${weightOf(p)} kg</b></div><div><i>Nacionalidad</i><b>${flagHTML(nat)} ${NATNAME[nat]||nat||'—'}</b></div><div><i>Valor de mercado</i><b>${fmtV(p.val)}</b></div><div><i>Sueldo semanal</i><b>${fmtW(p.wage)}${p.loanIn&&p.loanIn.share!=null&&p.loanIn.share<1?' (pagas el '+Math.round(p.loanIn.share*100)+'%)':''}</b></div>${((f.ctx==='mine'||f.ctx==='fam')||(f.ctx==='loan'&&ownLoanRecord(p)))&&p.cy!=null?`<div><i>Contrato</i><b>${contractTxt(p)}${contractDue(p)?' · <span class="tag ren">Renovar</span>':''}</b></div>`:''}<div><i>Pie dominante</i><b>${footOf(p)}</b></div>${extra}</div>${posNote(f)}`;
+  const enCol=p.en>=70?'var(--accent)':p.en>=40?'var(--amber)':'var(--bad)';
+  const estado=p.inj>0?`Lesionado · ${p.inj} j.`:p.sus>0?`Sancionado · ${p.sus} p.`:p.disc>=3?'Descontento':'Disponible';
+  const estCol=p.inj>0||p.sus>0?'var(--bad)':p.disc>=3?'var(--amber)':'var(--accent)';
+  const cell=(l,v)=>`<div class="pf-c"><small>${l}</small><b>${v}</b></div>`;
+  return`<div class="pf-stars"><div><small>Calidad actual</small>${starsHTML(pStarsOf(p.ovr))}</div><div><small>Potencial</small>${starsHTML(pStarsOf(pot),'pot')}</div></div>
+  <div class="subh">Datos</div><div class="pf-grid">${cell('Edad',p.age+' años')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'))}${cell('Pie',footOf(p))}${cell('Forma',Number.isFinite(p.fm)?p.fm.toFixed(1):'—')}</div>
+  ${own?`<div class="subh">Estado</div><div class="pf-grid three"><div class="pf-c"><small>Energía</small><b style="color:${enCol}">${Math.round(p.en)}%</b></div><div class="pf-c"><small>Moral</small><b style="color:${morCol}">${Math.round(morVal)}%</b></div><div class="pf-c"><small>Estado</small><b style="color:${estCol}">${estado}</b></div></div>`:''}
+  <div class="subh">Atributos</div>${fmAttrsHTML(p)}`;
+}
+/* ---------- atributos completos, por grupos (pills) ---------- */
+function pmAttrs(f){
+  const p=f.p,at=attrsOf(p),groups=p.pos==='GK'?FM_GK_G:FM_OUT_G;
+  let sel=ui.pm.attrSub;if(!groups.some(g=>g[0]===sel))sel=ui.pm.attrSub=groups[0][0];
+  const pills=`<div class="seg pills">${groups.map(g=>`<button class="${g[0]===sel?'on':''}" data-act="pm-attr-sub" data-k="${g[0]}">${g[0]}</button>`).join('')}</div>`;
+  const g=groups.find(x=>x[0]===sel);
+  return pills+`<div class="fmgrid big">${g[1].map(k=>`<div class="fma" title="${FM_NAME[k]}"><span>${FM_NAME[k]}</span><b style="color:${fmColor(at[k])}">${at[k]}${atDl(p,k)}</b></div>`).join('')}</div>`;
+}
+/* ---------- gestión y contrato ---------- */
+function pmMgmt(f){
+  const p=f.p,own=f.ctx==='mine'||f.ctx==='fam',loanBox=pmLoanBox(f);
+  const cell=(l,v)=>`<div class="pf-c"><small>${l}</small><b>${v}</b></div>`;
+  let ctr='';
+  if(f.ctx==='market')ctr=(p.free?cell('Situación','Agente libre')+cell('Coste','Solo sueldo'):cell('Club actual',esc(cname(p.from)))+cell('Precio',fmtV(p.price)));
+  else if(f.ctx==='academy')ctr=cell('Origen','Academia de '+esc(cname(state.club)));
+  const hasCtr=((f.ctx==='mine'||f.ctx==='fam')||(f.ctx==='loan'&&ownLoanRecord(p)))&&p.cy!=null;
+  const wage=fmtW(p.wage)+(p.loanIn&&p.loanIn.share!=null&&p.loanIn.share<1?' ('+Math.round(p.loanIn.share*100)+'%)':'');
+  const contract=`<div class="subh">Contrato</div><div class="pf-grid three">${cell('Sueldo',wage)}${cell('Valor',fmtV(p.val))}${hasCtr?cell('Restante',contractTxt(p)+(contractDue(p)?' · <span class="tag ren">Renovar</span>':'')):cell('Contrato','—')}</div>${ctr?`<div class="pf-grid" style="margin-top:6px">${ctr}</div>`:''}`;
+  const tr=allTrophiesOf(p),groups={};
+  tr.forEach(t=>{const name=trophyName(CLUBBY[t.club],t.k),key=t.k+'|'+name;(groups[key]=groups[key]||{k:t.k,name,items:[]}).items.push(t)});
+  const list=Object.values(groups).sort((a,b)=>b.items.length-a.items.length);
+  const vit=`<div class="subh">Vitrina de trofeos</div>${list.length?`<div class="palgrid sm">${list.map(g=>`<div class="pal"><i>${trophyIcon(CLUBBY[g.items[0].club],g.k)}</i><b>${g.items.length}</b><span>${esc(g.name)}</span></div>`).join('')}</div>`:'<p class="pm-note" style="margin:4px 0 0">Todavía no ha ganado ningún título.</p>'}`;
+  const manage=(f.ctx==='market'||f.ctx==='academy')?'':roleManager(f)+focusManager(f);
+  const tail=(f.ctx==='market'||f.ctx==='academy')?'':posTrainManager(f);
+  return`<div class="pm-mgmt">${loanBox}${manage}${contract}${vit}${tail}</div>`;
+}
+function pmLoanBox(f){
+  const p=f.p;if(!p.loanIn)return'';
+  const from=p.loanIn.from,to=f.ctx==='loan'?(f.loan&&f.loan.to)||f.club:f.ctx==='mine'?(state&&state.club):f.club,a=esc(cname(from)),b=esc(cname(to));
+  return`<div class="pm-loanbox"><div class="pm-loan-team">${crestHTML(CLUBBY[from]||ensureClub(from),30)}<div><small>${p.famDown?'Del primer equipo':'Cedido por'}</small><b title="${a}">${a}</b></div></div><span class="pm-loan-arrow">→</span><div class="pm-loan-team">${crestHTML(CLUBBY[to]||ensureClub(to),30)}<div><small>${p.famDown?'En el filial':'Cedido a'}</small><b title="${b}">${b}</b></div></div></div>`;
 }
 function pmStats(f){
   const p=f.p,ap=p.ap||0,gk=p.pos==='GK',g=gk?(p.ge||0):(p.g||0),a=p.as||0;
@@ -23820,7 +23995,7 @@ function pmStats(f){
   const stats=[statItem('PJ',ap),statItem(gk?'GE':'G',g),statItem(gk?'PAR':'A',gk?(p.sv==null?'\u2014':p.sv):a),statItem(gk?'GE/PJ':'G/PJ',perMatch),...(gk?[statItem('%PAR',svPct(p.sv,p.ge))]:[]),statItem('Nota',ap?ratOf(p):'—'),statItem('TA',p.yc||0),statItem('TR',p.rc||0)].join('');
   const card=`<div class="hcard now"><div class="hcard-h"><b>Temporada ${cur.s}</b><span class="nw">actual</span>${p.loanIn?'<span class="tag loan">Cedido</span>':''}</div><div class="hcard-clubs">${clubsHTML(cur.tm)}</div><div class="hcard-stats">${stats}</div></div>`;
   const note=!ap&&f.ctx==='other'?'<p class="pm-note">Todavía no ha disputado partidos con tu club.</p>':!ap?'<p class="pm-note">Aún no ha jugado esta temporada.</p>':'';
-  return`<div class="hcards">${card}</div>${note}${f.ctx==='market'||f.ctx==='academy'?'':roleManager(f)+focusManager(f)+posTrainManager(f)}`;
+  return`<div class="hcards">${card}</div>${note}`;
 }
 function offerHTML(p,o){
   const c=CLUBBY[o.from],left=Math.max(1,o.exp-state.week),open=ui.pm.cnt===o.id;
@@ -23901,12 +24076,14 @@ function canOfferOther(f){
   if(!state||!f||f.ctx!=='other'||!f.club||!CLUBBY[f.club])return false;
   return f.club!==state.club&&!famOf(f.club)&&!f.p.loanIn;
 }
+const _SV=(d)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const PM_TABS=[
-  ['info','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".2" fill="currentColor" stroke-width="2.4"/></svg>','Información'],
-  ['stats','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V11M12 19V5M19 19v-7"/></svg>','Estadísticas'],
-  ['hist','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>','Historia'],
-  ['pal',ICO_TROPHY,'Palmarés'],
-  ['pos','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>','Posiciones']
+  ['info',_SV('<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".2" fill="currentColor" stroke-width="2.4"/>'),'Perfil'],
+  ['attr',_SV('<path d="M5 19V11M12 19V5M19 19v-7"/>'),'Atributos'],
+  ['hist',_SV('<path d="M6 3h12M6 21h12"/><path d="M7 3v3a5 5 0 002.5 4.3L12 12l-2.5 1.7A5 5 0 007 18v3M17 3v3a5 5 0 01-2.5 4.3L12 12l2.5 1.7A5 5 0 0117 18v3"/>'),'Historial'],
+  ['stats',_SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),'Temporada actual'],
+  ['mgmt',ICO_TROPHY,'Gestión y contrato'],
+  ['pos',_SV('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/><circle cx="12" cy="12" r="3"/>'),'Posiciones']
 ];
 function renderPM(){
   if(!ui.pm)return;const f=pmFind();if(!f){closePlayer();return}
@@ -23914,12 +24091,12 @@ function renderPM(){
   const sur=surname(p.n),given=p.n.slice(0,p.n.length-sur.length).trim();
   const nmHTML=given?`<span>${esc(given)}</span><span>${esc(sur)}</span>`:`<span>${esc(p.n)}</span>`;
   const head=`<div class="pm-head">${posChip(p)}<div class="pm-tags">${roleChip(role)}${f.ctx==='market'?`<span class="tag">${esc(p.free?'Agente libre':cname(p.from))}</span>`:tagsHTML(p)}</div><button class="cc-x" data-act="pm-close" aria-label="Cerrar">${xIcon}</button></div><div class="pm-top"><div class="pm-photo">${avatarHTML(p)}</div><h3 class="pm-name">${nmHTML}</h3></div>`;
-  const tabs=`<div class="subtabs five">${PM_TABS.map(([k,ic,l])=>`<button class="${v===k?'on':''}" data-act="pm-tab" data-v="${k}" aria-label="${l}" title="${l}">${ic}</button>`).join('')}</div>`;
-  const PM_VIEWS={stats:pmStats,hist:pmHistoria,pal:pmPalmares,pos:pmPositions};
+  const tabs=`<div class="subtabs six">${PM_TABS.map(([k,ic,l])=>`<button class="${v===k?'on':''}" data-act="pm-tab" data-v="${k}" aria-label="${l}" title="${l}">${ic}</button>`).join('')}</div>`;
+  const PM_VIEWS={attr:pmAttrs,stats:pmStats,hist:pmHistoria,mgmt:pmMgmt,pos:pmPositions};
   const showTabs=v!=='neg'&&v!=='act';
   const body=v==='neg'?pmNeg(f):v==='act'?pmActions(f):(PM_VIEWS[v]?PM_VIEWS[v](f):pmInfo(f));
   const foot=f.ctx==='academy'?'<div class="pm-foot2"><button class="btn primary" data-act="acad-up">Ascender a la plantilla</button><button class="btn danger" data-act="acad-out">Liberar</button></div>':f.ctx==='market'?(v==='neg'?(ui.pm.kind==='loan'&&loanBlock(p,ui.pm.prole)?'<div class="pm-foot2 one"><button class="btn ghost" data-act="pm-back">Volver a la ficha</button></div>':'<div class="pm-foot2"><button class="btn ghost" data-act="pm-back">Cancelar</button><button class="btn primary" data-act="neg-send">Negociar</button></div>'):(p.free?'<div class="pm-foot2 one"><button class="btn primary" data-act="pm-neg" data-k="buy">Fichar libre</button></div>':'<div class="pm-foot2"><button class="btn primary" data-act="pm-neg" data-k="buy">Ofrecer fichaje</button><button class="btn ghost" data-act="pm-neg" data-k="loan">Ofrecer cesión</button></div>')):(f.ctx==='other'&&canOfferOther(f)?'<div class="pm-foot2"><button class="btn primary" data-act="pm-offer-other" data-k="buy">Ofrecer fichaje</button><button class="btn ghost" data-act="pm-offer-other" data-k="loan">Ofrecer cesión</button></div>':canAct&&v!=='act'?`<button class="btn ghost pm-act${nOff?' pulse':''}" data-act="pm-act">Acciones${nOff?`<span class="badge">${nOff}</span>`:''}</button>`:'');
-  const card=$('#pm-body');card.className='pm-card'+(['info','stats','hist','pal','pos','act'].includes(v)?' pm-fixed':'');
+  const card=$('#pm-body');card.className='pm-card'+(['info','attr','hist','stats','mgmt','pos','act'].includes(v)?' pm-fixed':'');
   card.innerHTML=head+(showTabs?tabs:'')+`<div class="pm-scroll">${body}</div>${foot}`;
   if(v==='neg')updateNegLabels();
 }
@@ -25116,6 +25293,7 @@ const H={
   'pm-close'(){closePlayer()},
   'pl-act'(t){openPlayer(t.dataset.id,null,'act')},
   'pm-tab'(t){ui.pm.view=t.dataset.v;renderPM()},
+  'pm-attr-sub'(t){ui.pm.attrSub=t.dataset.k;renderPM()},
   'pm-act'(){ui.pm.view='act';ui.pm.sub=null;ui.pm.cnt=null;renderPM()},
   'pm-back'(){ui.pm.view='info';ui.pm.sub=null;ui.pm.cnt=null;renderPM()},
   'pm-list'(){const e=toggleList(ui.pm.id);if(e)toast(e);renderPM();renderGame()},
@@ -25510,9 +25688,9 @@ function bindEvents(){
       if(k==='ovr'){
         /* al subir/bajar el GRL, los atributos se desplazan lo mismo (luego se pueden editar a mano) */
         const d=(+f.ovr)-(f._prevOvr!=null?f._prevOvr:+f.ovr);
-        const atk=f.pos==='POR'?ATTR_GK:ATTR_OUT;
-        if(d&&f.at)atk.forEach(kk=>{f.at[kk]=Math.max(1,Math.min(99,(f.at[kk]!=null?f.at[kk]:f.ovr)+d))});
-        if(f.at)atk.forEach(kk=>{const bn=document.getElementById('pform-at-'+kk+'-num');if(bn){bn.textContent=f.at[kk];bn.style.color=ratingColor(f.at[kk])}const sl=document.querySelector('[data-pform-at="'+kk+'"]');if(sl)sl.value=f.at[kk]});
+        const atk=f.pos==='POR'?FM_GK:FM_OUT;
+        if(d&&f.at&&isFMat(f.at))atk.forEach(kk=>{f.at[kk]=Math.max(1,Math.min(20,Math.round((f.at[kk]!=null?f.at[kk]:f.ovr/5)+d/5)))});
+        if(f.at)atk.forEach(kk=>{const bn=document.getElementById('pform-at-'+kk+'-num');if(bn){bn.textContent=f.at[kk];bn.style.color=fmColor(f.at[kk])}const sl=document.querySelector('[data-pform-at="'+kk+'"]');if(sl)sl.value=f.at[kk]});
         if(f.pot<f.ovr)f.pot=f.ovr;
         const potRng=document.querySelector('[data-pform="pot"]');if(potRng){potRng.min=f.ovr;if(+potRng.value<f.ovr)potRng.value=f.ovr}
         const on=document.getElementById('pform-ovr-num'),ob=document.getElementById('pform-ovr-bar');
@@ -25539,7 +25717,7 @@ function bindEvents(){
     if(t&&t.dataset&&t.dataset.pformAt&&ui.custom&&ui.custom.pform){
       const k=t.dataset.pformAt,f=ui.custom.pform;
       f.at=f.at||{};f.at[k]=+t.value;
-      const b=document.getElementById('pform-at-'+k+'-num');if(b){b.textContent=f.at[k];b.style.color=ratingColor(f.at[k])}
+      const b=document.getElementById('pform-at-'+k+'-num');if(b){b.textContent=f.at[k];b.style.color=fmColor(f.at[k])}
       return;
     }
     if(t&&t.dataset&&t.dataset.mktq&&ui.mkt&&typeof ui.mkt==='object'){ui.mkt.q=t.value;ui.mkt.page=0;clearTimeout(ui.mktT);ui.mktT=setTimeout(()=>{const r=document.getElementById('mkt-res');if(r)r.innerHTML=mktResHTML();refreshMktSheet()},120);return}
@@ -32865,7 +33043,7 @@ function buildRealFree(r,i){
   p.val=r[6]!=null?r[6]:calcVal(p);
   p.wage=r[7]!=null?r[7]:Math.round(p.val*4);
   if(r[8])p.pp=r[8].split('/');
-  p.at=fixAt(p,REAL_ATTR[p.n]);const ph=photoFor(p.n,null);if(ph)p.photo=ph;
+  p.at=fixLegacy(p,REAL_ATTR[p.n]);const ph=photoFor(p.n,null);if(ph)p.photo=ph;
   return p;
 }
 function seedRealFreeAgents(){
