@@ -4203,6 +4203,12 @@ function positionDecay(p){
 function fitOf(p,lab){
   return famFactor((pfOf(p)[lab]||0));
 }
+/* posiciones que "sabe jugar": Natural o Eficaz (13+). Competente o menos no se muestran como posición dominada. */
+function knownPositions(p){
+  const pf=pfOf(p);
+  const list=Object.keys(POS_ORD).filter(k=>pf[k]>=13).sort((a,b)=>POS_ORD[a]-POS_ORD[b]);
+  return list.length?list:ppOf(p);
+}
 /* la estamina apenas influye por encima del 75 % y baja poco a poco por debajo */
 const enFactor=e=>e>=75?1:e>=50?1-(75-e)*.0016:.96-(50-e)*.003;
 /* moral del jugador (0-100): los roles altos y la juventud empiezan algo más arriba */
@@ -22001,7 +22007,7 @@ function sqCardHTML(e,i){
     <button type="button" class="pc-edit-ov" data-act="squad-edit" data-i="${i}" aria-label="Editar a ${esc(e.name)}"></button>
     <div class="pc-av"><div class="pc-photo">${avatarHTML(tp)}</div></div>
     <div class="pc-main"><div class="pc-name">${esc(e.name)}</div>
-      <div class="pc-meta"><span class="pc-age">${e.age}a.</span>${ppOf(tp).map((x,k)=>`<span class="pc-pos${k===0?' main':''}">${x}</span>`).join('')}</div>
+      <div class="pc-meta"><span class="pc-age">${e.age}a.</span>${knownPositions(tp).map((x,k)=>`<span class="pc-pos${k===0?' main':''}">${x}</span>`).join('')}</div>
       <div class="pc-fin"><span>${fmtV(val)}</span><span>${fmtW(wage)}</span></div></div>
     <div class="pc-right">
       <div class="pc-num"><div><b style="color:${ratingColor(e.ovr)}">${e.ovr}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}</b><small>POT</small></div></div>
@@ -22254,7 +22260,7 @@ function imRowHTML(p,i,on,role,dup){
   return`<button type="button" class="pcard imp-pcard${on?' on':''}" data-act="imp-toggle" data-i="${i}">
     <div class="pc-av">${on?`<span class="imp-check">${checkIcon}</span>`:''}<div class="pc-photo">${avatarHTML(p)}</div></div>
     <div class="pc-main"><div class="pc-name">${esc(p.n)}</div>
-      <div class="pc-meta"><span class="pc-age">${p.age}a.</span>${ppOf(p).map((x,k)=>`<span class="pc-pos${k===0?' main':''}">${x}</span>`).join('')}${dup?' <span class="tag">Ya en tu plantilla</span>':''}</div>
+      <div class="pc-meta"><span class="pc-age">${p.age}a.</span>${knownPositions(p).map((x,k)=>`<span class="pc-pos${k===0?' main':''}">${x}</span>`).join('')}${dup?' <span class="tag">Ya en tu plantilla</span>':''}</div>
       <div class="pc-fin"><span>${fmtV(p.val)}</span><span>${fmtW(p.wage)}</span></div></div>
     <div class="pc-right">
       <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}</b><small>POT</small></div></div>
@@ -22857,7 +22863,7 @@ function playerCard(p,clubId,opts){
   const lock=!!(mk&&mk.locked);
   const status=p.inj>0?['inj',`Lesionado${p.inj?` · ${p.inj} j.`:''}`]:p.sus>0?['sus',`Sancionado${p.sus?` · ${p.sus} p.`:''}`]:p.loanIn?['loan','Cedido']:due?['due','Renovar']:hasOffer?['offer','Oferta']:null;
   const mor=!mk&&clubId===state.club?`<span class="pc-mor" title="Moral ${Math.round(morOf(p))}%">${moraleFaceHTML(p)}</span>`:'';
-  const posChips=ppOf(p).map((x,k)=>{const c=posCol(x);return `<span class="pc-pos${k===0?' main':''}" style="color:${c};background:${c}24">${x}</span>`}).join('');
+  const posChips=knownPositions(p).map((x,k)=>{const c=posCol(x);return `<span class="pc-pos${k===0?' main':''}" style="color:${c};background:${c}24">${x}</span>`}).join('');
   return`<button class="pcard${opts.starter?' starter':''}${hasOffer?' has-offer':''}${due?' has-renew':''}${lock?' locked':''}" data-act="${mk?'mkt-pl':'pl'}" data-id="${p.id}" data-club="${clubId}"${mk?` data-from="${mk.from||''}"${mk.free?' data-free="1"':''}`:''}>
     <div class="pc-av">${(p.loanIn&&!p.famDown)||due?`<div class="pc-flags">${p.loanIn&&!p.famDown?'<span class="tag ced">CED</span>':''}${due?'<span class="tag ren">Renovar</span>':''}</div>`:''}<div class="pc-photo" style="--pc1:${club.c1||'#1d2a24'};--pc2:${club.c2||'#0b1210'}">${avatarHTML(p)}</div></div>
     <div class="pc-main"><div class="pc-name"><span>${esc(nm)}</span>${opts.starter?'<i class="tt" title="Titular"></i>':''}${status?`<i class="pc-status ${status[0]}" title="${esc(status[1])}"></i>`:''}</div>
@@ -24030,7 +24036,7 @@ function pmPositions(f){
   const p=f.p,main=ppOf(p)[0];
   /* posiciones en las que rinde bien o perfecto (naturales y competentes), de arriba abajo por línea */
   const pf=pfOf(p),mainLv=posLevel(pf[main]||0);
-  const strong=Object.keys(POS_ORD).filter(k=>pf[k]>=13).sort((a,b)=>POS_ORD[a]-POS_ORD[b]);
+  const strong=knownPositions(p);
   const chips=strong.map(k=>{
     const lv=posLevel(pf[k]);
     return `<span class="pos-chip" style="color:${lv.c};background:${lv.c}1f;border-color:${lv.c}55" title="${POS_FULL[k]||k} · ${lv.l} (${pf[k]}/20)">${k}</span>`;
