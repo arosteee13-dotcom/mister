@@ -1165,7 +1165,9 @@ button.offer-h:hover b{color:var(--accent)}
 .dev-load b{color:var(--text)}
 .dev-head .card-h{margin-bottom:2px}
 .dev-list{display:flex;flex-direction:column;gap:4px}
-.dev-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 7px 5px 9px;border:1px solid var(--line);border-radius:10px;background:rgba(220,240,228,.03);border-left:3px solid var(--pc);min-height:56px}
+.dev-row{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:7px;align-items:center;padding:5px 6px 5px 8px;border:1px solid var(--line);border-radius:10px;background:rgba(220,240,228,.03);border-left:3px solid var(--pc);min-height:56px}
+.dev-ava{width:42px;height:42px;border-radius:11px;overflow:hidden;background:rgba(220,240,228,.06);display:grid;place-items:center}
+.dev-ava img,.dev-ava svg,.dev-ava .pc-ini{width:100%;height:100%;object-fit:cover}
 .dev-info{min-width:0}
 .dev-info b{display:block;font:700 12px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dev-info small{display:flex;align-items:center;gap:3px;font-size:9px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden}
@@ -1173,17 +1175,29 @@ button.offer-h:hover b{color:var(--accent)}
 .dev-en{font-weight:700}
 .dev-mor{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;flex:none}
 .dev-mor .mor-face,.dev-mor svg{width:13px;height:13px;display:block}
-.dev-ctrl{display:flex;align-items:center;gap:4px;min-width:0}
-.dev-seg{display:flex;gap:1px;padding:1px;border-radius:9px;background:rgba(220,240,228,.04);border:1px solid var(--line)}
-.dev-seg-b{width:33px;height:42px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:700 8px var(--ui);padding:0;white-space:nowrap}
-.dev-seg-b.on{background:var(--accent-soft);color:var(--accent)}
-.dev-seg-b.intense.on{background:rgba(240,140,124,.12);color:#f08c7c}
-.dev-ctrl .ti-focus-select{width:92px;height:42px;flex:none;font-size:9px;padding:0 3px}
+.dev-right{display:flex;align-items:center;gap:4px}
+.dev-mode{font:700 8px var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.03em;max-width:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dev-mode.intense{color:#f08c7c}.dev-mode.rest{color:var(--accent)}
+.dev-open{width:44px;height:44px;border-radius:11px;border:1px solid var(--line2);background:rgba(220,240,228,.05);color:var(--text);display:grid;place-items:center}
+.dev-open svg{width:18px;height:18px}
 .dev-tag{display:inline-flex;align-items:center;height:14px;padding:0 3px;border-radius:4px;font:700 7.5px var(--ui);background:rgba(159,230,189,.12);color:var(--accent);flex:none}
 .dev-tag.pos{background:rgba(143,180,255,.12);color:#8fb4ff}
 .dev-tag.inj{background:rgba(240,140,124,.14);color:#f08c7c}
 .dev-tag.sus{background:rgba(240,190,124,.14);color:#eab308}
-.dev-menu{display:none}
+.dev-sh-head{display:flex;align-items:center;gap:10px;padding:0 0 10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.dev-sh-ava{width:54px;height:54px;border-radius:14px;overflow:hidden;background:rgba(220,240,228,.06);display:grid;place-items:center;flex:none}
+.dev-sh-ava img,.dev-sh-ava svg{width:100%;height:100%;object-fit:cover}
+.dev-sh-head>div:nth-child(2){min-width:0;flex:1}
+.dev-sh-head b{display:block;font:700 18px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev-sh-head small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.dev-sh-mor{display:flex;align-items:center;gap:4px}
+.dev-sh-mor .mor-face,.dev-sh-mor svg{width:14px;height:14px}
+.dev-sh-sec{padding:9px 0;border-bottom:1px solid var(--line)}
+.dev-sh-sec>small{display:block;font:600 9px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.dev-sh-sec .ti-focus-select{width:100%;height:40px}
+.dev-sh-sec .ti-pills{justify-content:flex-start}
+.dev-sh-close{width:100%;margin-top:12px}
+@media(max-width:370px){.dev-row{grid-template-columns:38px minmax(0,1fr) auto;gap:5px}.dev-ava{width:38px;height:38px}.dev-mode{display:none}}
 @media(max-width:370px){.dev-row{grid-template-columns:minmax(0,1fr) auto;gap:3px;padding:5px 5px 5px 7px}.dev-seg-b{width:30px;font-size:7.5px}.dev-ctrl .ti-focus-select{width:82px;font-size:8.5px}.dev-info small{font-size:8.5px}}
 @media(max-width:360px){.dev-actions{grid-template-columns:minmax(0,1fr) 82px}.dev-seg-b{font-size:8.5px}.dev-focus-btn{font-size:9px}}
 .pm-mgmt .role{padding:5px 10px;font-size:12px}.pm-mgmt .rolepick{gap:5px}
@@ -24664,14 +24678,30 @@ function devLoadHTML(){
 function developmentView(){
   const ps=me().players.slice().sort((a,b)=>(POS_ORD[ppOf(a)[0]]??99)-(POS_ORD[ppOf(b)[0]]??99));
   const rows=ps.map(p=>{
-    const mode=p.ti||'normal',en=Math.round(p.en==null?100:p.en);
-    const enCol=en>70?'#4ade80':en>=40?'#eab308':'#ef4444';
-    const seg=[['rest','Des'],['normal','Nor'],['intense','Int']].map(([k,l])=>`<button class="dev-seg-b ${mode===k?'on':''} ${k}" data-act="dev-int-set" data-id="${p.id}" data-v="${k}">${l}</button>`).join('');
+    const en=Math.round(p.en==null?100:p.en),enCol=en>70?'#4ade80':en>=40?'#eab308':'#ef4444';
+    const mode=p.ti||'normal',modeLabel={rest:'Descanso',normal:'Normal',intense:'Intensa'}[mode];
     const tags=(p.inj>0?'<span class="dev-tag inj">LES</span>':'')+(p.sus>0?'<span class="dev-tag sus">SANC</span>':'')+(p.wfTrain?'<span class="dev-tag wf">PM</span>':'')+(p.tr?`<span class="dev-tag pos">${esc(p.tr.pos)}</span>`:'');
-    return`<div class="dev-row" style="--pc:${posCol(ppOf(p)[0])}"><div class="dev-info"><b>${esc(cardName(p.n))}</b><small><span class="dev-pos">${ppOf(p)[0]}</span> · ${p.age}a. · <span class="dev-en" style="color:${enCol}">${en}%</span> <span class="dev-mor">${moraleFaceHTML(p)}</span> ${tags}</small></div><div class="dev-ctrl"><div class="dev-seg">${seg}</div>${focusSelectHTML(p,`data-devfocus="${p.id}"`)}</div></div>`;
+    return`<div class="dev-row" style="--pc:${posCol(ppOf(p)[0])}"><div class="dev-ava">${avatarHTML(p)}</div><div class="dev-info"><b>${esc(cardName(p.n))}</b><small><span class="dev-pos">${ppOf(p)[0]}</span> · ${p.age}a. · <span class="dev-en" style="color:${enCol}">${en}%</span> <span class="dev-mor">${moraleFaceHTML(p)}</span> ${tags}</small></div><div class="dev-right"><span class="dev-mode ${mode}">${modeLabel}</span><button class="dev-open" data-act="dev-open" data-id="${p.id}" aria-label="Entrenamiento de ${esc(p.n)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button></div></div>`;
   }).join('');
   return`<div class="sec-h"><h2>Desarrollo</h2><span>Entrenamiento del equipo</span></div><div id="dev-load">${devLoadHTML()}</div><div class="dev-list">${rows||'<p class="muted-s">Sin jugadores.</p>'}</div>`;
 }
+function devTrainingSheetHTML(p){
+  const mode=p.ti||'normal',en=Math.round(p.en==null?100:p.en),enCol=en>70?'#4ade80':en>=40?'#eab308':'#ef4444';
+  const it=[['rest','Descanso'],['normal','Normal'],['intense','Intensa']].map(([k,l])=>`<button class="ti-pill${mode===k?' on':''}" data-act="dev-sheet-int" data-id="${p.id}" data-v="${k}">${l}</button>`).join('');
+  const wi=weakInfo(p),wf=wi?weakInfo(p).weak:0;
+  const wfBtn=`<button class="ti-pill${p.wfTrain?' on':''}" data-act="dev-sheet-wf" data-id="${p.id}"${!wi||wf>=5?' disabled':''}>Entrenar pierna mala</button><span class="ti-wf">${wi?weakLabel(wf):'—'}</span>`;
+  let learn;
+  if(p.tr){const lv=posLevel(pfOf(p)[p.tr.pos]||0);learn=`<div class="ti-learn"><span>Aprendiendo <b>${esc(POSNAME[p.tr.pos]||p.tr.pos)}</b> · ${lv.l}</span><button class="btn ghost sm" data-act="dev-pos-cancel" data-id="${p.id}">Cancelar</button></div>`}
+  else learn=`<button class="btn ghost sm ti-learn-btn" data-act="pt-open-p" data-id="${p.id}">Aprender una nueva posición</button>`;
+  return`<div class="dev-sh-head"><div class="dev-sh-ava">${avatarHTML(p)}</div><div><b>${esc(cardName(p.n))}</b><small>${ppOf(p)[0]} · ${p.age}a. · <span style="color:${enCol};font-weight:700">${en}% energía</span></small><small class="dev-sh-mor">${moraleFaceHTML(p)} ${p.inj>0?'Lesionado':p.sus>0?'Sancionado':'Disponible'}</small></div><button class="cc-x" data-act="dev-sheet-close" aria-label="Cerrar">${xIcon}</button></div>
+  <div class="dev-sh-sec"><small>Intensidad</small><div class="ti-pills">${it}</div></div>
+  <div class="dev-sh-sec"><small>Atributo</small>${focusSelectHTML(p,`data-devfocus="${p.id}"`)}</div>
+  <div class="dev-sh-sec"><small>Pierna mala</small><div class="ti-pills">${wfBtn}</div></div>
+  <div class="dev-sh-sec"><small>Posición</small>${learn}</div>
+  <button class="btn ghost dev-sh-close" data-act="dev-sheet-close">Cerrar</button>`;
+}
+function refreshDevSheet(){if(!ui.devPid)return;const p=me().players.find(x=>x.id===ui.devPid);if(p&&$('#sheet-body'))openSheet(devTrainingSheetHTML(p),true)}
+
 function refreshDev(){const el=document.getElementById('gmain'),y=el?el.scrollTop:0;renderGame();const n=document.getElementById('gmain');if(n)n.scrollTop=y}
 
 const VIEWS={
@@ -25702,6 +25732,11 @@ const H={
   sqsort(t){const k=t.dataset.k,row=t.closest('.sort-row'),sl=row?row.scrollLeft:0;ui.sqSort=(ui.sqSort&&ui.sqSort.k===k)?{k,dir:-ui.sqSort.dir}:{k,dir:1};renderGame();const row2=$('.sort-row');if(row2)row2.scrollLeft=sl;},
   crd(t){ui.crd=ui.crd||{};ui.crd[ui.cc]=+t.dataset.i;renderKeepScroll()},
   take(){takeControl()},
+  'dev-open'(t){const p=(me().players||[]).find(x=>x.id===t.dataset.id);if(!p)return;ui.devPid=p.id;openSheet(devTrainingSheetHTML(p),true)},
+  'dev-sheet-int'(t){const p=me().players.find(x=>x.id===t.dataset.id);if(!p)return;p.ti=t.dataset.v;saveGame();refreshDevSheet()},
+  'dev-sheet-wf'(t){const p=me().players.find(x=>x.id===t.dataset.id);if(!p)return;const w=weakInfo(p);if(!w||w.weak>=5)return;if(p.wf==null)p.wf=w.weak;p.wfTrain=!p.wfTrain;saveGame();refreshDevSheet()},
+  'dev-pos-cancel'(t){cancelPosTraining(t.dataset.id);refreshDevSheet()},
+  'dev-sheet-close'(){ui.devPid=null;closeSheet();renderGame()},
   'dev-int-set'(t){const p=(me().players||[]).find(x=>x.id===t.dataset.id);if(!p)return;p.ti=t.dataset.v;saveGame();refreshDev()},
   'dev-focus-open'(t){const id=t.dataset.id;ui.devOpen=ui.devOpen===id?null:id;refreshDev()},
   'dev-focus-pick'(t){const p=(me().players||[]).find(x=>x.id===t.dataset.id);if(!p)return;p.tfArea=t.dataset.k;ui.devOpen=null;saveGame();refreshDev()},
