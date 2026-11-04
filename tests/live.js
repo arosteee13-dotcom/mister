@@ -40,8 +40,10 @@ setTimeout(() => {
       LIVE.auto = true;
       LIVE.paused = false;
       while (LIVE && !LIVE.finished) liveMinute();
-      ok('partido cerrado', !LIVE && m.done && state.week === before + 1);
+      ok('final en pantalla', LIVE && LIVE.finished && m.done);
       ok('informe del partido', !!m.rp);
+      liveContinue();
+      ok('partido cerrado', !LIVE && state.week === before + 1);
       return out;
     })()`);
   } catch (e) {
