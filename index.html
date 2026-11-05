@@ -12157,7 +12157,30 @@ function xiPlayers(t){const m=new Map(t.players.map(p=>[p.id,p]));return t.lineu
    con buen encaje el sistema da ventaja; con mal encaje, penaliza. fx: [efecto fijo, efecto según el encaje] sobre ataque, medio y defensa. */
 const STYLE_GROUPS={CEN:['MCD','MC','MCO'],BAN:['MI','MD','EI','ED'],BANDA:['LI','LD','CAI','CAD','EI','ED'],LAT:['LI','LD'],DEL:['DC','EI','ED'],DC:['DC'],DFC:['DFC'],DEF:['LI','DFC','LD'],PIV:['MCD','MC']};
 const GROUP_LBL={CEN:'centro del campo',BAN:'bandas',BANDA:'bandas',LAT:'laterales',DEL:'delantera',DC:'delantero centro',DFC:'centrales',DEF:'defensa',PIV:'pivotes'};
-const ATTR_LBL={RIT:'Ritmo',TIR:'Tiro',PAS:'Pase',REG:'Regate',DEF:'Defensa',FÍS:'Físico'};
+const STYLE_ATTRS={
+  PAS:['PAS','VIS','TEC'],
+  REG:['REG','AGI','TEC'],
+  DEF:['MAR','ENT','POS'],
+  FÍS:['FUE','RES','EQU'],
+  RIT:['ACE','VEL'],
+  TIR:['REM','TLE','PEN']
+};
+const ATTR_LBL={
+  RIT:'Ritmo / Aceleración / Velocidad',
+  TIR:'Tiro / Definición',
+  PAS:'Pase / Visión / Técnica',
+  REG:'Regate / Agilidad / Técnica',
+  DEF:'Marcaje / Entradas / Colocación',
+  FÍS:'Fuerza / Resistencia / Equilibrio'
+};
+function styleAttrValue(p,key){
+  const keys=STYLE_ATTRS[key];
+  if(keys){
+    const a=attrsOf(p)||{},vals=keys.map(k=>typeof a[k]==='number'?a[k]:p.ovr/5).filter(v=>Number.isFinite(v));
+    return vals.length?clamp(Math.round(vals.reduce((x,v)=>x+v,0)/vals.length*5),20,99):clamp(p.ovr,20,99);
+  }
+  const a=compOf(p);return a&&a[key]!=null?a[key]:p.ovr;
+}
 const STYLES={
   equilibrado:{n:'Equilibrado',d:'Sin exigencias especiales: el equipo juega de forma neutra con cualquier plantilla, sin ventajas ni riesgos.',req:[],fx:{att:[0,0],mid:[0,0],def:[0,0]},fat:1},
   tiki:{n:'Tiki-taka',d:'Posesión y pase corto. El equipo domina el centro del campo y mueve el balón hasta encontrar el hueco. Pide un centro del campo con mucho pase y regate; deja algo más expuesta la defensa.',
@@ -12186,7 +12209,7 @@ function styleFit(t,id){
   const sl=FORMS[t.formation],xi=xiPlayers(t);let tot=0,ws=0;const rows=[];
   S.req.forEach(r=>{
     const G=STYLE_GROUPS[r.g],vals=[];
-    xi.forEach((pl,i)=>{if(pl&&G.includes(sl[i][3])){const a=compOf(pl);if(a&&a[r.k]!=null)vals.push(a[r.k])}});
+    xi.forEach((pl,i)=>{if(pl&&G.includes(sl[i][3]))vals.push(styleAttrValue(pl,r.k))});
     if(!vals.length){rows.push(Object.assign({avg:null,sc:null},r));return}
     const avg=vals.reduce((a,x)=>a+x,0)/vals.length,sc=clamp((avg-(r.t-30))/30,0,1);
     tot+=sc*r.w;ws+=r.w;rows.push(Object.assign({avg,sc},r));
@@ -12208,7 +12231,7 @@ const fitHex=f=>f>=70?'#4ade80':f>=45?'#eab308':'#ef4444';
 /* nota (0-1) de un jugador en un puesto según lo que pide el sistema; null si ese puesto no influye */
 function styleSlotScore(id,pl,code){
   const S=STYLES[id];if(!S||!pl)return null;let tot=0,n=0;
-  S.req.forEach(r=>{if(!STYLE_GROUPS[r.g].includes(code))return;const a=compOf(pl);if(a&&a[r.k]!=null){tot+=clamp((a[r.k]-(r.t-30))/30,0,1);n++}});
+  S.req.forEach(r=>{if(!STYLE_GROUPS[r.g].includes(code))return;const v=styleAttrValue(pl,r.k);tot+=clamp((v-(r.t-30))/30,0,1);n++});
   return n?tot/n:null;
 }
 /* diseño del sistema sobre el campo, con los jugadores de tu once coloreados según lo bien que encajan */
