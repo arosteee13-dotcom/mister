@@ -13543,7 +13543,7 @@ function tacticsView(o){
   <div class="card bnc"><div class="card-h"><h3>Suplentes</h3><span>${o.subsSub}</span></div><div class="slots5">${o.subs.map(tk).join('')}${empt}</div></div>${res}`;
 }
 /* ===== TÁCTICA EN DIRECTO: la misma pantalla que la pestaña Táctica (formación, sistema, campo y suplentes, sin reservas) ===== */
-const LV_POS_ORDER=['POR','LI','DFC','LD','MCD','MC','MI','MCO','MD','EI','DC','ED'];
+const LV_POS_ORDER=['POR','CAI','LI','DFC','LD','CAD','MCD','MC','MI','MCO','MD','EI','DC','ED'];
 function lvBenchSort(a,b){const r=p=>{const i=LV_POS_ORDER.indexOf(ppOf(p)[0]);return i<0?99:i};return r(a)-r(b)||b.ovr-a.ovr}
 /* Los cambios se hacen sobre un BORRADOR (ui.ltDraft) y solo se confirman al pulsar la flecha de volver:
    mientras tanto puedes retocar lo que quieras, y si dejas a un jugador donde estaba, ese cambio no cuenta. */
