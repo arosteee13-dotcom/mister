@@ -1075,6 +1075,31 @@ button.offer-h:hover b{color:var(--accent)}
 .pitch .pp .pc{font-size:13.5px}
 .pitch .pp .pc .pc-ini{font-size:12px}
 .pitch .pp-l{right:calc(100% + 3px)}
+/* tarjeta de jugador en el campo: energía | foto | moral · posición · nombre */
+.pp{width:82px;gap:0}
+.pp-card{position:relative;width:82px;border-radius:7px;overflow:hidden;background:linear-gradient(180deg,rgba(11,20,16,.96),rgba(7,13,10,.98));border:1px solid rgba(220,240,228,.18);box-shadow:0 5px 12px rgba(0,0,0,.5)}
+.pp-top{display:grid;grid-template-columns:19px 1fr 19px;align-items:center;gap:1px;padding:3px 3px 1px}
+.pp-en{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font:700 8px var(--ui);gap:1px}
+.pp-en svg{width:12px;height:12px;display:block}
+.pp-en b{font:700 8px var(--ui)}
+.pp .pc,.pitch .pp .pc,.pp-c,.pitch .pp-c{width:32px;height:32px;min-width:32px;position:relative;overflow:hidden;padding:0;border:2px solid var(--rc,var(--accent));border-radius:50%;background:linear-gradient(160deg,#1d2a24,#0b1210)}
+.pp .pc img,.pitch .pp .pc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
+.pp-mor{position:static;left:auto;bottom:auto;width:18px;height:18px;display:grid;place-items:center;filter:none;justify-self:end}
+.pp-mor .mor-face,.pp-mor svg{width:17px;height:17px}
+.pp-pos{font:800 8.5px var(--ui);letter-spacing:.04em;text-align:center;line-height:14px;white-space:nowrap;overflow:hidden}
+.pp-name{width:100%;display:flex;align-items:center;gap:3px;padding:2px 4px 3px;border:0;background:rgba(220,240,228,.045);color:var(--text);font:600 8.5px var(--ui);text-align:left;min-width:0}
+.pp-name i{width:11px;height:11px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line2);font:700 7px var(--ui);color:var(--muted);font-style:normal}
+.pp-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pp-st{position:absolute;top:2px;right:2px;display:flex;gap:1px;z-index:2}
+.pp-st .pst{font-size:7px;padding:1px 2px}
+.pp.empty .pp-card{background:rgba(220,240,228,.035);border:1px dashed var(--line2);min-height:64px;display:grid;place-items:center}
+.pp.empty .pc{width:32px;height:32px;border:none;background:transparent;color:var(--muted);font-size:20px}
+.slots5 .pp,.slots5 .pp-card{width:100%;max-width:none}
+.slots5 .pp-top{grid-template-columns:15px 1fr 15px}
+.slots5 .pp .pc,.slots5 .pp-c{width:27px;height:27px;min-width:27px}
+.slots5 .pp-pos{font-size:7.5px;line-height:12px}.slots5 .pp-name{font-size:7.5px;padding:2px 3px}.slots5 .pp-name i{width:9px;height:9px;font-size:6px}
+.slots5 .pp-en{font-size:7px}.slots5 .pp-en svg{width:10px;height:10px}.slots5 .pp-mor,.slots5 .pp-mor .mor-face,.slots5 .pp-mor svg{width:13px;height:13px}
+
 .pitch .pp-l .g{font-size:11.5px}
 .pitch .pp-l b{font-size:9.5px}
 .pitch .pp-l small{font-size:8.5px}
@@ -13388,15 +13413,17 @@ function tacticsView(o){
   const t=o.t,sl=FORMS[t.formation],lbl=FORM_LBL[t.formation],xi=o.xi,sel=o.sel;
   const lines='<svg viewBox="0 0 100 133" preserveAspectRatio="none" fill="none" stroke="rgba(233,238,233,.13)" stroke-width=".5" aria-hidden="true"><rect x="3" y="3" width="94" height="127" rx="1"/><path d="M3 66.5h94"/><circle cx="50" cy="66.5" r="10"/><rect x="26" y="3" width="48" height="18"/><rect x="26" y="112" width="48" height="18"/><rect x="38" y="3" width="24" height="7"/><rect x="38" y="123" width="24" height="7"/></svg>';
   const tokAv=p=>avatarHTML(p);
+  const heart='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.2S3.7 16 2.1 10.6A5.2 5.2 0 0 1 12 6.5a5.2 5.2 0 0 1 9.9 4.1C20.3 16 12 21.2 12 21.2Z"/></svg>';
   const token=(p,label,attrs,cls,style)=>{
     const st=(p.inj>0?injuryBadge(p):'')+(p.sus>0?suspensionBadge(p):'');
-    return`<div class="pp ${cls}"${style?` style="${style}"`:''}><div class="pp-c"><div class="pp-mor" title="Moral ${Math.round(morOf(p))}%">${moraleFaceHTML(p)}</div><div class="pp-l"><b class="g" style="color:${ratingColor(p.ovr)}">${p.ovr}</b><b style="color:${posCol(label)}">${label}</b>${(()=>{const pen=Math.round((1-fitOf(p,label))*100);return pen>0?`<small class="oop" title="Fuera de sus posiciones: rinde un ${pen} % menos">-${pen}%</small>`:''})()}<small>${FOOT_S[footOf(p)]}</small></div><button class="pc" ${attrs} style="--rc:${ratingColor(p.ovr)}" aria-label="${esc(p.n)}">${tokAv(p)}</button>${st?`<div class="pp-r"><span class="pst">${st}</span></div>`:''}<button class="pi" data-act="pl" data-id="${p.id}" aria-label="Ver ficha de ${esc(p.n)}">i</button></div><span class="pn">${esc(lastName(p.n))}</span><span class="stam" title="Estamina ${Math.round(p.en)}%"><i style="width:${Math.round(p.en)}%;background:${stamColor(p.en)}"></i></span></div>`;
+    const en=Math.round(p.en==null?100:p.en),ec=stamColor(p.en);
+    return`<div class="pp ${cls}"${style?` style="${style}"`:''}><div class="pp-card"><div class="pp-top"><span class="pp-en" style="color:${ec}" title="Energía ${en}%">${heart}<b>${en}</b></span><button class="pc" ${attrs} style="--rc:${ratingColor(p.ovr)}" aria-label="${esc(p.n)}">${tokAv(p)}</button><span class="pp-mor" title="Moral ${Math.round(morOf(p))}%">${moraleFaceHTML(p)}</span></div><div class="pp-pos" style="background:${posCol(label)};color:#07100b">${label}</div><button class="pp-name" data-act="pl" data-id="${p.id}" aria-label="Ver ficha de ${esc(p.n)}"><i>i</i><span>${esc(p.n)}</span></button>${st?`<span class="pp-st">${st}</span>`:''}</div></div>`;
   };
   const sy=styleEffect(t),SY=STYLES[sy.id],chosen=t.style&&STYLES[t.style]?t.style:'auto';
   const styleDrop=`<div class="fdrop"><button class="fbtn" data-act="${o.styleAct}" aria-haspopup="dialog">Sistema <em>${chosen==='auto'?'Automático':SY.n}</em></button></div>`;
   const s=strength(o.lineup?{...t,lineup:o.lineup}:t);
   const tk=p=>token(p,ppOf(p)[0],`data-act="${o.act}" data-id="${p.id}"`,`static ${sel===p.id?'sel':''} ${unav(p)?'inj':''} ${o.dim&&o.dim.has(p.id)?'dim':''}`,'');
-  const empt=Array.from({length:o.empties||0},()=>'<div class="pp static empty"><button class="pc" data-act="pempty" aria-label="Convocar a un reserva">+</button></div>').join('');
+  const empt=Array.from({length:o.empties||0},()=>'<div class="pp static empty"><div class="pp-card"><button class="pc" data-act="pempty" aria-label="Convocar a un reserva">+</button></div></div>').join('');
   const res=o.res?`<div class="card bnc"><div class="card-h"><h3>Reservas</h3><span>${o.res.length}, no viajan con el equipo</span></div><div class="slots5">${o.res.length?o.res.map(tk).join(''):'<p class="muted-s" style="grid-column:1/-1;padding:6px 10px">Toda la plantilla está convocada.</p>'}</div></div>`:'';
   return`<div class="sec-h"><h2>Táctica</h2><span>GRL del once: ${Math.round(s.ovr)}</span></div>
   <div class="seg fseg"><div class="fgrp"><div class="fdrop"><button class="fbtn" data-act="${o.formAct}" aria-haspopup="dialog">Formación <em>${t.formation}</em><i class="fcar"></i></button></div>${styleDrop}</div>${o.auto?'<button data-act="auto-xi">Once automático</button>':''}</div>
