@@ -24226,12 +24226,12 @@ function posTrainManager(f){
   return`${head}<p class="pm-note" style="margin:4px 0 8px">Plazas de entrenamiento: ${tr.length} de ${slots} en uso.${full?' No quedan libres: cancela un entrenamiento o mejora el nivel de Entrenamiento en las instalaciones del club.':''}</p><button class="btn ${full?'ghost':'primary'} sm" data-act="pt-open-p" data-id="${p.id}"${full?' disabled':''}>Aprender una nueva posición</button>`;
 }
 /* ---------- Historia, Palmarés y Posiciones del jugador ---------- */
-const CAREER_CLUB_ALIAS={rmadrid:'RMA',realmadrid:'RMA',amadrid:'ATM',atleticomadrid:'ATM',atleticodemadrid:'ATM',atleticopamplona:'OSA',abilbao:'ATH',athleticbilbao:'ATH',athleticclub:'ATH',barcelona:'FCB',fcbarcelona:'FCB',espanyol:'ESP','rcdespanyol':'ESP',realsociedad:'RSO',realsansebastian:'RSO',realhispalis:'BET',realbetis:'BET',betis:'BET',celtavigo:'CEL',celta:'CEL',vigo:'CEL',deportivoalaves:'ALA',alaves:'ALA',sevillafc:'SEV',sevilla:'SEV',valenciacf:'VAL',valencia:'VAL',villarrealcf:'VIL',villarreal:'VIL',elchecf:'ELC',elche:'ELC',getafecf:'GET',getafe:'GET',levanteud:'LEV',levante:'LEV',rayovallecano:'RAY',rayo:'RAY',malagacf:'MAL',malaga:'MAL',racingsantander:'RAC',racing:'RAC',rsantander:'RAC',deportivo:'DEP',deportivocalcoruna:'DEP'};
+const CAREER_CLUB_ALIAS={rmadrid:'RMA',realmadrid:'RMA',amadrid:'ATM',atleticomadrid:'ATM',atleticodemadrid:'ATM',atleticopamplona:'OSA',abilbao:'ATH',athleticbilbao:'ATH',athleticclub:'ATH',barcelona:'FCB',fcbarcelona:'FCB',espanyol:'ESP','rcdespanyol':'ESP',realsociedad:'RSO',realsansebastian:'RSO',realhispalis:'BET',realbetis:'BET',betis:'BET',celtavigo:'CEL',celta:'CEL',vigo:'CEL',deportivoalaves:'ALA',alaves:'ALA',sevillafc:'SEV',sevilla:'SEV',valenciacf:'VAL',valencia:'VAL',villarrealcf:'VIL',villarreal:'VIL',elchecf:'ELC',elche:'ELC',getafecf:'GET',getafe:'GET',levanteud:'LEV',levante:'LEV',rayovallecano:'RAY',rayo:'RAY',malagacf:'MAL',malaga:'MAL',racingsantander:'RAC',racing:'RAC',rsantander:'RAC',deportivo:'DEP',deportivocalcoruna:'DEP',abilbaob:'BIL',athleticbilbaob:'BIL',bilbaob:'BIL'};
+
 function careerClubHTML(name,comp){
   const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const n=norm(name),reserve=/\b(B|II|U19|U21|U23|C|Youth)\b/i.test(name);
-  let c=null;
-  if(!reserve){const id=CAREER_CLUB_ALIAS[n];if(id)c=CLUBBY[id]||null}
+  let c=null;const alias=CAREER_CLUB_ALIAS[n];if(alias)c=CLUBBY[alias]||null;
   if(!c&&!reserve)c=(typeof CLUBS!=='undefined'?CLUBS:[]).find(x=>{const a=norm(x.name),b=norm(x.short);return a===n||b===n||(n.length>=5&&(a.includes(n)||n.includes(a)))});
   const label=c?c.name:name;
   return`<div class="career-club">${c?crestHTML(c,16):'<span class="career-generic"></span>'}<div class="career-club-t"><span>${esc(label)}</span>${comp&&comp!=='—'?`<small>${esc(comp)}</small>`:''}</div></div>`;
