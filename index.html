@@ -535,6 +535,13 @@ button.posc:hover{transform:translateY(-1px)}
 .rqc .bar{height:4px;margin-top:4px}
 .rqc-off-note{font-size:9.5px;margin:4px 0 0}
 .sy-sec{margin-top:10px;padding-top:8px;font-size:9.5px}
+.posreq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:6px}
+.posreq{display:flex;gap:6px;align-items:flex-start;padding:6px 7px;border-radius:9px;border:1px solid var(--line);background:rgba(220,240,228,.03)}
+.posreq>b{flex:none;font:800 9px var(--ui);color:var(--accent);min-width:25px;padding-top:2px}
+.posreq>div{display:flex;flex-wrap:wrap;gap:3px;min-width:0}
+.posreq span{font:600 8px var(--ui);color:var(--muted);background:rgba(220,240,228,.06);border-radius:4px;padding:2px 4px;white-space:nowrap}
+@media(max-width:360px){.posreq-grid{grid-template-columns:1fr}}
+
 .sy-note{font-size:9.5px;line-height:1.35;margin:4px 0 0}
 .sy-desc{font-size:11px;line-height:1.4}
 @media(max-width:360px){.sy-tabs{grid-template-columns:1fr 1fr}.sy-pitch{width:180px}.rqc-h span{display:none}}
@@ -12312,6 +12319,8 @@ function styleSheetHTML(){
     ${F.fit<70?`<p class="sy-warn">${stylePenaltyTxt(id,F.fit)}</p>`:''}
     <div class="sy-sec sy-sec-row"><span>Cómo debería ser tu equipo</span>${F.rows.length?'<button class="ibtn" data-act="rq-info" aria-label="Información">i</button>':''}</div>
     ${rows?`<div class="rqs">${rows}</div>`:'<p class="sy-desc">No exige atributos concretos: rinde igual con cualquier plantilla.</p>'}${off?`<p class="sy-note">${off} requisito${off>1?'s':''} no se aplica${off>1?'n':''} a esta formación.</p>`:''}
+    <div class="sy-sec">Atributos destacados por posición</div>
+    <div class="posreq-grid">${[...new Set(sl.map(x=>x[3]))].map(code=>`<div class="posreq"><b>${code}</b><div>${stylePositionAttrs(t,id,code).map(k=>`<span>${esc(FM_NAME[k]||ATTR_LBL[k]||k)}</span>`).join('')}</div></div>`).join('')}</div>
     <div class="sy-sec">Efecto con tu once actual</div>
     <div class="fxs">${['att','mid','def'].map(fxc).join('')}</div>
   </div>
@@ -12342,6 +12351,20 @@ function stylePenaltyTxt(id,fit){
   return'El once no encaja con el sistema: penalización en ataque, medio o defensa.';
 }
 function calcularEncaje(t,id){return styleFit(t,id).fit}
+/* atributos destacados por puesto para el sistema elegido */
+const POS_STYLE_DEFAULT={
+ POR:['REF','POS','BLO'],DFC:['MAR','ENT','FUE'],LI:['VEL','PAS','REG'],LD:['VEL','PAS','REG'],
+ CAI:['VEL','PAS','REG'],CAD:['VEL','PAS','REG'],MCD:['MAR','PAS','FUE'],MC:['PAS','VIS','TEC'],
+ MCO:['PAS','VIS','REG'],MI:['REG','VEL','PAS'],MD:['REG','VEL','PAS'],EI:['REG','VEL','REM'],
+ ED:['REG','VEL','REM'],DC:['REM','FUE','POS']
+};
+function stylePositionAttrs(t,id,code){
+  const S=STYLES[id],out=[];
+  if(S)S.req.forEach(r=>{if(STYLE_GROUPS[r.g]&&STYLE_GROUPS[r.g].includes(code))(STYLE_ATTRS[r.k]||[r.k]).forEach(k=>out.push(k))});
+  (POS_STYLE_DEFAULT[code]||[]).forEach(k=>out.push(k));
+  return [...new Set(out)].slice(0,4);
+}
+
 function styleFactors(id,fit){
   const S=STYLES[id],k=clamp((fit-50)/50,-1,1),m=z=>1+S.fx[z][0]+S.fx[z][1]*k;
   return{att:m('att'),mid:m('mid'),def:m('def')};
