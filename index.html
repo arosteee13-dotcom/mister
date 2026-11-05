@@ -533,7 +533,10 @@ button.foc.sel{opacity:1;background:var(--accent-soft);color:var(--accent);box-s
 .pm{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;pointer-events:none}
 .pm.open{pointer-events:auto}
 .pm-bg{position:absolute;inset:0;background:rgba(4,8,6,.68);opacity:0;transition:opacity .3s;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
-.pm.open .pm-bg{opacity:1}
+.pm.open .pm-bg{opacity:1}.pm.page{padding:0;place-items:stretch}
+.pm.page .pm-bg{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+.pm.page .pm-card{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;border:0;box-shadow:none;padding:18px 18px 10px}
+.pm.page .pm-card.pm-fixed{height:100dvh}
 .pm-card{position:relative;width:min(380px,100%);padding:22px 22px 12px;border-radius:26px;background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--line2);box-shadow:0 40px 90px -20px rgba(0,0,0,.9);opacity:0;transform:translateY(18px) scale(.96);transition:opacity .3s,transform .45s var(--ease)}
 .pm.open .pm-card{opacity:1;transform:none}
 .ip{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:20px;pointer-events:none}
@@ -1746,7 +1749,7 @@ details.rd,.rd{padding:12px 0;border-top:1px solid var(--line)}
   <div id="sheet" class="sheet"><div class="sheet-bg" data-act="sheet-close"></div><div class="sheet-panel" id="sheet-body"></div></div>
   <div id="sheet2" class="sheet sheet2"><div class="sheet-bg" data-act="sheet2-close"></div><div class="sheet-panel" id="sheet2-body"></div></div>
   <div id="cv" class="cv"><div class="cv-bg" data-act="cv-close"></div><div class="cv-panel" id="cv-body" role="dialog" aria-label="Información del club"></div></div>
-  <div id="pm" class="pm"><div class="pm-bg" data-act="pm-close"></div><div class="pm-card" id="pm-body" role="dialog" aria-label="Ficha del jugador"></div></div>
+  <div id="pm" class="pm page"><div class="pm-bg" data-act="pm-close"></div><div class="pm-card" id="pm-body" role="dialog" aria-label="Ficha del jugador"></div></div>
   <div id="ip" class="ip"><div class="ip-bg" data-act="ip-close"></div><div class="ip-card" id="ip-body" role="dialog" aria-label="Información"></div></div>
   <div id="crop" class="crop"><div class="crop-bg" data-act="crop-cancel"></div><div class="crop-card" id="crop-body" role="dialog" aria-label="Recortar foto"></div></div>
   <div id="trophy" class="trophy-pop"><div class="trophy-bg" data-act="trophy-close"></div><div class="trophy-card" id="trophy-body" role="dialog" aria-label="Título conseguido"></div></div>
@@ -24370,6 +24373,8 @@ function starsHTML(n,cls){
 const KEY_ATTRS={POR:['REF','BLO','MAN'],DFC:['MAR','POS','ENT'],LI:['VEL','ENT','CEN'],CAI:['VEL','ENT','CEN'],LD:['VEL','ENT','CEN'],CAD:['VEL','ENT','CEN'],MCD:['ENT','POS','PAS'],MC:['PAS','VIS','DEC'],MCO:['VIS','TEC','PAS'],MI:['CEN','REG','VEL'],MD:['CEN','REG','VEL'],EI:['REG','VEL','CEN'],ED:['REG','VEL','CEN'],DC:['REM','DES','CAB']};
 function weakLabel(v){return v>=5?'Muy fuerte':v>=4?'Buena':v>=3?'Razonable':v>=2?'Débil':'Muy débil'}
 function weakInfo(p){const b=REAL_WEAK[p.n];if(!b)return null;return{foot:b.foot,weak:clamp(p.wf!=null?p.wf:b.weak,1,5)}}
+const LALIGA_IDS=['RMA','FCB','ATM','ATH','VIL','ELC','GET','LEV','RSO','BET','SEV','VAL','CEL','OSA','ALA','ESP','RAY','MAL','RAC','DEP'];
+function isLaLigaClub(id){return LALIGA_IDS.includes(id)}
 function legStrengthHTML(p){
   const w=weakInfo(p);if(!w)return'';
   const f=w.foot||footOf(p),side=/^L/i.test(f)?'I':/^R/i.test(f)?'D':'A',weak=w.weak;
@@ -24385,7 +24390,7 @@ function pmInfo(f){
   const estado=p.inj>0?`Lesionado · ${p.inj} j.`:p.sus>0?`Sancionado · ${p.sus} p.`:p.disc>=3?'Descontento':'Disponible';
   const estCol=p.inj>0||p.sus>0?'var(--bad)':p.disc>=3?'var(--amber)':'var(--accent)';
   const cell=(l,v,cls)=>`<div class="pf-c${cls?' '+cls:''}"><small>${l}</small><b>${v}</b></div>`,legs=legStrengthHTML(p);
-  const intl=REAL_CAPS[p.n],intlHTML=intl?`<div class="subh">Internacional</div><div class="pf-grid three"><div class="pf-c"><small>Selección</small><b>${flagHTML(nat)} ${esc(NATNAME[nat]||nat)}</b></div><div class="pf-c"><small>Partidos</small><b>${intl.caps}</b></div><div class="pf-c"><small>Goles</small><b>${intl.goals}</b></div></div>`:'';
+  const capClub=f.club||(f.ctx==='market'?p.from:null),intl=REAL_CAPS[p.n]||(isLaLigaClub(capClub)?{caps:0,goals:0}:null),intlHTML=intl?`<div class="subh">Internacional</div><div class="pf-grid three"><div class="pf-c"><small>Selección</small><b>${flagHTML(nat)} ${esc(NATNAME[nat]||nat)}</b></div><div class="pf-c"><small>Partidos</small><b>${intl.caps}</b></div><div class="pf-c"><small>Goles</small><b>${intl.goals}</b></div></div>`:'';
   return`<div class="pf-stars"><div><small>Calidad actual</small>${starsHTML(pStarsOf(p.ovr))}</div><div><small>Potencial</small>${starsHTML(pStarsOf(pot),'pot')}</div></div>
   <div class="subh">Datos</div><div class="pf-grid">${cell('Edad',p.age+' años')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'),'pf-c-long')}${cell('Pie',footOf(p))}${cell('Forma',Number.isFinite(p.fm)?p.fm.toFixed(1):'—')}</div>${legs}${intlHTML}
   ${own?`<div class="subh">Estado</div><div class="pf-grid three"><div class="pf-c"><small>Energía</small><b style="color:${enCol}">${Math.round(p.en)}%</b></div><div class="pf-c"><small>Moral</small><b style="color:${morCol}">${Math.round(morVal)}%</b></div><div class="pf-c"><small>Estado</small><b style="color:${estCol}">${estado}</b></div></div>`:''}`;
