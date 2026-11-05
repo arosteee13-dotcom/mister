@@ -4367,13 +4367,9 @@ function versatilityOf(p){
   return p.vers;
 }
 function baseFam(p,pos){
-  if((p.natP||[]).includes(pos))return 20;
-  let m=0;for(const q of ppOf(p)){const v=simPos(q,pos);if(v>m)m=v}
-  if(m>=.92)return 13;
-  if(m>=.86)return 11;
-  if(m>=.78)return 8;
-  if(m>=.6)return 5;
-  return 0;
+  // Solo se consideran conocidas las posiciones que aparecen en su ficha.
+  // No inventamos familiaridad en puestos que el jugador no sabe ocupar.
+  return (p.natP||[]).includes(pos)?20:0;
 }
 function pfOf(p){
   if(REAL_POS[p.n]&&!p._realPos){
