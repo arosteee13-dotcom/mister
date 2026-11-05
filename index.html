@@ -352,8 +352,18 @@ button.pm-photo{cursor:pointer;padding:0}
 .cc-p span{font-size:12px;color:var(--muted)}
 .cc-meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);margin-bottom:14px}
 .cc-meta b{color:var(--text);font-weight:600}
-.cc-btns{display:grid;grid-template-columns:1fr 1.35fr;gap:10px}
-.cc-btns .btn{width:100%;height:auto;min-height:48px;padding:8px 10px;font-size:14px;line-height:1.15;text-align:center}
+.cc-btns{display:grid;grid-template-columns:1fr;gap:6px}
+.cc-more{display:flex;align-items:center;justify-content:center;gap:6px;background:none;border:0;color:var(--muted);font:500 13px var(--ui);padding:6px;cursor:pointer}
+.cc-more:hover{color:var(--text);text-decoration:underline}
+.cc-sub{display:block;font-weight:500;font-size:11.5px;color:var(--muted);margin-top:1px}
+.cc-obj{display:flex;align-items:center;justify-content:flex-end;gap:6px;color:var(--accent)}
+.cc-obj span{color:var(--text)}
+.cc-p{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}
+.cc-p b{max-width:100%}
+.cc-ph{width:34px;height:34px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(160deg,#1d2a24,#0b1210);border:1px solid var(--line2);flex:none}
+.cc-ph img,.cc-ph svg{width:100%;height:100%;object-fit:cover;display:block}
+.cc-pp{font-size:11px!important}
+.cc-btns .btn{width:100%;height:auto;min-height:52px;padding:8px 10px;font-size:14px;line-height:1.15;text-align:center}
 .clubcard .defs{margin:12px 0 10px}
 .defs{display:grid;margin:18px 0 6px}
 .defs div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 0;border-top:1px solid var(--line);font-size:14.5px}
@@ -1261,7 +1271,7 @@ button.offer-h:hover b{color:var(--accent)}
 .pos-top-h>span{font:700 10px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
 .pos-top-h>small{font-size:10px;color:var(--muted)}
 .pos-chips{display:flex;flex-wrap:wrap;gap:5px}
-.pos-chip{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:23px;padding:0 8px;border:1px solid;border-radius:7px;font:700 10.5px var(--ui);letter-spacing:.02em}
+.pos-chip.main{box-shadow:0 0 0 1px currentColor inset}.pos-chip.sec{opacity:.8}button.pos-chip{cursor:pointer;transition:transform .15s,opacity .2s}button.pos-chip:hover{transform:translateY(-1px);opacity:1}.pos-chip{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:23px;padding:0 8px;border:1px solid;border-radius:7px;font:700 10.5px var(--ui);letter-spacing:.02em}
 .pos-main{text-align:center;margin:0 0 9px;font:600 13.5px var(--display);color:var(--text)}.pos-main span{color:var(--muted);font-weight:500}.pos-key{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin:0 0 9px;font-size:9px;line-height:1.35;color:var(--muted)}
 .pos-key span{display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pos-key i{width:6px;height:6px;border-radius:50%;flex:none}
@@ -4449,13 +4459,90 @@ function baseFam(p,pos){
   // No inventamos familiaridad en puestos que el jugador no sabe ocupar.
   return (p.natP||[]).includes(pos)?20:0;
 }
+/* posiciones de jugadores cuyo nombre coincide con otro (clave «Nombre@club»): tienen prioridad sobre REAL_POS */
+/* ===== Datos reales por nombre: protección contra jugadores que comparten nombre =====
+   REAL_FM / REAL_POS / REAL_CAPS / REAL_WEAK / REAL_CAREER / REAL_ATTR van por NOMBRE. Dos jugadores distintos
+   con el mismo nombre (dos «Rodri») compartían ficha. Ahora:
+   1) REAL_CLUB_OV['Nombre@CLUB'] tiene prioridad (datos propios de ese jugador en ese club).
+   2) Si el nombre aparece en la base de datos con más de un jugador, los datos por nombre solo se aplican si su
+      historial real termina en el club del jugador (o en su club matriz / filial); si no, se ignoran. */
+const REAL_CLUB_OV={
+  'Rodri@FCB':{
+    FM:{"CEN":8,"REG":13,"REM":13,"PTO":15,"CAB":13,"TLE":15,"MAR":13,"PAS":16,"ENT":17,"TEC":15,"AGR":13,"ANT":17,"VAL":15,"SER":20,"CON":17,"DEC":18,"DET":16,"TAL":9,"LID":14,"DES":14,"POS":18,"TRA":16,"VIS":16,"SAC":16,"ACE":12,"AGI":12,"EQU":12,"SLT":16,"FFN":16,"VEL":14,"RES":17,"FUE":16,"COR":6,"TLB":8,"SLA":7,"PEN":11},
+    POS:{"DC":11,"EI":0,"MCO":0,"ED":0,"MI":0,"MC":11,"MD":0,"CAI":0,"MCD":20,"CAD":0,"LI":0,"LD":0,"POR":0},
+    CAPS:{"caps":70,"goals":4},
+    WEAK:{"foot":"Right","weak":4},
+    CAREER:[{"y":2025,"club":"Man City","comp":"Premier League","apps":21,"goals":1},{"y":2024,"club":"Man City","comp":"Premier League","apps":3,"goals":0},{"y":2023,"club":"Man City","comp":"Premier League","apps":34,"goals":8},{"y":2022,"club":"Man City","comp":"Premier League","apps":36,"goals":2},{"y":2021,"club":"Man City","comp":"Premier League","apps":33,"goals":7},{"y":2020,"club":"Man City","comp":"Premier League","apps":34,"goals":2},{"y":2019,"club":"Man City","comp":"Premier League","apps":35,"goals":3},{"y":2018,"club":"A. Madrid","comp":"LaLiga","apps":34,"goals":3},{"y":2017,"club":"Villarreal","comp":"LaLiga","apps":37,"goals":1},{"y":2016,"club":"Villarreal","comp":"LaLiga","apps":23,"goals":0},{"y":2015,"club":"Villarreal B","comp":"Spanish Second Division B3","apps":32,"goals":1},{"y":2015,"club":"Villarreal","comp":"LaLiga","apps":3,"goals":0},{"y":2014,"club":"Villarreal C","comp":"Spanish Third Division Group 6","apps":1,"goals":0},{"y":2014,"club":"Villarreal B","comp":"Spanish Second Division B3","apps":7,"goals":0},{"y":2013,"club":"Villarreal","comp":"LaLiga","apps":0,"goals":0},{"y":2012,"club":"Villarreal","comp":"LaLiga 2","apps":0,"goals":0},{"y":2011,"club":"A. Madrid","comp":"LaLiga","apps":0,"goals":0}]
+  }
+};
+let _dupDb=null,_dupSet=null;const _ownMemo=new WeakMap();
+function dupNames(){
+  if(_dupSet&&_dupDb===REAL_DB)return _dupSet;
+  const c=new Map(),add=n=>c.set(n,(c.get(n)||0)+1);
+  for(const id in REAL_DB){const L=REAL_DB[id];if(Array.isArray(L))for(const r of L)if(r&&r[0])add(r[0])}
+  try{(REAL_LOANS||[]).forEach(l=>{if(l&&l[5])add(l[5][0])})}catch(e){}
+  _dupSet=new Set([...c].filter(([,v])=>v>1).map(([k])=>k));_dupDb=REAL_DB;return _dupSet;
+}
+function realClubOf(p){return p.cid||((String(p.id||'').match(/^([A-Z0-9]+)(?:_|r\d|L\d)/)||[])[1])||null}
+/* club al que se refiere una entrada de historial («Eldense», «Villarreal B»…) */
+function careerClubObj(name){
+  const norm=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const base=String(name||'').replace(/\s+(B|II|C|U19|U21|U23|Juvenil)\s*$/i,'').trim();
+  for(const nm of [name,base]){
+    const key=norm(nm),id=CAREER_CLUB_ALIAS[key];
+    if(id&&CLUBBY[id])return CLUBBY[id];
+    const c=CLUBS.find(x=>{const a=norm(x.name),b=norm(x.short);return a===key||b===key||(key.length>=5&&(a.includes(key)||key.includes(a)))});
+    if(c)return c;
+  }
+  return null;
+}
+/* diagnóstico: nombres repetidos en la base de datos y a qué jugador se le aplican los datos por nombre (consola: dupReport()) */
+function dupReport(){
+  const out=[];
+  dupNames().forEach(nm=>{
+    const rows=[];
+    for(const id in REAL_DB){
+      const L=REAL_DB[id];if(!Array.isArray(L))continue;
+      L.forEach((r,i)=>{
+        if(!r||r[0]!==nm)return;
+        const ok=!!REAL_CLUB_OV[nm+'@'+id]||realOwnerOk({id:id+'_'+i,n:nm,cid:id});
+        rows.push({club:id,pos:r[1],born:r[2],nat:r[3],datos:ok});
+      });
+    }
+    out.push({nombre:nm,jugadores:rows});
+  });
+  return out;
+}
+function realOwnerOk(p){
+  let v=_ownMemo.get(p);if(v!==undefined)return v;
+  if(!dupNames().has(p.n))return true;
+  const cr=REAL_CAREER[p.n],cid=realClubOf(p);v=true;
+  if(cr&&cr.length&&cid){const cc=careerClubObj(cr[0].club);v=!!cc&&potClubOf(cc.id)===potClubOf(cid)}
+  else if(p.pos){
+    const rp=REAL_POS[p.n];
+    if(rp){const natural=Object.keys(rp).filter(k=>rp[k]>=19);if(natural.length&&!natural.some(k=>POS_G[k]===p.pos))v=false}
+  }
+  _ownMemo.set(p,v);return v;
+}
+function rGet(map,key,p){
+  const cid=realClubOf(p),ov=cid&&REAL_CLUB_OV[p.n+'@'+cid];
+  if(ov&&ov[key]!==undefined)return ov[key];
+  const v=map[p.n];
+  return v===undefined?undefined:(realOwnerOk(p)?v:undefined);
+}
 function pfOf(p){
-  if(REAL_POS[p.n]&&!p._realPos){
-    const rp=REAL_POS[p.n],o={};
+  /* REAL_POS va por nombre: si dos jugadores se llaman igual (dos «Rodri»), los datos del otro no valen
+     cuando ninguna de sus posiciones naturales pertenece a la línea de este jugador */
+  const rpv=rGet(REAL_POS,'POS',p),rpClub=!!(REAL_CLUB_OV[p.n+'@'+realClubOf(p)]&&REAL_CLUB_OV[p.n+'@'+realClubOf(p)].POS);
+  const rpOk=rpv&&(rpClub||!POS_G[p.pos]||Object.keys(rpv).some(k=>rpv[k]>=19&&POS_G[k]===p.pos));
+  if(rpOk&&!p._realPos){
+    const rp=rpv,o={},prev=rpClub?null:(p.pp&&p.pp.length?p.pp.slice():null);
     for(const k in POS_ORD)o[k]=typeof rp[k]==='number'?rp[k]:0;
     p.pf=o;
     p.natP=Object.keys(rp).filter(k=>rp[k]>=19);
     p.pp=p.natP.slice();
+    /* si ya tenía una posición principal (de la base de datos o elegida por el usuario), se mantiene */
+    if(prev&&p.pp.includes(prev[0]))p.pp=[prev[0]].concat(p.pp.filter(x=>x!==prev[0]));
     p._realPos=1;
     return p.pf;
   }
@@ -8055,8 +8142,8 @@ function fmGen(p,L){
 }
 /* FM -> áreas de juego (escala 20-99) que usa el motor. Con atributos antiguos (guardados sin migrar) los devuelve tal cual. */
 function compOf(p){
-  const a=p.at||(p.at=fixLegacy(p,REAL_ATTR[p.n]));
-  if(!isFMat(a)){if(REAL_FM[p.n]!==undefined&&p.pos!==undefined)return compOf2(p,attrsOf(p));return a}
+  const a=p.at||(p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p)));
+  if(!isFMat(a)){if(rGet(REAL_FM,'FM',p)!==undefined&&p.pos!==undefined)return compOf2(p,attrsOf(p));return a}
   return compOf2(p,a);
 }
 function compOf2(p,a){
@@ -8069,8 +8156,8 @@ function compOf2(p,a){
 /* completa y convierte a FM unos atributos cualesquiera (FM completos, antiguos o ninguno) */
 function fixAt(p,at){
   if(isFMat(at)){const g=fmGen(p,fixLegacy(p,null)),list=p.pos==='GK'?FM_GK:FM_OUT,o={};list.forEach(k=>o[k]=at[k]!=null?at[k]:g[k]);return o}
-  const o=fmGen(p,fixLegacy(p,at||REAL_ATTR[p.n]));
-  const rf=REAL_FM[p.n];if(rf){Object.keys(rf).forEach(k=>{if(o[k]!=null)o[k]=clamp(Math.round(rf[k]),1,20)});}
+  const o=fmGen(p,fixLegacy(p,at||rGet(REAL_ATTR,'ATTR',p)));
+  const rf=rGet(REAL_FM,'FM',p);if(rf){Object.keys(rf).forEach(k=>{if(o[k]!=null)o[k]=clamp(Math.round(rf[k]),1,20)});}
   return o;
 }
 function genAttrs(p){return fixAt(p,null)}
@@ -8079,8 +8166,8 @@ function attrsOf(p){
   if(p.at&&isFMat(p.at)){
     const list=p.pos==='GK'?FM_GK:FM_OUT;
     if(list.some(k=>typeof p.at[k]!=='number'))p.at=fixAt(p,p.at);   /* completa fichas guardadas con modelos anteriores */
-    if(REAL_FM[p.n]&&!p._fmReal){
-      Object.keys(REAL_FM[p.n]).forEach(k=>{if(p.at[k]!=null)p.at[k]=clamp(Math.round(REAL_FM[p.n][k]),1,20)});
+    if(rGet(REAL_FM,'FM',p)&&!p._fmReal){
+      Object.keys(rGet(REAL_FM,'FM',p)).forEach(k=>{if(p.at[k]!=null)p.at[k]=clamp(Math.round(rGet(REAL_FM,'FM',p)[k]),1,20)});
       p._fmReal=1;p._aOff=0;p.a0=Object.assign({},p.at);p.adl=null;
       p.ovr=clamp(Math.round(attrOverall(p)),20,95);
     }
@@ -8088,7 +8175,7 @@ function attrsOf(p){
   }
   const old=p.at||null;
   p.at=fixAt(p,old);p.ac={};p._aOff=null;p.a0=Object.assign({},p.at);p.adl=null;
-  if(REAL_FM[p.n]){p._fmReal=1;p._aOff=0;p.ovr=clamp(Math.round(attrOverall(p)),20,95)}
+  if(rGet(REAL_FM,'FM',p)){p._fmReal=1;p._aOff=0;p.ovr=clamp(Math.round(attrOverall(p)),20,95)}
   return p.at;
 }
 /* escala 1-20 de FM: colores como en el juego original (rojo bajo, verde alto) */
@@ -8426,7 +8513,7 @@ function realSquad(club){
     if(potClubOf(club.id)!==club.id&&age<=23&&!r[5])p.pot=Math.max(p.pot,acadPotFloor(club.id));
     p.val=r[6]!=null?r[6]:calcVal(p);
     p.wage=(club.div===5||club.div===6)?Math.max(r[7]||0,calcWage(p)):(r[7]!=null?r[7]:Math.round(p.val*4));
-    if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,REAL_ATTR[p.n]);const ph=photoFor(p.n,club.id);if(ph)p.photo=ph;if(club.id==='ATH')p.eus=1;return p;
+    if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));const ph=photoFor(p.n,club.id);if(ph)p.photo=ph;if(club.id==='ATH')p.eus=1;return p;
   });
 }
 /* jugador cedido cuyo club de origen no tiene plantilla real: sus datos van en la propia entrada de REAL_LOANS (6.º valor) */
@@ -8437,7 +8524,7 @@ function extLoanPlayer(idx){
   const dc=CLUBBY[L[1]];
   p.val=r[6]!=null?r[6]:calcVal(p);
   p.wage=(dc&&(dc.div===5||dc.div===6))?Math.max(r[7]||0,calcWage(p)):(r[7]!=null?r[7]:Math.round(p.val*4));
-  if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,REAL_ATTR[p.n]);const ph=photoFor(p.n,L[1]);if(ph)p.photo=ph;return p;
+  if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));const ph=photoFor(p.n,L[1]);if(ph)p.photo=ph;return p;
 }
 function genSquad(club,seed){
   if(curMode()==='real'&&REAL_DB[club.id]){
@@ -23118,12 +23205,22 @@ const downloadIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const personPlusIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.2a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6Z"/><path d="M3.5 19c.8-3 3-4.7 5.5-4.7s4.7 1.7 5.5 4.7"/><path d="M18 8.5v5M15.5 11h5"/></svg>';
 const uploadIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 17v-5M9.5 14.5 12 12l2.5 2.5"/></svg>';
 const checkIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
+/* capacidad de estadio: cifras reales de los grandes estadios; el resto se estima según la categoría del club */
+const STADIUM_CAP={RMA:83186,ATM:70692,FCB:99354,SEV:43883,VAL:49430,VIL:23500,ATH:53289,RSO:39500,CEL:24791,DEP:32660,ARS:60704,CHE:40341,TOT:62850,MCI:53400,MUN:74197,LIV:61276,AVL:42682,NEW:52305,MIL:75817,INT:75817,JUV:41507,ROM:70634,LAZ:70634,NAP:54726,BAY:75024,BVB:81365,BSC:74475,S04:62271,AJA:55500,SLB:64642,PSG:47929,OL:59186,OM:67394,NCE:36178,FCP:50033,PSV:35000,SPTL:50095,CELT:60411,RNGR:50817};
+function capacityOf(id){
+  if(STADIUM_CAP[id])return STADIUM_CAP[id];
+  const c=CLUBBY[id],rep=(c&&c.rep)||50,h=hashStr(String(id))%31;
+  return clamp(Math.round(1500*Math.exp((rep-40)*.073)*(.88+h/125)/100)*100,800,80000);
+}
+const fmtCap=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const targetIcon='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>';
+const infoIcon='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".2" fill="currentColor" stroke-width="2.6"/></svg>';
 function cardHTML(id){
-  const c=CLUBBY[id],t=previewTeam(id),top=[...t.players].sort((a,b)=>b.ovr-a.ovr).slice(0,3),rep=xiAvgOvr(t),fl=facLevels(id);
+  const c=CLUBBY[id],t=previewTeam(id),top=[...t.players].sort((a,b)=>b.ovr-a.ovr).slice(0,3),rep=xiAvgOvr(t),fl=facLevels(id);top.forEach(pfOf);
   return`<div class="cc-head">${crestFlagHTML(c,54)}<div><h3>${esc(c.name)}</h3><div class="muted-s">${esc(c.city)}, ${esc(countryNameOf(c))}</div><div class="cc-row"><span class="cc-div">${flagHTML(natOfClub(c))} ${esc(divName(c.co,c.div))}</span>${isB(id)&&FAMILY[id]&&CLUBBY[FAMILY[id]]?`<span class="cc-div" data-act="club-view" data-club="${FAMILY[id]}" style="cursor:pointer">Filial de ${esc(CLUBBY[FAMILY[id]].name)}</span>`:''}${modeChip(id)}</div></div><button class="cc-x" data-act="card-close" aria-label="Cerrar">${xIcon}</button></div>
-  <div class="defs sm"><div><i>Estadio</i><b>${esc(stadiumOf(id))}</b></div><div><i>Presupuesto</i><b>${fmtM(budgetFor(c))}</b></div><div><i>Reputación</i><b>${starsFracHTML(rep)} ${rep}${repDeltaHTML(id)}</b></div><div><i>Instalaciones de entrenamiento</i><b>Nivel ${fl.train}</b></div><div><i>Academia de juveniles</i><b>Nivel ${fl.acad}</b></div></div>
-  <div class="cc-players">${top.map(p=>`<button class="cc-p" data-act="pl" data-id="${p.id}" data-club="${id}"><b>${esc(shortName(p.n))}</b><span>${ppOf(p)[0]} <em style="font-style:normal;font-weight:700;color:${ratingColor(p.ovr)}">${p.ovr}</em></span></button>`).join('')}</div>
-  <div class="cc-btns"><button class="btn ghost" data-act="cv-open">Ver más información</button><button class="btn primary" data-act="take">Tomar Control del Club</button></div>`;
+  <div class="defs sm"><div><i>Estadio</i><b>${esc(stadiumOf(id))}<small class="cc-sub">${fmtCap(capacityOf(id))} espectadores</small></b></div><div><i>Presupuesto</i><b>${fmtM(budgetFor(c))}</b></div><div><i>Objetivo de la directiva</i><b class="cc-obj">${targetIcon}<span>${esc(objective(id))}</span></b></div><div><i>Reputación</i><b>${starsFracHTML(rep)}${repDeltaHTML(id)}</b></div><div><i>Instalaciones de entrenamiento</i><b>Nivel ${fl.train}</b></div><div><i>Academia de juveniles</i><b>Nivel ${fl.acad}</b></div></div>
+  <div class="cc-players">${top.map(p=>`<button class="cc-p" data-act="pl" data-id="${p.id}" data-club="${id}"><span class="cc-ph">${avatarHTML(p)}</span><b>${esc(shortName(p.n))}</b><span class="cc-pp">${ppOf(p)[0]}</span><span class="cc-stars5" style="--p:${Math.round(pStarsOf(p.ovr)/5*100)}%">★★★★★</span></button>`).join('')}</div>
+  <div class="cc-btns"><button class="btn primary" data-act="take">Tomar Control del Club</button><button class="cc-more" data-act="cv-open">${infoIcon}<span>Ver más información</span></button></div>`;
 }
 const NOFOTO='https://cdn.resfu.com/media/img/nofoto_jugador.png?size=120x&lossy=1';
 const AV_SKIN=['#6b4423','#8a5a35','#9c6b42','#b07d4f','#c99162','#d9a36d','#e0ab77','#edc093','#f4d2a8','#f9e0bc','#faead0'];
@@ -23381,8 +23478,8 @@ function playerCard(p,clubId,opts){
   const due=!mk&&(!p.loanIn||!!ownLoanRecord(p))&&contractDue(p)&&!famOf(clubId);   /* el filial se renueva solo: no marcamos "Renovar" en sus fichas */
   const lock=!!(mk&&mk.locked);
   const status=p.inj>0?['inj',`Lesionado${p.inj?` · ${p.inj} j.`:''}`]:p.sus>0?['sus',`Sancionado${p.sus?` · ${p.sus} p.`:''}`]:p.loanIn?['loan','Cedido']:due?['due','Renovar']:hasOffer?['offer','Oferta']:null;
-  const mor=!mk&&clubId===state.club?`<span class="pc-mor" title="Moral ${Math.round(morOf(p))}%">${moraleFaceHTML(p)}</span>`:'';
-  const posChips=knownPositions(p).map((x,k)=>{const c=posCol(x);return `<span class="pc-pos${k===0?' main':''}" style="color:${c};background:${c}24">${x}</span>`}).join('');
+  const mor=!mk&&state&&clubId===state.club?`<span class="pc-mor" title="Moral ${Math.round(morOf(p))}%">${moraleFaceHTML(p)}</span>`:'';
+  const mainP=ppOf(p)[0],posChips=[mainP].concat(knownPositions(p).filter(x=>x!==mainP)).map((x,k)=>{const c=posCol(x);return `<span class="pc-pos${k===0?' main':''}" style="color:${c};background:${c}24">${x}</span>`}).join('');
   return`<button class="pcard${opts.starter?' starter':''}${hasOffer?' has-offer':''}${due?' has-renew':''}${lock?' locked':''}" data-act="${mk?'mkt-pl':'pl'}" data-id="${p.id}" data-club="${clubId}"${mk?` data-from="${mk.from||''}"${mk.free?' data-free="1"':''}`:''}>
     <div class="pc-av">${(p.loanIn&&!p.famDown)||due?`<div class="pc-flags">${p.loanIn&&!p.famDown?'<span class="tag ced">CED</span>':''}${due?'<span class="tag ren">Renovar</span>':''}</div>`:''}<div class="pc-photo" style="--pc1:${club.c1||'#1d2a24'};--pc2:${club.c2||'#0b1210'}">${avatarHTML(p)}</div></div>
     <div class="pc-main"><div class="pc-name"><span>${esc(nm)}</span>${opts.starter?'<i class="tt" title="Titular"></i>':''}${status?`<i class="pc-status ${status[0]}" title="${esc(status[1])}"></i>`:''}</div>
@@ -24525,7 +24622,7 @@ function pmHistoria(f){
   const compOf=id=>{const c=CLUBBY[id];return c&&c.div?divName(c.co,c.div):'—'};
   const rows=[];
   /* historial real importado de FMInside */
-  (REAL_CAREER[p.n]||[]).forEach(r=>rows.push({
+  (rGet(REAL_CAREER,'CAREER',p)||[]).forEach(r=>rows.push({
     y:r.y,season:r.y+'/'+String(r.y+1).slice(-2),club:r.club,comp:r.comp||'—',
     ap:r.apps||0,g:r.goals||0,as:null,yc:null,rc:null,rt:null,fee:'—',real:true
   }));
@@ -24615,16 +24712,19 @@ function pmPositions(f){
   /* posiciones en las que rinde bien o perfecto (naturales y competentes), de arriba abajo por línea */
   const pf=pfOf(p),mainLv=posLevel(pf[main]||0);
   const strong=knownPositions(p);
+  const own=f.ctx==='mine'||f.ctx==='fam';
   const chips=strong.map(k=>{
-    const lv=posLevel(pf[k]);
-    return `<span class="pos-chip" style="color:${lv.c};background:${lv.c}1f;border-color:${lv.c}55" title="${POS_FULL[k]||k} · ${lv.l} (${pf[k]}/20)">${k}</span>`;
+    const lv=posLevel(pf[k]),isMain=k===main;
+    const st=`color:${lv.c};background:${lv.c}${isMain?'38':'14'};border-color:${lv.c}${isMain?'':'44'}`;
+    const ttl=`${POS_FULL[k]||k} · ${lv.l} (${pf[k]}/20)${isMain?' · principal':own?' · toca para hacerla principal':''}`;
+    return own?`<button class="pos-chip${isMain?' main':' sec'}" data-act="set-main" data-p="${k}" style="${st}" title="${ttl}">${k}</button>`:`<span class="pos-chip${isMain?' main':' sec'}" style="${st}" title="${ttl}">${k}</span>`;
   }).join('');
   const legend=`<div class="pos-leg">${POS_LEVELS.map(l=>`<span><i style="background:${l.c}"></i>${l.l}</span>`).join('')}</div>`;
   const key=Object.keys(POS_ORD).sort((a,b)=>POS_ORD[a]-POS_ORD[b]).map(k=>{
     const lv=posLevel(pf[k]||0);
     return `<span><i style="background:${lv.c}"></i><b>${k}</b> ${POS_FULL[k]||k}</span>`;
   }).join('');
-  return`<div class="pos-top"><div class="pos-top-h"><span>Posiciones</span><small>Bien o perfecto</small></div><div class="pos-chips">${chips||'<span class="muted-s">—</span>'}</div></div>
+  return`<div class="pos-top"><div class="pos-top-h"><span>Posiciones</span><small>${own?'Toca una para hacerla principal':'Bien o perfecto'}</small></div><div class="pos-chips">${chips||'<span class="muted-s">—</span>'}</div></div>
   <div class="sy-pitch pos-pitch">${posMapDiagram(p)}</div>
   <p class="pos-main">${POS_FULL[main]||main} <span>(${main}) · ${mainLv.l}</span></p>
   <div class="pos-key">${key}</div>${legend}`;
@@ -24643,7 +24743,7 @@ function starsHTML(n,cls){
 /* los 3 atributos que más definen a cada posición */
 const KEY_ATTRS={POR:['REF','BLO','MAN'],DFC:['MAR','POS','ENT'],LI:['VEL','ENT','CEN'],CAI:['VEL','ENT','CEN'],LD:['VEL','ENT','CEN'],CAD:['VEL','ENT','CEN'],MCD:['ENT','POS','PAS'],MC:['PAS','VIS','DEC'],MCO:['VIS','TEC','PAS'],MI:['CEN','REG','VEL'],MD:['CEN','REG','VEL'],EI:['REG','VEL','CEN'],ED:['REG','VEL','CEN'],DC:['REM','DES','CAB']};
 function weakLabel(v){return v>=5?'Muy fuerte':v>=4?'Buena':v>=3?'Razonable':v>=2?'Débil':'Muy débil'}
-function weakInfo(p){const b=REAL_WEAK[p.n];if(!b)return null;return{foot:b.foot,weak:clamp(p.wf!=null?p.wf:b.weak,1,5)}}
+function weakInfo(p){const b=rGet(REAL_WEAK,'WEAK',p);if(!b)return null;return{foot:b.foot,weak:clamp(p.wf!=null?p.wf:b.weak,1,5)}}
 const LALIGA_IDS=['RMA','FCB','ATM','ATH','VIL','ELC','GET','LEV','RSO','BET','SEV','VAL','CEL','OSA','ALA','ESP','RAY','MAL','RAC','DEP'];
 function isLaLigaClub(id){return LALIGA_IDS.includes(id)}
 function legStrengthHTML(p){
@@ -24661,9 +24761,10 @@ function pmInfo(f){
   const estado=p.inj>0?`Lesionado · ${p.inj} j.`:p.sus>0?`Sancionado · ${p.sus} p.`:p.disc>=3?'Descontento':'Disponible';
   const estCol=p.inj>0||p.sus>0?'var(--bad)':p.disc>=3?'var(--amber)':'var(--accent)';
   const cell=(l,v,cls)=>`<div class="pf-c${cls?' '+cls:''}"><small>${l}</small><b>${v}</b></div>`,legs=legStrengthHTML(p);
-  const capClub=f.club||(f.ctx==='market'?p.from:null),intl=REAL_CAPS[p.n]||(isLaLigaClub(capClub)?{caps:0,goals:0}:null),intlHTML=intl?`<div class="subh">Internacional</div><div class="pf-grid three"><div class="pf-c"><small>Selección</small><b>${flagHTML(nat)} ${esc(NATNAME[nat]||nat)}</b></div><div class="pf-c"><small>Partidos</small><b>${intl.caps}</b></div><div class="pf-c"><small>Goles</small><b>${intl.goals}</b></div></div>`:'';
+  const capClub=f.club||(f.ctx==='market'?p.from:null),intl=rGet(REAL_CAPS,'CAPS',p)||(isLaLigaClub(capClub)?{caps:0,goals:0}:null),intlHTML=intl?`<div class="subh">Internacional</div><div class="pf-grid three"><div class="pf-c"><small>Selección</small><b>${flagHTML(nat)} ${esc(NATNAME[nat]||nat)}</b></div><div class="pf-c"><small>Partidos</small><b>${intl.caps}</b></div><div class="pf-c"><small>Goles</small><b>${intl.goals}</b></div></div>`:'';
   return`<div class="pf-stars"><div><small>Calidad actual</small>${starsHTML(pStarsOf(p.ovr))}</div><div><small>Potencial</small>${starsHTML(pStarsOf(pot),'pot')}</div></div>
   <div class="subh">Datos</div><div class="pf-grid">${cell('Edad',p.age+' años')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'),'pf-c-long')}${cell('Pie',footOf(p))}${cell('Forma',Number.isFinite(p.fm)?p.fm.toFixed(1):'—')}</div>${legs}${intlHTML}
+  ${pmContract(f)}
   ${own?`<div class="subh">Estado</div><div class="pf-grid three"><div class="pf-c"><small>Energía</small><b style="color:${enCol}">${Math.round(p.en)}%</b></div><div class="pf-c"><small>Moral</small><b style="color:${morCol}">${Math.round(morVal)}%</b></div><div class="pf-c"><small>Estado</small><b style="color:${estCol}">${estado}</b></div></div>`:''}`;
 }
 /* ---------- atributos completos, por grupos (pills) ---------- */
@@ -24675,8 +24776,8 @@ function pmAttrs(f){
   return pills+`<div class="fmgrid big">${g[1].map(k=>`<div class="fma" title="${FM_NAME[k]}"><span>${FM_NAME[k]}</span><b style="color:${fmColor(at[k])}">${at[k]}${atDl(p,k)}</b></div>`).join('')}</div>`;
 }
 /* ---------- gestión y contrato ---------- */
-function pmMgmt(f){
-  const p=f.p,own=f.ctx==='mine'||f.ctx==='fam',loanBox=pmLoanBox(f);
+function pmContract(f){
+  const p=f.p,loanBox=pmLoanBox(f);
   const cell=(l,v)=>`<div class="pf-c"><small>${l}</small><b>${v}</b></div>`;
   let ctr='';
   if(f.ctx==='market')ctr=(p.free?cell('Situación','Agente libre')+cell('Coste','Solo sueldo'):cell('Club actual',esc(cname(p.from)))+cell('Precio',fmtV(p.price)));
@@ -24684,13 +24785,17 @@ function pmMgmt(f){
   const hasCtr=((f.ctx==='mine'||f.ctx==='fam')||(f.ctx==='loan'&&ownLoanRecord(p)))&&p.cy!=null;
   const wage=fmtW(p.wage)+(p.loanIn&&p.loanIn.share!=null&&p.loanIn.share<1?' ('+Math.round(p.loanIn.share*100)+'%)':'');
   const contract=`<div class="subh">Contrato</div>${loanBox}<div class="pf-grid three">${cell('Sueldo',wage)}${cell('Valor',fmtV(p.val))}${p.loanIn?cell('Cedido',loanSeasonLabel(p)):hasCtr?cell('Restante',contractTxt(p)+(contractDue(p)?' · <span class="tag ren">Renovar</span>':'')):cell('Contrato','—')}</div>${ctr?`<div class="pf-grid" style="margin-top:6px">${ctr}</div>`:''}`;
+  return contract;
+}
+function pmMgmt(f){
+  const p=f.p;
   const tr=allTrophiesOf(p),groups={};
   tr.forEach(t=>{const name=trophyName(CLUBBY[t.club],t.k),key=t.k+'|'+name;(groups[key]=groups[key]||{k:t.k,name,items:[]}).items.push(t)});
   const list=Object.values(groups).sort((a,b)=>b.items.length-a.items.length);
   const vit=`<div class="subh">Vitrina de trofeos</div>${list.length?`<div class="palgrid sm">${list.map(g=>`<div class="pal"><i>${trophyIcon(CLUBBY[g.items[0].club],g.k)}</i><b>${g.items.length}</b><span>${esc(g.name)}</span></div>`).join('')}</div>`:'<p class="pm-note" style="margin:4px 0 0">Todavía no ha ganado ningún título.</p>'}`;
   const manage=(f.ctx==='market'||f.ctx==='academy')?'':roleManager(f);
   const train=(f.ctx==='market'||f.ctx==='academy')?'':trainingPanel(f);
-  return`<div class="pm-mgmt">${manage}${train}${contract}${vit}</div>`;
+  return`<div class="pm-mgmt">${manage}${train}${vit}</div>`;
 }
 function loanSeasonLabel(p){
   const y=2026+((p.loanIn&&p.loanIn.season)||(typeof state!=='undefined'&&state?state.season:1))-1;
@@ -24810,7 +24915,7 @@ const PM_TABS=[
   ['attr',_SV('<path d="M5 19V11M12 19V5M19 19v-7"/>'),'Atributos'],
   ['hist',_SV('<path d="M6 3h12M6 21h12"/><path d="M7 3v3a5 5 0 002.5 4.3L12 12l-2.5 1.7A5 5 0 007 18v3M17 3v3a5 5 0 01-2.5 4.3L12 12l2.5 1.7A5 5 0 0117 18v3"/>'),'Historial'],
   ['stats',_SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),'Temporada actual'],
-  ['mgmt',ICO_TROPHY,'Gestión y contrato'],
+  ['mgmt',_SV('<path d="M3.5 9.5v5M6.5 7v10M17.5 7v10M20.5 9.5v5M6.5 12h11"/>'),'Gestión'],
   ['pos',_SV('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/><circle cx="12" cy="12" r="3"/>'),'Posiciones']
 ];
 function renderPM(){
@@ -25224,7 +25329,7 @@ squad(){
 },
 tactics(){
   const t=me();if(!t.bench)t.bench=autoBench(t);
-  const POS_ORDER=['POR','LI','DFC','LD','MCD','MC','MI','MCO','MD','EI','DC','ED'];
+  const POS_ORDER=['POR','LI','CAI','DFC','CAD','LD','MCD','MC','MI','MCO','MD','EI','ED','DC'];
   const posRank=p=>{const i=POS_ORDER.indexOf(ppOf(p)[0]);return i<0?99:i};
   const byPosOrder=(a,b)=>posRank(a)-posRank(b)||b.ovr-a.ovr;
   const subs=t.bench.map(id=>t.players.find(p=>p.id===id)).filter(Boolean).sort(byPosOrder);
@@ -26094,8 +26199,8 @@ const H={
   'neg-accept'(){const r=ui.pm.res&&ui.pm.res.ctr;if(!r)return;if(r.fee!=null)ui.pm.fee=r.fee;if(r.sal!=null)ui.pm.sal=r.sal;if(r.share!=null)ui.pm.share=Math.round(r.share*100);H['neg-send']()},
   'set-main'(t){
     const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;
-    const r=t.dataset.p,pp=ppOf(f.p);if(!pp.includes(r))return;
-    f.p.pp=[r].concat(pp.filter(x=>x!==r));if(POS_G[r])f.p.pos=POS_G[r];
+    const r=t.dataset.p,pp=ppOf(f.p),kn=knownPositions(f.p);if(!pp.includes(r)&&!kn.includes(r))return;
+    f.p.pp=[r].concat(kn.concat(pp).filter((x,i,a)=>x!==r&&a.indexOf(x)===i));if(POS_G[r])f.p.pos=POS_G[r];
     saveGame();renderPM();renderGame();
   },
   'acad-up'(){const e=promoteYouth(ui.pm.id);if(e){toast(e);return}toast('Juvenil ascendido a la plantilla');closePlayer();renderGame()},
@@ -33840,7 +33945,7 @@ function buildRealFree(r,i){
   p.val=r[6]!=null?r[6]:calcVal(p);
   p.wage=r[7]!=null?r[7]:Math.round(p.val*4);
   if(r[8])p.pp=r[8].split('/');
-  p.at=fixLegacy(p,REAL_ATTR[p.n]);const ph=photoFor(p.n,null);if(ph)p.photo=ph;
+  p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));const ph=photoFor(p.n,null);if(ph)p.photo=ph;
   return p;
 }
 function seedRealFreeAgents(){
