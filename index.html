@@ -12276,6 +12276,70 @@ function styleEffect(t){
   if(!F)F=Object.assign({id},styleFit(t,id));
   return{id,fit:F.fit,rows:F.rows,auto:!(t.style&&STYLES[t.style]),f:styleFactors(id,F.fit)};
 }
+/* ============ MOTOR DE PARTIDOS (módulos) ============
+   Toda la lógica de fuerza se calcula desde atributos concretos y después se aplica
+   el sistema táctico, la estamina y la moral. Las funciones son independientes para
+   poder probarlas por separado. */
+const ENGINE_STYLE_FX={
+  equilibrado:{control:1,attack:1,defense:1},
+  tiki:{control:1.15,attack:1.02,defense:.97},
+  contra:{control:.86,attack:1.14,defense:1.03},
+  directo:{control:.87,attack:1.10,defense:1.02},
+  presion:{control:1.06,attack:1.06,defense:1.02},
+  bandas:{control:1.00,attack:1.09,defense:1.00},
+  defensivo:{control:.91,attack:.90,defense:1.13}
+};
+function enginePlayerAttr(p,lab,key){
+  const a=attrsOf(p),raw=a&&a[key]!=null?a[key]:p.ovr;
+  const eff=clamp((slotEff(p,lab)||p.ovr)/(p.ovr||1),.5,1.2);
+  let v=raw*eff;
+  if((p.en==null?100:p.en)<50&&['VEL','ACE','FUE','RES'].includes(key))v*=.5;
+  return v;
+}
+function engineProfile(t,lineup){
+  const sl=FORMS[t.formation]||[],ids=lineup||t.lineup||[];
+  const map=new Map((t.players||[]).map(p=>[p.id,p]));
+  const units={GK:[],DF:[],MD:[],FW:[]};
+  ids.forEach((id,i)=>{const p=id&&map.get(id),slot=sl[i];if(!p||!slot)return;units[slot[0]].push({p,lab:slot[3]})});
+  const all=Object.values(units).flat(),wavg=(items,weights)=>{
+    if(!items.length)return 35;
+    let sum=0,tot=0;items.forEach(({p,lab})=>{for(const k in weights){const w=weights[k];sum+=enginePlayerAttr(p,lab,k)*w;tot+=w}});
+    return tot?sum/tot:35;
+  };
+  const mids=units.MD.length?units.MD:all;
+  const atk=units.FW.length?units.FW.concat(units.MD):all;
+  const def=units.DF.length?units.DF.concat(units.MD):all;
+  const fin=units.FW.length?units.FW:atk;
+  const gks=units.GK.length?units.GK:all;
+  let control=wavg(mids,{PAS:.30,VIS:.25,TEC:.25,TRA:.20});
+  let attack=wavg(atk,{REG:.25,VEL:.20,DES:.25,REM:.20,TIR:.10});
+  let defense=wavg(def,{MAR:.30,ENT:.25,POS:.20,FUE:.15,RES:.10});
+  let finishing=wavg(fin,{REM:.45,SER:.25,TIR:.20,POS:.10});
+  let gk=wavg(gks,{REF:.35,COL:.25,BLO:.20,PAR:.10,ALC:.10});
+  const sy=styleEffect(t),mod=ENGINE_STYLE_FX[sy.id]||ENGINE_STYLE_FX.equilibrado;
+  control*=sy.f.mid*mod.control;attack*=sy.f.att*mod.attack;defense*=sy.f.def*mod.defense;finishing*=sy.f.att;
+  return{control,attack,defense,finishing,gk,style:sy.id};
+}
+function calcularPosesion(A,B,adv){
+  const a=Math.pow(Math.max(1,A.control),3)*(adv>0?1.06:adv<0?.95:1),b=Math.pow(Math.max(1,B.control),3);
+  return clamp(Math.round(100*a/(a+b)),20,80);
+}
+function engineXg(A,B,adv){
+  let l=BASE_XG*Math.pow(Math.max(.5,A.attack)/Math.max(.5,B.defense),1.65)*Math.pow(Math.max(.5,A.control)/Math.max(.5,B.control),.45)*(adv>0?1.10:adv<0?.94:1);
+  l*=clamp(Math.pow(Math.max(.5,A.finishing)/Math.max(.5,B.gk),.55),.78,1.28);
+  return clamp(l,.12,3.6);
+}
+function generarOcasion(A,B,adv){
+  const edge=A.attack/(A.attack+B.defense);
+  return{chance:clamp(.12+edge*.55,.08,.72),xg:engineXg(A,B,adv)};
+}
+function ejecutarTiro(A,B,adv,rng){
+  const p=clamp(1-Math.exp(-engineXg(A,B,adv)),.03,.85);
+  const r=(rng||Math.random)();
+  return{goal:r<p,prob:p,xg:engineXg(A,B,adv)};
+}
+function ejecutarTiroXg(xg,rng){const p=clamp(1-Math.exp(-Math.max(0,xg)),.005,.85);const r=(rng||Math.random)();return{goal:r<p,prob:p,xg}}
+function rollPoissonGoals(l){return clamp(poisson(Math.max(.05,l)),0,7)}
 /* ============ SIMULACIÓN DE PARTIDOS ============ */
 function strength(t){
   const sl=FORMS[t.formation],xi=xiPlayers(t),g={GK:[],DF:[],MD:[],FW:[]},all=[];
@@ -12295,7 +12359,8 @@ function strength(t){
   const attA=avg(at.FW,attO)*.6+avg(at.MD,attO)*.3+avg(at.DF,attO)*.1,midA=avg(cre,midO),defA=avg(dfn.DF,defO)*.6+avg(gk,defO)*.3+avg(dfn.MD,defO)*.1;
   const mix=(o,a)=>o*.4+a*.6;
   let tf=1;try{const fx=state&&state.talkFx;if(fx&&fx.s===state.season&&fx.w===state.week&&state.teams&&state.teams[state.club]&&t.players===state.teams[state.club].players)tf=1+fx.f}catch(e){}
-  return{att:mix(attO,attA)*sy.f.att*tf,mid:mix(midO,midA)*sy.f.mid*tf,def:mix(defO,defA)*sy.f.def*tf,ovr:avg(all),style:sy.id,fit:sy.fit,fin:avg(fin,attA),gk:avg(gk,avg(g.GK))};
+  const eng=engineProfile(t);
+  return{att:mix(attO,attA)*sy.f.att*tf,mid:mix(midO,midA)*sy.f.mid*tf,def:mix(defO,defA)*sy.f.def*tf,ovr:avg(all),style:sy.id,fit:sy.fit,fin:avg(fin,attA),gk:avg(gk,avg(g.GK)),eng};
 }
 /* ===================== liga ===================== */
 /* tipo (H/A) del partido del equipo id en la jornada idx, o null si ese equipo descansa esa jornada */
@@ -13036,12 +13101,14 @@ function liveStamFactor(side){
 function liveStrength(side){
   const T=side==='h'?LIVE.H:LIVE.A;
   const s=strength({...T,lineup:LIVE.lineups[side]});
-  {const k=liveStamFactor(side);s.att*=k;s.mid*=k;s.def*=k}
+  const se=(att=1,mid=1,def=1)=>{if(!s.eng)return;s.eng.attack*=att;s.eng.finishing*=att;s.eng.control*=mid;s.eng.defense*=def;s.eng.gk*=def};
+  {const k=liveStamFactor(side);s.att*=k;s.mid*=k;s.def*=k;se(k,k,k)}
   const nInj=LIVE.lineups[side].filter(id=>id&&LIVE.rec[side][id]&&LIVE.rec[side][id].inj).length;
-  if(nInj){const k=1-.035*nInj;s.att*=k;s.mid*=k;s.def*=k}
-  if(side===LIVE.userSide&&LIVE.fx)LIVE.fx.forEach(f=>{if(LIVE.min<=f.until){s.att*=1+f.att;s.mid*=1+f.mid;s.def*=1+f.def}});
-  if(side===LIVE.userSide&&LIVE.mentality==='def'){s.att*=.9;s.def*=1.08}
-  else if(side===LIVE.userSide&&LIVE.mentality==='of'){s.att*=1.08;s.def*=.92}
+  if(nInj){const k=1-.035*nInj;s.att*=k;s.mid*=k;s.def*=k;se(k,k,k)}
+  if(side===LIVE.userSide&&LIVE.fx)LIVE.fx.forEach(f=>{if(LIVE.min<=f.until){s.att*=1+f.att;s.mid*=1+f.mid;s.def*=1+f.def;se(1+f.att,1+f.mid,1+f.def)}});
+  if(side===LIVE.userSide&&LIVE.moraleFx&&LIVE.min<=LIVE.moraleFx.until){const m=LIVE.moraleFx.f;s.att*=m;s.mid*=m;s.def*=m;se(m,m,m)}
+  if(side===LIVE.userSide&&LIVE.mentality==='def'){s.att*=.9;s.def*=1.08;se(.9,1,1.08)}
+  else if(side===LIVE.userSide&&LIVE.mentality==='of'){s.att*=1.08;s.def*=.92;se(1.08,1,.92)}
   return s;
 }
 function livePick(side,kind){
@@ -13130,10 +13197,11 @@ function liveMinute(){
   const sh=liveStrength('h'),sa=liveStrength('a');
   const xh=xgAny(sh,sa,1)/90,xa=xgAny(sa,sh,-1)/90;
   LIVE.xg.h+=xh;LIVE.xg.a+=xa;
-  /* remates y a puerta: salen del xG de ese minuto (más un fondo de tiros lejanos); los goles cuentan como remate a puerta */
+  LIVE.poss=calcularPosesion(sh.eng,sa.eng,1);
+  /* una ocasión por minuto como máximo; el xG decide el disparo y el portero */
   [['h',xh],['a',xa]].forEach(([sd,x])=>{const r=x*5.2+.03;let n=Math.floor(r)+(Math.random()<r%1?1:0);while(n-->0){LIVE.sh[sd]++;if(Math.random()<.36)LIVE.sot[sd]++}});
-  let gh=rollGoals(xh);while(gh-->0)liveScore('h');
-  let ga=rollGoals(xa);while(ga-->0)liveScore('a');
+  if(ejecutarTiroXg(xh).goal)liveScore('h');
+  if(ejecutarTiroXg(xa).goal)liveScore('a');
   const cardH=LIVE.userSide==='h'?liveCardMul():1,cardA=LIVE.userSide==='a'?liveCardMul():1;
   if(Math.random()<.016*cardH)liveCard('h');
   if(Math.random()<.016*cardA)liveCard('a');
@@ -13635,6 +13703,7 @@ function liveActPick(i){
   const k=res==='good'?1:res==='neutral'?.35:0;
   const fx=res==='bad'?{att:-.015,mid:-.015,def:-.015,card:.15}:{att:opt.fx.att*k,mid:opt.fx.mid*k,def:opt.fx.def*k,card:(opt.fx.card||0)*k};
   (LIVE.fx=LIVE.fx||[]).push({...fx,until:LIVE.min+dur});
+  LIVE.moraleFx={until:LIVE.min+dur,f:res==='good'?1.10:res==='neutral'?1.05:1};
   ui.liveFb={cls:res,t:liveActRoleLine(res,c)};
   ui.liveAct='fb';ui.liveSwap=true;
   renderLive();
@@ -13853,6 +13922,9 @@ function simMatch(m){
   tally(m.h,m.hg,m.ag);tally(m.a,m.ag,m.hg);wear(H,m.h);wear(A,m.a);
   if(mine)addSimReportSubs(m,H,A);
 }
+/* alias públicos del motor: mantienen el mismo bucle que usa la interfaz y permiten probar la simulación por separado */
+function simularMinuto(){return liveMinute()}
+function simularPartidoRapido(m){return simMatch(m)}
 /* taquilla de un partido en casa: junta lo que antes eran TV+comercial+taquilla en un único concepto, para que
    las finanzas sean fáciles de seguir: solo entra dinero cuando juegas en casa (liga o copa), según tu reputación
    y el tamaño real de tu club; nada de TV ni "comercial" por separado ni mantenimiento semanal. */
@@ -18162,15 +18234,16 @@ function liteScorer(id){
 /* adv: 1 local, -1 visitante, 0 campo neutral */
 /* goles esperados: ataque propio contra defensa rival (ocasiones), dominio del medio (posesión) y acierto del delantero contra el portero */
 function xgAny(A,B,adv){
+  if(A.eng&&B.eng)return engineXg(A.eng,B.eng,adv);
   let l=BASE_XG*Math.pow(A.att/B.def,1.95)*Math.pow(A.mid/B.mid,.85)*(adv>0?1.12:adv<0?.93:1);
   if(A.fin!=null&&B.gk!=null)l*=clamp(Math.pow(A.fin/(B.gk*1.05),.6),.8,1.25);
   return clamp(l,.12,3.6);
 }
 const BASE_XG=1.17;
 /* posesión: sale del medio de cada equipo (con algo de ventaja local) */
-function possOf(A,B,adv){const a=Math.pow(A.mid,3)*(adv>0?1.06:adv<0?.95:1),b=Math.pow(B.mid,3);return Math.round(100*a/(a+b))}
+function possOf(A,B,adv){if(A.eng&&B.eng)return calcularPosesion(A.eng,B.eng,adv);const a=Math.pow(A.mid,3)*(adv>0?1.06:adv<0?.95:1),b=Math.pow(B.mid,3);return Math.round(100*a/(a+b))}
 /* goles a partir de los esperados: n ocasiones claras que se convierten ~30 %. Menos azar que un Poisson puro, así manda más la diferencia de nivel */
-function rollGoals(l){const N=l/.3,n=Math.floor(N)+(Math.random()<N%1?1:0);let g=0;for(let i=0;i<n;i++)if(Math.random()<.3)g++;return g}
+function rollGoals(l){return rollPoissonGoals(l)}
 /* remates y remates a puerta: solo alimentan el informe del partido, no cambian el resultado.
    Se derivan del xG y de los goles para que la línea sea siempre coherente (a puerta >= goles). */
 function shotStats(xg,g){
