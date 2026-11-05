@@ -12293,7 +12293,7 @@ function enginePlayerAttr(p,lab,key){
   const a=attrsOf(p),raw=a&&a[key]!=null?a[key]:p.ovr;
   const eff=clamp((slotEff(p,lab)||p.ovr)/(p.ovr||1),.5,1.2);
   let v=raw*eff;
-  if((p.en==null?100:p.en)<50&&['VEL','ACE','FUE','RES'].includes(key))v*=.5;
+  if((p.en==null?100:p.en)<40&&['VEL','ACE','FUE','RES'].includes(key))v*=.5;
   return v;
 }
 function engineProfile(t,lineup){
@@ -12987,21 +12987,34 @@ function rollInjury(p,baseChance){
 /* Estamina: jugar cansa (mas a los veteranos) pero entre semana se recupera parte; el que descansa se repone casi del todo.
    Un titular fijo se estabiliza alrededor del 75-87 %, asi que solo de vez en cuando hace falta darle un descanso. */
 function wear(t,clubId){
-  const xi=new Set(t.lineup),fatMul=(STYLES[styleEffect(t).id]||{}).fat||1;
+  const xi=new Set(t.lineup),fatMul=tacticFatigue(t);
   t.players.forEach(p=>{
     if(xi.has(p.id)){
+      const startEn=p.en==null?100:p.en;
       p.ap++;
       if(clubId){p.st=p.st||{};p.st[clubId]=(p.st[clubId]||0)+1}
+      p.en=calcularEstaminaFinal(p,fatMul);
       const gk=p.pos==='GK';
-      const cost=(6.5+Math.random()*3)*clamp(1+((p.age||27)-27)*.03,.9,1.3)*(gk?.12:1)*fatMul;  /* el portero se cansa muy poco */
-      p.en=clamp(p.en-cost,20,100);
-      p.en=Math.min(100,p.en+(100-p.en)*.25+1);
-      const tl=teamLoad(t);rollInjury(p,(gk?.0012:.0035)*(tl.label==='Intensa'?1.35:tl.label==='Ligera'?.8:1));
+      const tl=teamLoad(t);rollInjury(p,(gk?.0012:.0035)*(tl.label==='Intensa'?1.35:tl.label==='Ligera'?.8:1)*staminaInjuryFactor({en:startEn}));
     }else{
-      p.en=Math.min(100,p.en+(100-p.en)*.6+8);if(p.inj>0)p.inj--;if(p.sus>0)p.sus--;
-      if(p.fm!=null)p.fm+=((p.pos==='GK'?5.8:6.3)-p.fm)*.08;   /* la mala racha se olvida poco a poco */
+      if(p.inj>0)p.inj--;if(p.sus>0)p.sus--;
+      if(p.fm!=null)p.fm+=((p.pos==='GK'?5.8:6.3)-p.fm)*.08;
     }
   });
+}
+function teamWithFinalStamina(t){
+  const players=t.players.map(p=>({...p,en:calcularEstaminaFinal(p,t)}));
+  const byId=new Map(players.map(p=>[p.id,p]));
+  const lineup=(t.lineup||[]).slice();
+  const bench=(t.bench||[]).slice();
+  lineup.forEach((id,i)=>{
+    const p=byId.get(id);if(!p||p.en>=40)return;
+    const slot=FORMS[t.formation]&&FORMS[t.formation][i]?FORMS[t.formation][i][3]:ppOf(p)[0];
+    const cand=bench.map(x=>byId.get(x)).filter(x=>x&&!unav(x)&&x.pos===p.pos&&fitOf(x,slot)>=.7&&x.en>=70)
+      .sort((a,b)=>fitOf(b,slot)-fitOf(a,slot)||b.en-a.en)[0];
+    if(cand){lineup[i]=cand.id;bench.splice(bench.indexOf(cand.id),1);cand.en=Math.max(cand.en,85)}
+  });
+  return{...t,players,lineup,bench};
 }
 /* estadísticas detalladas por club dentro de la misma temporada (goles, asistencias, tarjetas, nota), aparte de las apariciones que ya guarda p.st */
 function bumpStat(p,clubId,field,amt){
@@ -13068,12 +13081,36 @@ function startLiveMatch(auto){
   const benchOfT=T=>{let b=(T.bench&&T.bench.length)?T.bench:[];if(!b.length){try{b=autoBench(T)}catch(e){b=[]}}return b.filter(id=>T.players.some(p=>p.id===id)&&!T.lineup.includes(id))};
   const bench={h:benchOfT(H),a:benchOfT(A)};
   LIVE={m,H,A,userSide:m.h===state.club?'h':'a',mode,tie,leg,ct:cupCtx,pt:poCtx,label,min:0,goals:{h:0,a:0},xg:{h:0,a:0},events:[],paused:false,auto:!!auto,headless:!!auto,finished:false,mentality:'normal',subs:{h:0,a:0},lineups:{h:H.lineup.slice(),a:A.lineup.slice()},bench,rec:{h:initRec(H,'h'),a:initRec(A,'a')},acc:{h:{g:{},a:{}},a:{g:{},a:{}}},empty:{h:[],a:[]},subbedOff:{h:[],a:[]},sh:{h:0,a:0},sot:{h:0,a:0},timer:null};
+  LIVE.stam={h:{},a:{}};['h','a'].forEach(side=>{const T=side==='h'?H:A;LIVE.lineups[side].forEach(id=>{const p=T.players.find(x=>x.id===id);if(p)LIVE.stam[side][id]=p.en==null?100:p.en})});
   m.sc=[];ui.liveOut=null;ui.liveIn=null;ui.liveAll=false;ui.liveTab='res';ui.liveAct=null;ui.liveFb=null;ui.liveSwap=false;
   if(auto){let guard=0;while(LIVE&&!LIVE.finished&&guard++<200)liveMinute();return true}
   openLive();
   LIVE.timer=setInterval(()=>{if(!LIVE||LIVE.finished||LIVE.paused)return;liveMinute()},340);
   return true;
 }
+/* ============ ESTAMINA ============
+   Modelo único para los dos modos. El desgaste depende de Resistencia, Forma Física Natural,
+   edad, puesto y táctica. La estamina final se conserva tras el partido. */
+function staminaLossPerMinute(p,tacticFat){
+  const a=(()=>{try{return attrsOf(p)}catch(e){return null}})()||{};
+  const res=typeof a.RES==='number'?a.RES:10,ffn=typeof a.FFN==='number'?a.FFN:10;
+  const fitness=clamp(1.45-(res*.035+ffn*.02),.65,1.15);
+  const age=clamp(1+((p.age||27)-27)*.022,.88,1.22);
+  const gk=p.pos==='GK'?.12:1;
+  return .55*clamp(tacticFat||1,.7,1.4)*fitness*age*gk;
+}
+function tacticFatigue(t){
+  try{const sy=styleEffect(t);return (STYLES[sy.id]||{}).fat||1}catch(e){return 1}
+}
+function calcularEstaminaFinal(p,tactica){
+  const fat=typeof tactica==='number'?tactica:tacticFatigue(tactica);
+  return clamp(Math.round((p.en==null?100:p.en)-staminaLossPerMinute(p,fat)*90),0,100);
+}
+function staminaInjuryFactor(p){
+  const en=p.en==null?100:p.en;
+  return en>=70?1:1+(70-en)/70*2.5;
+}
+/* ESTAMINA EN PARTIDO: cada jugador arranca con la estamina que trae, no siempre al 100 %. */
 /* ESTAMINA EN PARTIDO: cada jugador arranca en 100 y pierde un poco cada minuto según su resistencia (atributo FÍS y edad),
    su puesto (el portero casi no se cansa), el estilo del equipo (la presión alta desgasta más) y la mentalidad. Nunca baja de 0. */
 function liveStam(side,id){const o=LIVE.stam&&LIVE.stam[side];return o&&o[id]!=null?o[id]:100}
@@ -13087,9 +13124,7 @@ function liveTire(){
     LIVE.lineups[side].forEach(id=>{
       if(!id)return;
       const p=T.players.find(x=>x.id===id);if(!p)return;
-      let fis=70;try{const a=attrsOf(p);if(p.pos!=='GK'&&typeof a.RES==='number')fis=a.RES*3.5+a.FFN*1.5+(a.FUE||10)*0}catch(e){}
-      const res=clamp(1.5-fis*.01,.7,1.2),age=clamp(1+((p.age||27)-27)*.02,.9,1.2),gk=p.pos==='GK'?.12:1;
-      const d=.75*res*age*gk*tac*(.85+Math.random()*.3);
+      const d=staminaLossPerMinute(p,tac)*(.85+Math.random()*.3);
       LIVE.stam[side][id]=Math.max(0,liveStam(side,id)-d);
     });
   });
@@ -13205,8 +13240,10 @@ function liveMinute(){
   const cardH=LIVE.userSide==='h'?liveCardMul():1,cardA=LIVE.userSide==='a'?liveCardMul():1;
   if(Math.random()<.016*cardH)liveCard('h');
   if(Math.random()<.016*cardA)liveCard('a');
-  if(Math.random()<.0005)liveInjury('h');
-  if(Math.random()<.0005)liveInjury('a');
+  const riskH=1+(LIVE.lineups.h.filter(Boolean).reduce((n,id)=>{const p=LIVE.H.players.find(x=>x.id===id);return n+(p?staminaInjuryFactor({...p,en:liveStam('h',id)}):1)},0)/Math.max(1,LIVE.lineups.h.filter(Boolean).length)-1)*2;
+  const riskA=1+(LIVE.lineups.a.filter(Boolean).reduce((n,id)=>{const p=LIVE.A.players.find(x=>x.id===id);return n+(p?staminaInjuryFactor({...p,en:liveStam('a',id)}):1)},0)/Math.max(1,LIVE.lineups.a.filter(Boolean).length)-1)*2;
+  if(Math.random()<.0005*clamp(riskH,1,3.5))liveInjury('h');
+  if(Math.random()<.0005*clamp(riskA,1,3.5))liveInjury('a');
   if(LIVE.min<90){evaluarSustitucionIA('h',LIVE.min,LIVE.goals);evaluarSustitucionIA('a',LIVE.min,LIVE.goals)}
   if(LIVE.min>=89){forceLiveSub('h');forceLiveSub('a')}
   if(LIVE.aiSubbed){
@@ -13386,7 +13423,6 @@ function finishLiveSide(T,side,gf,ga){
   T.players.forEach(p=>{
     const rec=recs[p.id];
     if(!rec){
-      p.en=Math.min(100,(p.en||0)+(100-(p.en||0))*.6+8);
       if(p.inj>0)p.inj--;if(p.sus>0)p.sus--;
       if(p.fm!=null)p.fm+=((p.pos==='GK'?5.8:6.3)-p.fm)*.08;
       return;
@@ -13400,9 +13436,8 @@ function finishLiveSide(T,side,gf,ga){
     if(gk){p.ge=(p.ge||0)+ga;p.sv=(p.sv||0)+sv;bumpStat(p,clubId,'ge',ga);bumpStat(p,clubId,'sv',sv)}
     p.rt=(p.rt||0)+rr;p.fm=(p.fm==null?(p.pos==='GK'?5.8:6.3):p.fm)*.7+rr*.3;
     bumpStat(p,clubId,'rt',rr);bumpStat(p,clubId,'rtN',1);
-    const cost=(6.5+Math.random()*3)*clamp(1+((p.age||27)-27)*.03,.9,1.3)*(gk?.12:1)*fat*(minutes/90);
-    p.en=clamp((p.en||0)-cost,20,100);
-    p.en=Math.min(100,p.en+(100-p.en)*.25+1);
+    /* la estamina final del partido se conserva; no se recupera al terminar */
+    p.en=clamp(Math.round(liveStam(side,p.id)),0,100);
   });
   return rt;
 }
@@ -13907,7 +13942,7 @@ function simMatch(m){
   }
   const H=state.teams[m.h],A=state.teams[m.a];
   [[H,m.h],[A,m.a]].forEach(([t,id])=>{if(id===state.club)fixLineup(t);else t.lineup=aiLineup(t)});
-  const sh=strength(H),sa=strength(A);
+  const sh=strength(teamWithFinalStamina(H)),sa=strength(teamWithFinalStamina(A));
   const xh=xg(sh,sa,true),xa=xg(sa,sh,false);
   m.hg=rollGoals(xh);m.poss=possOf(sh,sa,1);m.ag=rollGoals(xa);m.sc=[];
   const aH={g:{},a:{}},aA={g:{},a:{}};
@@ -16744,7 +16779,9 @@ function trainingTick(){
   me().players.forEach(p=>{
     if(p.inj>0)return;
     const mode=p.ti||'normal';
-    if(mode==='rest'){p.en=clamp((p.en||100)+4,20,100);return}
+    /* recuperación diaria: descanso +50, normal +30, intensa +10 */
+    p.en=clamp((p.en||100)+(mode==='rest'?50:mode==='intense'?10:30),0,100);
+    if(mode==='rest')return;
     /* más intensidad = más progreso, pero más desgaste y riesgo de lesión; aprender posición frena el atributo */
     let boost=mode==='intense'?2.2:1;
     if(p.tr)boost*=.55;
@@ -16758,7 +16795,6 @@ function trainingTick(){
       if((at[fk]==null||at[fk]<20)&&Math.random()<(.012+.03*fb)*boost*(i===0?1:.6))at[fk]=Math.min(20,(at[fk]||1)+1);
     });
     if(mode==='intense'){
-      p.en=clamp((p.en||100)-2,20,100);
       if(rollInjury(p,.004))news(`${p.n} se lesiona entrenando a alta intensidad.`);
     }
   });
