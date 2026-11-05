@@ -691,7 +691,13 @@ button.foc.sel{opacity:1;background:var(--accent-soft);color:var(--accent);box-s
 .loan-club{display:block;width:100%;padding:8px 4px 0;text-align:left;font-size:12.5px;color:var(--accent);transition:opacity .2s}
 .loan-org{font-size:11.5px;color:var(--muted);padding:2px 4px 0}
 .loan-club:hover{opacity:.75}
-.pm-loanbox{display:flex;align-items:center;gap:10px;height:72px;padding:10px 14px;margin-bottom:14px;border-radius:14px;background:rgba(159,230,189,.07);border:1px solid var(--accent-line);box-sizing:border-box;overflow:hidden}
+.loan-strip{display:flex;align-items:center;gap:7px;padding:7px 8px;margin:3px 0 6px;border-radius:10px;background:rgba(159,230,189,.05);border:1px solid var(--line);min-width:0;overflow:hidden}
+.loan-side{display:flex;align-items:center;gap:5px;min-width:0;flex:1}
+.loan-side>div{min-width:0}
+.loan-side small{display:block;font-size:8px;color:var(--muted);white-space:nowrap}
+.loan-side b{display:block;font:600 10px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loan-arrow{color:var(--accent);flex:none;font-size:12px}
+.loan-season{font:700 8px var(--ui);color:var(--accent);background:var(--accent-soft);padding:3px 5px;border-radius:5px;white-space:nowrap;flex:none}.pm-loanbox{display:flex;align-items:center;gap:10px;height:72px;padding:10px 14px;margin-bottom:14px;border-radius:14px;background:rgba(159,230,189,.07);border:1px solid var(--accent-line);box-sizing:border-box;overflow:hidden}
 .pm-loan-team{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 0;container-type:inline-size}
 .pm-loan-team small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pm-loan-team b{font:600 13px var(--display);line-height:1.15;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -24399,19 +24405,23 @@ function pmMgmt(f){
   else if(f.ctx==='academy')ctr=cell('Origen','Academia de '+esc(cname(state.club)));
   const hasCtr=((f.ctx==='mine'||f.ctx==='fam')||(f.ctx==='loan'&&ownLoanRecord(p)))&&p.cy!=null;
   const wage=fmtW(p.wage)+(p.loanIn&&p.loanIn.share!=null&&p.loanIn.share<1?' ('+Math.round(p.loanIn.share*100)+'%)':'');
-  const contract=`<div class="subh">Contrato</div><div class="pf-grid three">${cell('Sueldo',wage)}${cell('Valor',fmtV(p.val))}${hasCtr?cell('Restante',contractTxt(p)+(contractDue(p)?' · <span class="tag ren">Renovar</span>':'')):cell('Contrato','—')}</div>${ctr?`<div class="pf-grid" style="margin-top:6px">${ctr}</div>`:''}`;
+  const contract=`<div class="subh">Contrato</div>${loanBox}<div class="pf-grid three">${cell('Sueldo',wage)}${cell('Valor',fmtV(p.val))}${p.loanIn?cell('Cedido',loanSeasonLabel(p)):hasCtr?cell('Restante',contractTxt(p)+(contractDue(p)?' · <span class="tag ren">Renovar</span>':'')):cell('Contrato','—')}</div>${ctr?`<div class="pf-grid" style="margin-top:6px">${ctr}</div>`:''}`;
   const tr=allTrophiesOf(p),groups={};
   tr.forEach(t=>{const name=trophyName(CLUBBY[t.club],t.k),key=t.k+'|'+name;(groups[key]=groups[key]||{k:t.k,name,items:[]}).items.push(t)});
   const list=Object.values(groups).sort((a,b)=>b.items.length-a.items.length);
   const vit=`<div class="subh">Vitrina de trofeos</div>${list.length?`<div class="palgrid sm">${list.map(g=>`<div class="pal"><i>${trophyIcon(CLUBBY[g.items[0].club],g.k)}</i><b>${g.items.length}</b><span>${esc(g.name)}</span></div>`).join('')}</div>`:'<p class="pm-note" style="margin:4px 0 0">Todavía no ha ganado ningún título.</p>'}`;
   const manage=(f.ctx==='market'||f.ctx==='academy')?'':roleManager(f);
   const train=(f.ctx==='market'||f.ctx==='academy')?'':trainingPanel(f);
-  return`<div class="pm-mgmt">${loanBox}${manage}${train}${contract}${vit}</div>`;
+  return`<div class="pm-mgmt">${manage}${train}${contract}${vit}</div>`;
+}
+function loanSeasonLabel(p){
+  const y=2026+((p.loanIn&&p.loanIn.season)||(typeof state!=='undefined'&&state?state.season:1))-1;
+  return y+'/'+String(y+1).slice(-2);
 }
 function pmLoanBox(f){
   const p=f.p;if(!p.loanIn)return'';
   const from=p.loanIn.from,to=f.ctx==='loan'?(f.loan&&f.loan.to)||f.club:f.ctx==='mine'?(state&&state.club):f.club,a=esc(cname(from)),b=esc(cname(to));
-  return`<div class="pm-loanbox"><div class="pm-loan-team">${crestHTML(CLUBBY[from]||ensureClub(from),30)}<div><small>${p.famDown?'Del primer equipo':'Cedido por'}</small><b title="${a}">${a}</b></div></div><span class="pm-loan-arrow">→</span><div class="pm-loan-team">${crestHTML(CLUBBY[to]||ensureClub(to),30)}<div><small>${p.famDown?'En el filial':'Cedido a'}</small><b title="${b}">${b}</b></div></div></div>`;
+  return`<div class="loan-strip"><div class="loan-side">${crestHTML(CLUBBY[from]||ensureClub(from),24)}<div><small>${p.famDown?'Del primer equipo':'Propiedad de'}</small><b title="${a}">${a}</b></div></div><span class="loan-arrow">→</span><div class="loan-side">${crestHTML(CLUBBY[to]||ensureClub(to),24)}<div><small>${p.famDown?'En el filial':'Cedido a'}</small><b title="${b}">${b}</b></div></div><span class="loan-season">${loanSeasonLabel(p)}</span></div>`;
 }
 function seasonStatsCard(r,gk){
   const num=v=>v==null?'—':v;
