@@ -505,6 +505,7 @@ button.posc:hover{transform:translateY(-1px)}
 .sy-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px}
 .sy-head h4{font:700 20px var(--display);letter-spacing:-.015em}
 .sy-fit{font:700 14px var(--display)}
+.sy-warn{color:#f08c7c;margin-top:6px}
 .sy-desc{font-size:13.5px;line-height:1.5;margin:6px 0 0}
 .sy-sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font:700 11px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .sy-sec-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -12154,8 +12155,8 @@ function xiPlayers(t){const m=new Map(t.players.map(p=>[p.id,p]));return t.lineu
 /* ===================== sistemas de juego ===================== */
 /* Cada sistema exige ciertos atributos a ciertas zonas del once. El "encaje" (0-100) mide cuánto se acerca tu once a lo que pide el sistema:
    con buen encaje el sistema da ventaja; con mal encaje, penaliza. fx: [efecto fijo, efecto según el encaje] sobre ataque, medio y defensa. */
-const STYLE_GROUPS={CEN:['MCD','MC','MCO'],BAN:['MI','MD','EI','ED'],LAT:['LI','LD'],DEL:['DC','EI','ED'],DC:['DC'],DFC:['DFC'],DEF:['LI','DFC','LD'],PIV:['MCD','MC']};
-const GROUP_LBL={CEN:'centro del campo',BAN:'bandas',LAT:'laterales',DEL:'delantera',DC:'delantero centro',DFC:'centrales',DEF:'defensa',PIV:'pivotes'};
+const STYLE_GROUPS={CEN:['MCD','MC','MCO'],BAN:['MI','MD','EI','ED'],BANDA:['LI','LD','CAI','CAD','EI','ED'],LAT:['LI','LD'],DEL:['DC','EI','ED'],DC:['DC'],DFC:['DFC'],DEF:['LI','DFC','LD'],PIV:['MCD','MC']};
+const GROUP_LBL={CEN:'centro del campo',BAN:'bandas',BANDA:'bandas',LAT:'laterales',DEL:'delantera',DC:'delantero centro',DFC:'centrales',DEF:'defensa',PIV:'pivotes'};
 const ATTR_LBL={RIT:'Ritmo',TIR:'Tiro',PAS:'Pase',REG:'Regate',DEF:'Defensa',FÍS:'Físico'};
 const STYLES={
   equilibrado:{n:'Equilibrado',d:'Sin exigencias especiales: el equipo juega de forma neutra con cualquier plantilla, sin ventajas ni riesgos.',req:[],fx:{att:[0,0],mid:[0,0],def:[0,0]},fat:1},
@@ -12172,7 +12173,7 @@ const STYLES={
     req:[{g:'CEN',k:'FÍS',t:88,w:3},{g:'DEL',k:'RIT',t:88,w:2},{g:'CEN',k:'DEF',t:84,w:2},{g:'DEL',k:'FÍS',t:82,w:1}],
     fx:{att:[0,.05],mid:[0,.08],def:[-.03,.03]},fat:1.25},
   bandas:{n:'Juego por bandas',d:'Ataca por los costados y termina con centros al área. Necesita extremos con regate y ritmo, laterales que sepan centrar y un delantero fuerte de cabeza.',
-    req:[{g:'BAN',k:'REG',t:88,w:2.5},{g:'BAN',k:'RIT',t:88,w:1.5},{g:'LAT',k:'PAS',t:80,w:1.5},{g:'DC',k:'FÍS',t:86,w:2},{g:'DC',k:'TIR',t:86,w:1.5}],
+    req:[{g:'BANDA',k:'REG',t:88,w:2.5},{g:'BANDA',k:'RIT',t:88,w:1.5},{g:'LAT',k:'PAS',t:80,w:1.5},{g:'DC',k:'FÍS',t:86,w:2},{g:'DC',k:'TIR',t:86,w:1.5}],
     fx:{att:[0,.07],mid:[-.02,0],def:[0,0]},fat:1.05},
   defensivo:{n:'Defensivo',d:'Bloque bajo y pocas licencias: se protege el área por encima de todo. Pide una defensa y unos pivotes muy fuertes en defensa y físico; se marcan menos goles pero también se crea menos.',
     req:[{g:'DEF',k:'DEF',t:88,w:3},{g:'PIV',k:'DEF',t:84,w:2},{g:'DEF',k:'FÍS',t:86,w:1.5}],
@@ -12256,7 +12257,7 @@ function styleSheetHTML(){
     <div class="sy-leg"><span><i style="background:#4ade80"></i>Encaja</span><span><i style="background:#eab308"></i>Regular</span><span><i style="background:#ef4444"></i>No encaja</span><span><i style="background:rgba(220,240,228,.3)"></i>No influye</span></div>
     ${head}
     <div class="sy-sec sy-sec-row"><span>Cómo debería ser tu equipo</span>${F.rows.length?'<button class="ibtn" data-act="rq-info" aria-label="Información">i</button>':''}</div>
-    ${rows?`<div class="rqs">${rows}</div>`:'<p class="sy-desc">No exige atributos concretos: rinde igual con cualquier plantilla.</p>'}
+    ${rows?`<div class="rqs">${rows}</div>`:'<p class="sy-desc">No exige atributos concretos: rinde igual con cualquier plantilla.</p>'}${F.fit<70?`<p class="sy-desc sy-warn">${stylePenaltyTxt(id,F.fit)}</p>`:''}
     <div class="sy-sec">Efecto con tu once actual</div>
     <div class="fxs">${['att','mid','def'].map(fxc).join('')}</div>
   </div>
@@ -12268,6 +12269,25 @@ function refreshStyleSheet(){
   const t2=$('#sy-tabs');if(t2)t2.scrollLeft=sl;if(panel)panel.scrollTop=st;
 }
 /* efecto de un sistema según el encaje: fijo + variable (encaje 50 = neutro, 100 = máximo beneficio, 0 = máxima penalización) */
+/* penalización de motor cuando el encaje es bajo: cada sistema tiene su punto débil */
+function stylePenalty(id,fit){
+  if(!STYLES[id]||id==='equilibrado'||fit>=70)return{control:1,attack:1,defense:1,finishing:1};
+  const k=clamp((70-fit)/70,0,1),p={control:1,attack:1,defense:1,finishing:1};
+  if(id==='tiki'){p.control-= .16*k;p.attack-=.05*k}
+  else if(id==='bandas'){p.attack-=.16*k;p.finishing-=.12*k}
+  else if(id==='defensivo'){p.defense-=.16*k}
+  else if(id==='contra'){p.control-=.08*k;p.attack-=.04*k}
+  else if(id==='presion'){p.defense-=.08*k;p.control-=.05*k}
+  return p;
+}
+function stylePenaltyTxt(id,fit){
+  if(fit>=70)return'';
+  if(id==='tiki')return'Falta de pase: menos posesión y más pérdidas en campo propio.';
+  if(id==='bandas')return'Falta de regate/ritmo en las bandas: menos centros y xG por fuera.';
+  if(id==='defensivo')return'Falta de defensa/físico: más xG para el rival.';
+  return'El once no encaja con el sistema: penalización en ataque, medio o defensa.';
+}
+function calcularEncaje(t,id){return styleFit(t,id).fit}
 function styleFactors(id,fit){
   const S=STYLES[id],k=clamp((fit-50)/50,-1,1),m=z=>1+S.fx[z][0]+S.fx[z][1]*k;
   return{att:m('att'),mid:m('mid'),def:m('def')};
@@ -12327,8 +12347,8 @@ function engineProfile(t,lineup){
   let defense=wavg(def,{MAR:.30,ENT:.25,POS:.20,FUE:.15,RES:.10});
   let finishing=wavg(fin,{REM:.55,SER:.25,POS:.10,TEC:.10});
   let gk=wavg(gks,{REF:.35,POS:.25,BLO:.20,ALC:.10,MAN:.10});
-  const sy=styleEffect(t),mod=ENGINE_STYLE_FX[sy.id]||ENGINE_STYLE_FX.equilibrado;
-  control*=sy.f.mid*mod.control;attack*=sy.f.att*mod.attack;defense*=sy.f.def*mod.defense;finishing*=sy.f.att;
+  const sy=styleEffect(t),mod=ENGINE_STYLE_FX[sy.id]||ENGINE_STYLE_FX.equilibrado,fit=styleFit(t,sy.id).fit,pen=stylePenalty(sy.id,fit);
+  control*=sy.f.mid*mod.control*pen.control;attack*=sy.f.att*mod.attack*pen.attack;defense*=sy.f.def*mod.defense*pen.defense;finishing*=sy.f.att*pen.finishing;
   return{control,attack,defense,finishing,gk,style:sy.id};
 }
 function calcularPosesion(A,B,adv){
