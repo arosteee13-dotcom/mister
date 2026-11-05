@@ -903,7 +903,11 @@ button.offer-h:hover b{color:var(--accent)}
 .gnav-extra-grid button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
 @media(min-width:900px){.gshell{grid-template-columns:104px 1fr;grid-template-rows:1fr}.gnav-dock{grid-column:1;grid-row:1;display:flex;flex-direction:column;min-height:0}.gnav{grid-column:auto;grid-row:auto;flex:1;flex-direction:column;justify-content:flex-start;gap:6px;border-top:0;border-right:1px solid var(--line);padding:24px 10px}.gmain{grid-column:2;grid-row:1}.gnav-handle,.gnav-extra{display:none}.gnav .gnav-more{display:flex;margin-top:auto}}
 .hero{border-radius:28px;padding:22px;background:radial-gradient(90% 120% at 100% 0%,rgba(159,230,189,.13),transparent 60%),linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--line2)}
-.hero-top{display:flex;align-items:center;gap:16px}
+.hero-kicker{font:600 10px var(--ui);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;margin-bottom:4px}
+.hero-stars{display:flex;align-items:center;min-height:22px}
+.hero-stars .cc-stars5{font-size:15px}
+.tm-rep{display:flex;justify-content:center;margin-top:-3px}.tm-rep .cc-stars5{font-size:10px}
+.next-note{margin:0 0 12px;font-size:10.5px;line-height:1.35}.hero-top{display:flex;align-items:center;gap:16px}
 .hero h2{font:700 26px/1.1 var(--display);letter-spacing:-.025em}
 .hero .sub{color:var(--muted);font-size:14px;margin-top:3px}
 .hero-line{margin-top:16px;font-size:16px;line-height:1.5}
@@ -25030,11 +25034,13 @@ home(){
   const talkUsed=state.talkWeek===state.week,moraleAvg=t.players.length?Math.round(t.players.reduce((a,p)=>a+morOf(p),0)/t.players.length):0;
   const canTalk=(state.phase==='play'||(state.phase==='end'&&pt))&&!!(ct||pt||state.fixtures[state.week]);
   const talkCard='';
+  const repStars=id=>`<span class="tm-rep" title="Prestigio ${repOf(id)}">${starsFracHTML(repOf(id))}</span>`;
+  const injNote=inj?`<p class="next-note bad">Tienes ${inj} lesionado${inj>1?'s':''} en la plantilla.</p>`:'';
   if(ct){
     const tt=ct.t,homeC=tt.h===state.club,oidC=homeC?tt.a:tt.h,ocC=CLUBBY[oidC],RC=ct.group?{n:'Fase de grupos · Jornada '+(ct.md+1)}:ct.league?{n:'Fase de liga · Jornada '+(ct.ri+1)}:((ct.cup.rounds&&ct.cup.rounds[ct.ri])||{n:''}),ovC=Math.round(virt(oidC).ovr),pwC=Math.round(s.ovr/(s.ovr+ovC)*100);
     next=`<div class="card next"><div class="card-h"><h3>${esc(ct.cup.name)}</h3><span>${esc(RC.n)}</span></div>
-    <div class="vs"><button class="tm" data-act="club-view" data-club="${c.id}">${crestHTML(c,52)}<span>${esc(c.name)}</span></button><div class="mid">${homeC?'en casa':'fuera'}</div><button class="tm" data-act="club-view" data-club="${oidC}">${crestHTML(ocC,52)}<span>${esc(ocC.name)}</span></button></div>
-    <div class="cmp"><span>GRL del once titular: ${Math.round(s.ovr)} frente a ${ovC}.</span><div class="bar"><i style="width:${pwC}%"></i><i style="width:${100-pwC}%"></i></div>${inj?`<span class="bad">Tienes ${inj} lesionado${inj>1?'s':''} en la plantilla.</span>`:''}</div>
+    <div class="vs"><button class="tm" data-act="club-view" data-club="${c.id}">${crestHTML(c,52)}<span>${esc(c.name)}</span>${repStars(c.id)}</button><div class="mid">${homeC?'en casa':'fuera'}</div><button class="tm" data-act="club-view" data-club="${oidC}">${crestHTML(ocC,52)}<span>${esc(ocC.name)}</span>${repStars(oidC)}</button></div>
+    ${injNote}
     <div class="next-actions"><button class="btn primary" data-act="live-start">Jugar</button><button class="btn ghost" data-act="play">Simular</button></div></div>`;
   }else if(state.phase==='play'&&state.fixtures[state.week]){
     const rd=state.fixtures[state.week];
@@ -25055,8 +25061,8 @@ home(){
     const home=m.h===state.club,oid=home?m.a:m.h,oc=CLUBBY[oid],os=strength(state.teams[oid]);
     const pw=Math.round(s.ovr/(s.ovr+os.ovr)*100);
     next=`<div class="card next"><div class="card-h"><h3>${esc(divName(state.country,state.div))}</h3><span>${esc(jlab)}</span></div>
-    <div class="vs"><button class="tm" data-act="club-view" data-club="${c.id}">${crestHTML(c,52)}<span>${esc(c.name)}</span></button><div class="mid">${home?'en casa':'fuera'}</div><button class="tm" data-act="club-view" data-club="${oid}">${crestHTML(oc,52)}<span>${esc(oc.name)}</span></button></div>
-    <div class="cmp"><span>GRL del once titular: ${Math.round(s.ovr)} frente a ${Math.round(os.ovr)}.</span><div class="bar"><i style="width:${pw}%"></i><i style="width:${100-pw}%"></i></div>${inj?`<span class="bad">Tienes ${inj} lesionado${inj>1?'s':''} en la plantilla.</span>`:''}</div>
+    <div class="vs"><button class="tm" data-act="club-view" data-club="${c.id}">${crestHTML(c,52)}<span>${esc(c.name)}</span>${repStars(c.id)}</button><div class="mid">${home?'en casa':'fuera'}</div><button class="tm" data-act="club-view" data-club="${oid}">${crestHTML(oc,52)}<span>${esc(oc.name)}</span>${repStars(oid)}</button></div>
+    ${injNote}
     <div class="next-actions"><button class="btn primary" data-act="live-start">Jugar</button><button class="btn ghost" data-act="play">Simular</button></div></div>`;
     }
     }
@@ -25066,7 +25072,7 @@ home(){
     const t2=pt.t,homeP=(pt.leg===0?t2.b:t2.a)===state.club,oidP=t2.a===state.club?t2.b:t2.a,ocP=CLUBBY[oidP],ovP=Math.round(virt(oidP).ovr),pwP=Math.round(s.ovr/(s.ovr+ovP)*100);
     next=`<div class="card next"><div class="card-h"><h3>${pt.it.kind==='promo'||pt.it.kind==='rfpo'?'Playoff de ascenso':(pt.it.kind==='nlpo'||pt.it.kind==='dkpo')?'Playoff por la Conference League':'Playoff de permanencia'}</h3><span>${esc(pt.R.n)}${pt.it.single?'':', '+(pt.leg===0?'ida':'vuelta')}</span></div>
     <div class="vs"><div class="tm">${crestHTML(c,52)}<span>${esc(c.name)}</span></div><div class="mid">${homeP?'en casa':'fuera'}</div><div class="tm">${crestHTML(ocP,52)}<span>${esc(ocP.name)}</span></div></div>
-    <div class="cmp"><span>GRL del once titular: ${Math.round(s.ovr)} frente a ${ovP}. ${pt.it.kind==='promo'?'Ascenso a '+esc(divName(pt.it.co,1))+' en juego.':pt.it.kind==='rfpo'?'Ascenso a '+esc(divName('ES',2))+' en juego.':(pt.it.kind==='nlpo'||pt.it.kind==='dkpo')?'La plaza de la Conference League en juego.':'La permanencia en Primera en juego.'}${pt.leg===1?' Global: '+(t2.l[0]?(t2.a===state.club?t2.l[0].ag:t2.l[0].hg)+' - '+(t2.a===state.club?t2.l[0].hg:t2.l[0].ag):''):''}</span><div class="bar"><i style="width:${pwP}%"></i><i style="width:${100-pwP}%"></i></div>${inj?`<span class="bad">Tienes ${inj} lesionado${inj>1?'s':''} en la plantilla.</span>`:''}</div>
+    ${injNote}
     <div class="next-actions"><button class="btn primary" data-act="live-start">Jugar</button><button class="btn ghost" data-act="play">Simular</button></div></div>`;
   }else{
     const st=standings();
@@ -25074,12 +25080,12 @@ home(){
   }
   const FT=ensureFinTotal();
   const finInc=FT.gate+FT.transferIn+FT.prizes,finExp=FT.wages+FT.transferOut+FT.facilities,finBal=finInc-finExp;
-  const fin=`<div class="card"><button class="card-h fin-h" data-act="fin-detail"><h3>Finanzas</h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="stats" style="border:0;margin:0;padding:0"><div><small>Ingresos</small><b class="good fin-amt">${fmtM(finInc)}</b></div><div><small>Gastos</small><b class="bad fin-amt">${fmtM(finExp)}</b></div><div><small>Balance</small><b class="fin-amt ${finBal<0?'bad':'good'}">${fmtM(finBal)}</b></div><div><small>Caja</small><b class="fin-amt">${fmtM(t.budget)}</b></div></div></div>`;
+  const fin=`<div class="card"><button class="card-h fin-h" data-act="fin-detail"><h3>Finanzas</h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="stats" style="border:0;margin:0;padding:0"><div><small>Salarios/sem.</small><b class="fin-amt">${fmtK(wageBill())}</b></div><div><small>Masa anual</small><b class="fin-amt">${fmtM(wageBill()*52/1000)}</b></div><div><small>Balance</small><b class="fin-amt ${finBal<0?'bad':'good'}">${fmtM(finBal)}</b></div><div><small>Ingresos</small><b class="good fin-amt">${fmtM(finInc)}</b></div></div></div>`;
   const offs=[];me().players.forEach(p=>{(p.offers||[]).forEach(o=>offs.push({p,o}));(p.loanOffers||[]).forEach(o=>offs.push({p,o,loan:1}))});famList().forEach(f=>f.players.forEach(p=>(p.loanOffers||[]).forEach(o=>offs.push({p,o,loan:1}))));
   const offCard=offs.length?`<div class="card"><div class="card-h"><h3>Ofertas de traspaso</h3><span>${offs.length} pendiente${offs.length>1?'s':''}</span></div>${offs.slice(0,5).map(x=>`<button class="cupline" style="width:100%;text-align:left" data-act="pl-act" data-id="${x.p.id}"><b>${esc(x.p.n)}</b><span>${x.loan?'Cesión en '+esc(cname(x.o.to))+', '+esc(x.o.role.toLowerCase()):esc(cname(x.o.from))+': '+fmtM(x.o.amt)}</span></button>`).join('')}</div>`:'';
-  return`<div class="hero"><div class="hero-top">${crestHTML(c,60)}<div><h2>${esc(c.name)}</h2><div class="sub">${flagHTML(state.country)} ${divName(state.country,state.div)}</div></div></div>
+  return`<div class="hero"><div class="hero-kicker">${flagHTML(state.country)} ${divName(state.country,state.div)}</div>
   <p class="hero-line">${line}</p>
-  <div class="stats"><div><small>GRL</small><b>${Math.round(s.ovr)}</b></div><div><small>Energía</small><b>${avgEn}%</b></div><div><small>Lesionados</small><b>${inj}</b></div><div><small>Plantilla</small><b>${t.players.length}</b></div></div></div>
+  <div class="stats"><div><small>Prestigio</small><b class="hero-stars">${starsFracHTML(repOf(state.club))}</b></div><div><small>Energía media</small><b>${avgEn}%</b></div><div><small>Lesionados</small><b>${inj}</b></div><div><small>Plantilla</small><b>${t.players.length}</b></div></div></div>
   ${boardAlert}${talkCard}${next}${fin}${offCard}`;
 },
 squad(){
