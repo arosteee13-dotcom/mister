@@ -23463,7 +23463,9 @@ function genFaceHTML(seed,nat,age){
 function avatarMode(){try{return(typeof Store!=='undefined'&&Store.get('mister.avatarMode'))||'gen'}catch(e){return'gen'}}
 function avatarHTML(p){
   if(p.photo)return`<img src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${NOFOTO}'">`;
-  if(avatarMode()==='none')return`<img src="${NOFOTO}" alt="" loading="lazy">`;
+  /* las caras generadas son solo para jugadores ficticios o creados durante la partida;
+     los jugadores reales sin foto real mantienen el marcador genérico */
+  if(p.real||avatarMode()==='none')return`<img src="${NOFOTO}" alt="" loading="lazy">`;
   return genFaceHTML(p.id||p.n,p.nat,p.age);
 }
 
