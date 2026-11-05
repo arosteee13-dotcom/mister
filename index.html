@@ -1087,9 +1087,9 @@ button.offer-h:hover b{color:var(--accent)}
 .pp-mor{position:static;left:auto;bottom:auto;width:18px;height:18px;display:grid;place-items:center;filter:none;justify-self:end}
 .pp-mor .mor-face,.pp-mor svg{width:17px;height:17px}
 .pp-pos{font:800 8.5px var(--ui);letter-spacing:.04em;text-align:center;line-height:14px;white-space:nowrap;overflow:hidden;border-radius:5px 5px 0 0}
-.pp-name{width:100%;display:flex;align-items:center;justify-content:center;gap:3px;padding:2px 4px 3px;border:0;background:rgba(220,240,228,.045);color:var(--text);font:600 8.5px var(--ui);text-align:center;min-width:0;border-radius:0 0 6px 6px}
-.pp-name i{width:11px;height:11px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line2);font:700 7px var(--ui);color:var(--muted);font-style:normal}
-.pp-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pp-name{position:relative;width:100%;display:flex;align-items:center;justify-content:center;padding:2px 12px 3px;border:0;background:rgba(220,240,228,.045);color:var(--text);font:600 8.5px var(--ui);text-align:center;min-width:0;border-radius:0 0 6px 6px}
+.pp-name i{position:absolute;left:3px;top:50%;transform:translateY(-50%);width:11px;height:11px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line2);font:700 7px var(--ui);color:var(--muted);font-style:normal}
+.pp-name span{overflow:hidden;text-overflow:ellipsis;white-space:normal;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.1}
 .pp-st{position:absolute;top:2px;right:2px;display:flex;gap:1px;z-index:2}
 .pp-st .pst{font-size:7px;padding:1px 2px}
 .pp.empty .pp-card{background:rgba(220,240,228,.035);border:1px dashed var(--line2);min-height:64px;display:grid;place-items:center}
@@ -13408,6 +13408,11 @@ function closeLive(){
   if(LIVE&&LIVE.timer){clearInterval(LIVE.timer);LIVE.timer=null}
   const el=document.getElementById('live');if(el){el.classList.remove('open');el.setAttribute('aria-hidden','true')}
 }
+/* nombres completos para alias/motes que no incluyen nombre y apellidos */
+const FULL_NAME={
+ 'Raphinha':'Raphael Dias Belloli','Pedri':'Pedro González López','Gavi':'Pablo Martín Páez Gavira','Fermín':'Fermín López Marín','Rodri':'Rodrigo Hernández Cascante','Koke':'Jorge Resurrección Merodio','Lamine Yamal':'Lamine Yamal Nasraoui Ebana','Balde':'Alejandro Balde Martínez','Cubarsí':'Pau Cubarsí Paredes','Eric García':'Eric García Martret','Joan García':'Joan García Pons','Oyarzabal':'Mikel Oyarzabal Ugarte','Isco':'Francisco Román Alarcón Suárez','Gayà':'José Luis Gayà Peña','Pepelu':'José Luis García Vayá','Moncayola':'Jon Moncayola Tollar','Brahim':'Brahim Abdelkader Díaz','Cucurella':'Marc Cucurella Saseta','Rodrygo':'Rodrygo Silva de Goes','Endrick':'Endrick Felipe Moreira de Sousa','Asencio':'Raúl Asencio del Rosario','Antony':'Antony Matheus dos Santos','Abde':'Abde Ezzalzouli','Ayoze':'Ayoze Pérez Gutiérrez','Moleiro':'Alberto Moleiro González','Villalibre':'Asier Villalibre Molina','Sancet':'Oihan Sancet Tirapu','Guruzeta':'Gorka Guruzeta Rodríguez','Zubeldia':'Igor Zubeldia Elorza','Barrenetxea':'Ander Barrenetxea Muguruza','Turrientes':'Beñat Turrientes Imaz','Pacheco':'Jon Pacheco Dozagarat','Odriozola':'Álvaro Odriozola Arzallus','Guedes':'Gonçalo Manuel Ganchinho Guedes'
+};
+function fullNameOf(p){return FULL_NAME[p.n]||p.n}
 /* vista de táctica (campo + suplentes [+ reservas]). La usan la pestaña Táctica de la plantilla y la táctica en directo */
 function tacticsView(o){
   const t=o.t,sl=FORMS[t.formation],lbl=FORM_LBL[t.formation],xi=o.xi,sel=o.sel;
@@ -13417,7 +13422,7 @@ function tacticsView(o){
   const token=(p,label,attrs,cls,style)=>{
     const st=(p.inj>0?injuryBadge(p):'')+(p.sus>0?suspensionBadge(p):'');
     const en=Math.round(p.en==null?100:p.en),ec=stamColor(p.en);
-    return`<div class="pp ${cls}"${style?` style="${style}"`:''}><div class="pp-card"><div class="pp-top"><span class="pp-en" style="color:${ec}" title="Energía ${en}%">${heart}<b>${en}</b></span><button class="pc" ${attrs} style="--rc:${ratingColor(p.ovr)}" aria-label="${esc(p.n)}">${tokAv(p)}</button><span class="pp-mor" title="Moral ${Math.round(morOf(p))}%">${moraleFaceHTML(p)}</span></div><div class="pp-pos" style="background:${posCol(label)};color:#07100b">${label}</div><button class="pp-name" data-act="pl" data-id="${p.id}" aria-label="Ver ficha de ${esc(p.n)}"><i>i</i><span>${esc(p.n)}</span></button>${st?`<span class="pp-st">${st}</span>`:''}</div></div>`;
+    return`<div class="pp ${cls}"${style?` style="${style}"`:''}><div class="pp-card"><div class="pp-top"><span class="pp-en" style="color:${ec}" title="Energía ${en}%">${heart}<b>${en}</b></span><button class="pc" ${attrs} style="--rc:${ratingColor(p.ovr)}" aria-label="${esc(p.n)}">${tokAv(p)}</button><span class="pp-mor" title="Moral ${Math.round(morOf(p))}%">${moraleFaceHTML(p)}</span></div><div class="pp-pos" style="background:${posCol(label)};color:#07100b">${label}</div><button class="pp-name" data-act="pl" data-id="${p.id}" aria-label="Ver ficha de ${esc(fullNameOf(p))}" title="${esc(fullNameOf(p))}"><i>i</i><span>${esc(fullNameOf(p))}</span></button>${st?`<span class="pp-st">${st}</span>`:''}</div></div>`;
   };
   const sy=styleEffect(t),SY=STYLES[sy.id],chosen=t.style&&STYLES[t.style]?t.style:'auto';
   const styleDrop=`<div class="fdrop"><button class="fbtn" data-act="${o.styleAct}" aria-haspopup="dialog">Sistema <em>${chosen==='auto'?'Automático':SY.n}</em></button></div>`;
