@@ -509,6 +509,36 @@ button.posc:hover{transform:translateY(-1px)}
 .sy-desc{font-size:13.5px;line-height:1.5;margin:6px 0 0}
 .sy-sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font:700 11px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .sy-sec-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+/* rediseño compacto de Sistemas de juego */
+.sy-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sy-top h3{margin:0;font:700 22px var(--display);letter-spacing:-.02em}
+.sy-top p{margin:2px 0 0;font-size:10.5px;color:var(--muted)}
+.sy-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible;padding:0;margin:10px 0 4px}
+.sy-chip{padding:7px 9px;border-radius:10px;min-height:45px}
+.sy-chip b{font-size:11.5px;line-height:1.15;white-space:normal}
+.sy-chip small{font-size:9.5px;line-height:1.2;white-space:normal}
+.sy-now{font-size:7.5px;letter-spacing:.05em;margin-left:3px}
+.sy-pitch{width:min(100%,205px);margin:8px auto 4px;border-radius:14px}
+.sy-leg{font-size:9.5px;gap:3px 8px;margin-bottom:5px}
+.sy-head{margin-top:7px;align-items:flex-start}
+.sy-head h4{font-size:18px}
+.sy-sub{margin:2px 0 0;font-size:10.5px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.sy-fit{flex:none;font:800 15px var(--display);padding:3px 7px;border-radius:7px;border:1px solid var(--line2)}
+.sy-warn{font-size:10.5px;line-height:1.35;margin:5px 0 0}
+.rqs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+.rqc{padding:7px 8px;border-radius:10px}
+.rqc-h b{flex:1;font-size:10.5px;line-height:1.2;white-space:normal}
+.rqc-h span{font-size:7.5px;line-height:1.2}
+.rqc-val{margin-top:3px;gap:4px}
+.rqc-val b{font-size:18px}
+.rqc-val small{font-size:9px}
+.rqc .bar{height:4px;margin-top:4px}
+.rqc-off-note{font-size:9.5px;margin:4px 0 0}
+.sy-sec{margin-top:10px;padding-top:8px;font-size:9.5px}
+.sy-note{font-size:9.5px;line-height:1.35;margin:4px 0 0}
+.sy-desc{font-size:11px;line-height:1.4}
+@media(max-width:360px){.sy-tabs{grid-template-columns:1fr 1fr}.sy-pitch{width:180px}.rqc-h span{display:none}}
+
 .pc-nat{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-size:12.5px;color:var(--muted)}
 .rolepick{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
 button.role{border:0;cursor:pointer;opacity:.7;transition:opacity .2s,transform .15s,box-shadow .2s;font-family:var(--ui)}
@@ -12268,19 +12298,20 @@ function styleSheetHTML(){
   const bestId=STYLE_IDS.filter(k=>k!=='equilibrado').sort((a,b)=>fits[b]-fits[a])[0];
   const chip=(k,name,sub,col)=>`<button class="sy-chip${sel===k?' on':''}" data-act="sy-pick" data-s="${k}"><b>${name}${cur===k?' <i class="sy-now">en uso</i>':''}</b><small style="color:${col}">${sub}</small></button>`;
   const chips=chip('auto','Automático','usa '+STYLES[eff.id].n,'var(--muted)')+STYLE_IDS.map(k=>chip(k,STYLES[k].n+(k===bestId&&fits[k]>=50?' ★':''),k==='equilibrado'?'neutro':fits[k]+'% de encaje',k==='equilibrado'?'var(--muted)':fitHex(fits[k]))).join('');
-  const sl=FORMS[t.formation],posOf=g=>{const c=[...new Set(sl.filter(x=>STYLE_GROUPS[g].includes(x[3])).map(x=>x[3]))];return c.length?c.join(', '):GROUP_LBL[g]};
-  const rows=F.rows.map(r=>r.avg==null?`<div class="rqc off"><div class="rqc-h"><b>${ATTR_LBL[r.k]}</b><span>${posOf(r.g)}</span></div><p class="rqc-off-note">No se usa en esta formación</p></div>`:`<div class="rqc"><div class="rqc-h"><b>${ATTR_LBL[r.k]}</b><span>${posOf(r.g)}</span></div><div class="rqc-val"><b style="color:${fitHex(r.sc*100)}">${Math.round(r.avg)}</b><small>obj. ${r.t}</small></div><i class="bar"><u style="width:${Math.round(r.sc*100)}%;background:${fitHex(r.sc*100)}"></u></i></div>`).join('');
+  const sl=FORMS[t.formation],posOf=g=>{const c=[...new Set(sl.filter(x=>STYLE_GROUPS[g].includes(x[3])).map(x=>x[3]))];return c.length?c.join(' · '):GROUP_LBL[g]};
+  const active=F.rows.filter(r=>r.avg!=null),off=F.rows.length-active.length;
+  const rows=active.map(r=>`<div class="rqc" style="--sc:${fitHex(r.sc*100)}"><div class="rqc-h"><b>${ATTR_LBL[r.k]}</b><span>${posOf(r.g)}</span></div><div class="rqc-val"><b style="color:${fitHex(r.sc*100)}">${Math.round(r.avg)}</b><small>obj. ${r.t}</small></div><i class="bar"><u style="width:${Math.round(r.sc*100)}%;background:${fitHex(r.sc*100)}"></u></i></div>`).join('');
   const fxc=z=>{const v=(fx[z]-1)*100,c=Math.abs(v)<.05?'':(v>0?'up':'dn');return`<span class="fxc ${c}">${{att:'Ataque',mid:'Medio',def:'Defensa'}[z]} ${v>0?'+':''}${v.toFixed(1).replace('.',',')} %</span>`};
-  const head=`<div class="sy-head"><h4>${S.n}</h4>${id==='equilibrado'?'':`<span class="sy-fit" style="color:${fitHex(F.fit)}">Encaje ${F.fit}%</span>`}</div>`;
   const useBtn=sel===cur?'<button class="btn ghost" disabled>Sistema en uso</button>':`<button class="btn primary" data-act="sy-apply" data-s="${sel}">Usar ${sel==='auto'?'automático':S.n}</button>`;
-  return`<div class="sec-h" style="margin-bottom:0"><h3 style="margin:0">Sistemas de juego</h3><button class="ibtn" data-act="sy-info" aria-label="Información">i</button></div>
+  return`<div class="sy-top"><div><h3>Sistemas de juego</h3><p>Elige cómo quiere jugar tu equipo.</p></div><button class="ibtn" data-act="sy-info" aria-label="Información">i</button></div>
   <div class="sy-tabs" id="sy-tabs">${chips}</div>
   <div class="sy-body">
     <div class="sy-pitch">${styleDiagram(t,id)}</div>
     <div class="sy-leg"><span><i style="background:#4ade80"></i>Encaja</span><span><i style="background:#eab308"></i>Regular</span><span><i style="background:#ef4444"></i>No encaja</span><span><i style="background:rgba(220,240,228,.3)"></i>No influye</span></div>
-    ${head}
+    <div class="sy-head"><div><h4>${S.n}</h4><p class="sy-sub">${S.d}</p></div>${id==='equilibrado'?'':`<span class="sy-fit" style="color:${fitHex(F.fit)};border-color:${fitHex(F.fit)}44">${F.fit}%</span>`}</div>
+    ${F.fit<70?`<p class="sy-warn">${stylePenaltyTxt(id,F.fit)}</p>`:''}
     <div class="sy-sec sy-sec-row"><span>Cómo debería ser tu equipo</span>${F.rows.length?'<button class="ibtn" data-act="rq-info" aria-label="Información">i</button>':''}</div>
-    ${rows?`<div class="rqs">${rows}</div>`:'<p class="sy-desc">No exige atributos concretos: rinde igual con cualquier plantilla.</p>'}${F.fit<70?`<p class="sy-desc sy-warn">${stylePenaltyTxt(id,F.fit)}</p>`:''}
+    ${rows?`<div class="rqs">${rows}</div>`:'<p class="sy-desc">No exige atributos concretos: rinde igual con cualquier plantilla.</p>'}${off?`<p class="sy-note">${off} requisito${off>1?'s':''} no se aplica${off>1?'n':''} a esta formación.</p>`:''}
     <div class="sy-sec">Efecto con tu once actual</div>
     <div class="fxs">${['att','mid','def'].map(fxc).join('')}</div>
   </div>
