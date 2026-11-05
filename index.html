@@ -12312,10 +12312,10 @@ function engineProfile(t,lineup){
   const fin=units.FW.length?units.FW:atk;
   const gks=units.GK.length?units.GK:all;
   let control=wavg(mids,{PAS:.30,VIS:.25,TEC:.25,TRA:.20});
-  let attack=wavg(atk,{REG:.25,VEL:.20,DES:.25,REM:.20,TIR:.10});
+  let attack=wavg(atk,{REG:.25,VEL:.20,DES:.25,REM:.20,TEC:.10});
   let defense=wavg(def,{MAR:.30,ENT:.25,POS:.20,FUE:.15,RES:.10});
-  let finishing=wavg(fin,{REM:.45,SER:.25,TIR:.20,POS:.10});
-  let gk=wavg(gks,{REF:.35,COL:.25,BLO:.20,PAR:.10,ALC:.10});
+  let finishing=wavg(fin,{REM:.55,SER:.25,POS:.10,TEC:.10});
+  let gk=wavg(gks,{REF:.35,POS:.25,BLO:.20,ALC:.10,MAN:.10});
   const sy=styleEffect(t),mod=ENGINE_STYLE_FX[sy.id]||ENGINE_STYLE_FX.equilibrado;
   control*=sy.f.mid*mod.control;attack*=sy.f.att*mod.attack;defense*=sy.f.def*mod.defense;finishing*=sy.f.att;
   return{control,attack,defense,finishing,gk,style:sy.id};
