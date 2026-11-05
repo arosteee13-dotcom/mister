@@ -1181,7 +1181,18 @@ button.offer-h:hover b{color:var(--accent)}
 .ti-learn{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px;padding:7px 9px;border-radius:11px;background:rgba(220,240,228,.04);border:1px solid var(--line);font-size:11px;color:var(--muted)}
 .ti-learn b{color:var(--text)}
 .ti-learn .btn{height:26px;padding:0 8px;font-size:10px}
-.ti-learn-btn{width:100%;height:30px;margin-top:7px;font-size:11px}.role-select{width:100%;height:38px;border-radius:10px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font:600 12px var(--ui);padding:0 10px}
+.ti-learn-btn{width:100%;height:30px;margin-top:7px;font-size:11px}.role-dd{position:relative}
+.role-dd-btn{width:100%;height:42px;display:flex;align-items:center;gap:6px;padding:0 9px;border-radius:10px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);text-align:left}
+.role-dd-btn .role{flex:none}
+.role-dd-auto{font:600 10px var(--ui);color:var(--muted);margin-left:auto}
+.role-dd-btn>svg{width:14px;height:14px;flex:none;color:var(--muted)}
+.role-menu{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:30;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:12px;border:1px solid var(--line2);background:var(--surface2);box-shadow:0 14px 30px rgba(0,0,0,.45);max-height:min(360px,55vh);overflow:auto}
+.role-item{display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 7px;border-radius:8px;border:0;background:transparent;text-align:left;color:var(--text)}
+.role-item:hover,.role-item.sel{background:rgba(220,240,228,.06)}
+.role-item-l{font:600 11px var(--ui);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.role-item .role{flex:none;font-size:9.5px;padding:2px 7px}
+.role-check{margin-left:auto;color:var(--accent);font-weight:700;flex:none}
+.role-select{width:100%;height:38px;border-radius:10px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font:600 12px var(--ui);padding:0 10px}
 .ti-block{display:flex;flex-direction:column;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:13px;background:rgba(220,240,228,.03);margin:3px 0 2px}
 .ti-field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .ti-label{display:flex;justify-content:space-between;align-items:center;font:700 9px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
@@ -24174,8 +24185,10 @@ const posNote=f=>((f.ctx==='mine'||f.ctx==='fam')&&ppOf(f.p).length>1)?'<p class
 function roleManager(f){
   const p=f.p,own=f.ctx==='mine'||f.ctx==='fam',cur=pmRole(f);
   const auto=f.ctx==='mine'?roleIn(p,me().players):f.ctx==='fam'?roleIn(p,squadObj(f.club).players):cur;
-  const opts=`<option value=""${!p.role?' selected':''}>Automático · ${esc(auto)}</option>`+ROLES.map(r=>`<option value="${esc(r)}"${p.role===r?' selected':''}>${esc(r)}</option>`).join('');
-  return`<div class="subh sec-h" style="margin:16px 0 4px"><span>Rol en la plantilla</span><button class="ibtn" data-act="role-info" aria-label="Información">i</button></div><select class="role-select" data-role-select="1"${own?'':' disabled'} aria-label="Rol en la plantilla">${opts}</select>`;
+  const open=ui.roleOpen===p.id;
+  const autoItem=`<button class="role-item${!p.role?' sel':''}" data-act="role-pick" data-id="${p.id}" data-r=""> <span class="role-item-l">Automático</span>${roleChip(auto)}${!p.role?'<span class="role-check">✓</span>':''}</button>`;
+  const items=ROLES.map(r=>`<button class="role-item${p.role===r?' sel':''}" data-act="role-pick" data-id="${p.id}" data-r="${esc(r)}"><span class="role-item-l">${esc(r)}</span>${roleChip(r)}${p.role===r?'<span class="role-check">✓</span>':''}</button>`).join('');
+  return`<div class="subh sec-h" style="margin:16px 0 4px"><span>Rol en la plantilla</span><button class="ibtn" data-act="role-info" aria-label="Información">i</button></div><div class="role-dd"><button class="role-dd-btn" data-act="role-dd" data-id="${p.id}" aria-expanded="${open}">${roleChip(cur)}<span class="role-dd-auto">${p.role?'':'Automático'}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>${open?`<div class="role-menu">${autoItem}${items}</div>`:''}</div>`;
 }
 function trainingPanel(f){
   const p=f.p,own=f.ctx==='mine'||f.ctx==='fam';if(!own)return'';
@@ -25799,6 +25812,8 @@ const H={
   'pt-go'(){const e=startPosTraining(ui.pt.pid,ui.pt.pos);if(e){toast(e);return}toast('Entrenamiento iniciado');if(ui.ptBackSheet&&ui.devPid){ui.ptBackSheet=null;refreshDevSheet()}else{ui.ptBackSheet=null;closeSheet();renderPM();renderGame()}},
   'pt-cancel'(t){cancelPosTraining(t.dataset.id);renderPM();renderGame()},
   'fac-up'(t){const e=startWork(t.dataset.k);toast(e||'Obras iniciadas');renderGame()},
+  'role-dd'(t){const id=t.dataset.id;ui.roleOpen=ui.roleOpen===id?null:id;renderPM()},
+  'role-pick'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;const r=t.dataset.r;if(r)f.p.role=r;else delete f.p.role;f.p.disc=0;ui.roleOpen=null;if(f.ctx==='mine')fixLineup(me());saveGame();renderPM();renderGame()},
   'set-role'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;const r=t.dataset.r;if(r)f.p.role=r;else delete f.p.role;f.p.disc=0;if(f.ctx==='mine')fixLineup(me());saveGame();renderPM();renderGame()},
   'wf-toggle'(){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;const p=f.p,w=weakInfo(p);if(!w||w.weak>=5)return;if(p.wf==null)p.wf=w.weak;p.wfTrain=!p.wfTrain;saveGame();renderPM()},
   'ti-set'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;f.p.ti=t.dataset.v;saveGame();renderPM()},
