@@ -916,7 +916,12 @@ button.offer-h:hover b{color:var(--accent)}
 .stats div{padding:0 10px;border-left:1px solid var(--line)}
 .stats div:first-child{padding-left:0;border-left:0}
 .stats small{display:block;font-size:12px;color:var(--muted)}
-.stats b{font:600 18px var(--display)}
+.stats b{font:600 18px var(--display)}.fin-stats{grid-template-columns:repeat(2,1fr);gap:0 6px;border-top:0;margin:0;padding:0}
+.fin-stats div{padding:8px 10px;border-left:1px solid var(--line)}
+.fin-stats div:nth-child(odd){border-left:0;padding-left:0}
+.fin-stats div:nth-child(n+3){border-top:1px solid var(--line)}
+.fin-stats small{font-size:10px}
+.fin-stats b{font-size:17px}
 .card{border-radius:18px;padding:18px;background:var(--surface);border:1px solid var(--line)}
 .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
 .fin-h{width:100%;background:none;border:0;padding:0;margin-bottom:12px;font:inherit;color:inherit;cursor:pointer;align-items:center}
@@ -25080,7 +25085,7 @@ home(){
   }
   const FT=ensureFinTotal();
   const finInc=FT.gate+FT.transferIn+FT.prizes,finExp=FT.wages+FT.transferOut+FT.facilities,finBal=finInc-finExp;
-  const fin=`<div class="card"><button class="card-h fin-h" data-act="fin-detail"><h3>Finanzas</h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="stats" style="border:0;margin:0;padding:0"><div><small>Salarios/sem.</small><b class="fin-amt">${fmtK(wageBill())}</b></div><div><small>Masa anual</small><b class="fin-amt">${fmtM(wageBill()*52/1000)}</b></div><div><small>Balance</small><b class="fin-amt ${finBal<0?'bad':'good'}">${fmtM(finBal)}</b></div><div><small>Ingresos</small><b class="good fin-amt">${fmtM(finInc)}</b></div></div></div>`;
+  const fin=`<div class="card"><button class="card-h fin-h" data-act="fin-detail"><h3>Finanzas</h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="stats fin-stats"><div><small>Salarios/sem.</small><b class="fin-amt">${fmtK(wageBill())}</b></div><div><small>Masa anual</small><b class="fin-amt">${fmtM(wageBill()*52/1000)}</b></div><div><small>Balance</small><b class="fin-amt ${finBal<0?'bad':'good'}">${fmtM(finBal)}</b></div><div><small>Ingresos</small><b class="good fin-amt">${fmtM(finInc)}</b></div></div></div>`;
   const offs=[];me().players.forEach(p=>{(p.offers||[]).forEach(o=>offs.push({p,o}));(p.loanOffers||[]).forEach(o=>offs.push({p,o,loan:1}))});famList().forEach(f=>f.players.forEach(p=>(p.loanOffers||[]).forEach(o=>offs.push({p,o,loan:1}))));
   const offCard=offs.length?`<div class="card"><div class="card-h"><h3>Ofertas de traspaso</h3><span>${offs.length} pendiente${offs.length>1?'s':''}</span></div>${offs.slice(0,5).map(x=>`<button class="cupline" style="width:100%;text-align:left" data-act="pl-act" data-id="${x.p.id}"><b>${esc(x.p.n)}</b><span>${x.loan?'Cesión en '+esc(cname(x.o.to))+', '+esc(x.o.role.toLowerCase()):esc(cname(x.o.from))+': '+fmtM(x.o.amt)}</span></button>`).join('')}</div>`:'';
   return`<div class="hero"><div class="hero-kicker">${flagHTML(state.country)} ${divName(state.country,state.div)}</div>
