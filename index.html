@@ -672,7 +672,7 @@ button.foc.sel{opacity:1;background:var(--accent-soft);color:var(--accent);box-s
 .mv-div.down{color:#e57373}
 .pm-head{display:flex;justify-content:space-between;align-items:center}
 .pm-name{font:700 23px/1.12 var(--display);letter-spacing:-.025em;margin:14px 0 0}
-.pm-name span{display:block}
+.pm-name span{display:block;overflow-wrap:anywhere}
 .pm-top{display:flex;align-items:center;gap:14px;margin-top:14px}
 .pm-top .pm-name{margin:0;min-width:0}
 .pm-photo{width:64px;height:64px;flex:none;border-radius:16px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(160deg,#1d2a24,#0b1210);border:1px solid var(--line2)}
@@ -25211,7 +25211,7 @@ function renderPM(){
   if(!ui.pm)return;const f=pmFind();if(!f){closePlayer();return}
   const role=pmRole(f),p=f.p,v=ui.pm.view,canAct=!!state&&f.ctx!=='other'&&f.ctx!=='market'&&f.ctx!=='academy',nOff=((p.offers||[]).length?1:0)+((p.loanOffers||[]).length?1:0)+(contractDue(p)?1:0);
   const sur=surname(p.n),given=p.n.slice(0,p.n.length-sur.length).trim();
-  const nmHTML=given?`<span>${esc(given)}</span><span>${esc(sur)}</span>`:`<span>${esc(p.n)}</span>`;
+  const nmHTML=`<span>${esc(p.n)}</span>`;
   const head=`<div class="pm-head">${posChip(p)}<div class="pm-tags">${roleChip(role)}${f.ctx==='market'?`<span class="tag">${esc(p.free?'Agente libre':cname(p.from))}</span>`:tagsHTML(p)}</div><button class="cc-x" data-act="pm-close" aria-label="Cerrar">${xIcon}</button></div><div class="pm-top"><div class="pm-photo">${avatarHTML(p)}</div><h3 class="pm-name">${nmHTML}</h3></div>`;
   const tabs=`<div class="subtabs six">${PM_TABS.map(([k,ic,l])=>`<button class="${v===k?'on':''}" data-act="pm-tab" data-v="${k}" aria-label="${l}" title="${l}">${ic}</button>`).join('')}</div>`;
   const PM_VIEWS={stats:pmSeason,hist:pmHistoria,mgmt:pmMgmt,pos:pmPositions};
