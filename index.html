@@ -1021,7 +1021,7 @@ button.offer-h:hover b{color:var(--accent)}
 .pc-meta .tag{font-size:10.5px;padding:1px 7px}
 .bad{color:var(--bad)}
 .good{color:#66bb6a}
-.pb{display:inline-grid;place-items:center;width:34px;height:22px;border-radius:7px;font:600 11px var(--ui)}
+.pb{display:inline-grid;place-items:center;width:34px;height:22px;border-radius:7px;font:600 11px var(--ui)}.pb-btn{cursor:pointer;padding:0;border:0}.pb-btn.sec{border:1px solid transparent}
 .pb-GK{background:rgba(232,184,102,.16);color:var(--amber)}
 .pb-DF{background:rgba(143,180,255,.15);color:var(--blue)}
 .pb-MD{background:rgba(159,230,189,.14);color:var(--accent)}
@@ -4540,7 +4540,7 @@ ACCR:'Wham Stadium',BART:'The Hive Stadium',BRRO:'Memorial Stadium',CHTO:'Whaddo
  };
 Object.assign(STADIUM,{ABHA:'Prince Sultan bin Abdulaziz Stadium',AHLI:'King Abdullah Sports City',ADIR:'Prince Turki bin Abdul Aziz Stadium',ETIF:'Al-Ettifaq Club Stadium',FAIS:'Al-Majma\'ah Sports City',FATH:'Al-Fateh Club Stadium',FAYH:'Al-Majma\'ah Sports City',HAZM:'Al-Hazem Club Stadium',HILA:'Kingdom Arena',ITTI:'King Abdullah Sports City',KHAL:'Prince Mohamed bin Fahd Stadium',KHOL:'Al-Hazem Club Stadium',NASR:'Al-Awwal Park',QADS:'Prince Mohamed bin Fahd Stadium',RIYA:'Prince Turki bin Abdul Aziz Stadium',SHAB:'Al-Shabab Club Stadium',TAAW:'King Abdullah Sport City Stadium',NEOM:'King Khalid Sport City Stadium'});
 const stadiumOf=id=>STADIUM[id]||'Estadio municipal';
-const PP_DEFAULT={GK:[['POR']],DF:[['DFC'],['LD','DFC'],['LI','CAI'],['DFC','MCD'],['LD','CAD'],['CAI','MI'],['CAD','MD']],MD:[['MC','MCD'],['MCO','MC'],['MC','MI'],['MCD','MC'],['MD','MC']],FW:[['DC'],['EI','DC'],['ED','MD'],['DC','MCO'],['EI','ED']]};
+const PP_DEFAULT={GK:[['POR']],DF:[['DFC'],['LD','DFC'],['LI'],['DFC','MCD'],['LD'],['LI','MI'],['LD','MD']],MD:[['MC','MCD'],['MCO','MC'],['MC','MI'],['MCD','MC'],['MD','MC']],FW:[['DC'],['EI','DC'],['ED','MD'],['DC','MCO'],['EI','ED']]};
 const PPC=new Map();
 function ppOf(p){
   if(p.pp&&p.pp.length)return p.pp;
@@ -4548,15 +4548,15 @@ function ppOf(p){
   if(!v||v.g!==p.pos){const o=PP_DEFAULT[p.pos]||[['MC']];v={g:p.pos,a:o[hashStr(String(p.id))%o.length]};PPC.set(p.id,v)}
   return v.a;
 }
-const POS_G={POR:'GK',LI:'DF',CAI:'DF',DFC:'DF',LD:'DF',CAD:'DF',MCD:'MD',MC:'MD',MCO:'MD',MI:'MD',MD:'MD',EI:'FW',ED:'FW',DC:'FW'};
-const POS_ORD={POR:0,DFC:1,LI:2,CAI:3,LD:4,CAD:5,MCD:6,MC:7,MCO:8,MI:9,MD:10,EI:11,ED:12,DC:13};
+const POS_G={POR:'GK',LI:'DF',DFC:'DF',LD:'DF',MCD:'MD',MC:'MD',MCO:'MD',MI:'MD',MD:'MD',EI:'FW',ED:'FW',DC:'FW'};
+const POS_ORD={POR:0,DFC:1,LI:2,LD:4,MCD:6,MC:7,MCO:8,MI:9,MD:10,EI:11,ED:12,DC:13};
 const POS_COL={GK:'#e8b866',DF:'#8fb4ff',MD:'#9fe6bd',FW:'#f08c7c'};
 const posCol=l=>POS_COL[POS_G[l]]||'#9fe6bd';
 const posChip=p=>{const l=ppOf(p)[0],c=posCol(l);return`<span class="pb" style="color:${c};background:${c}26">${l}</span>`};
 /* afinidad entre posiciones: en una posicion aprendida (principal o secundaria) rinde al 100 % */
 const SIM={};
 [['LD','LI',.86],['LD','MD',.93],['LI','MI',.93],['MD','ED',.94],['MI','EI',.94],['MD','MC',.93],['MI','MC',.93],['MC','MCD',.96],['MC','MCO',.96],['MCD','DFC',.92],['MCD','MCO',.92],['MCO','DC',.93],['MCO','ED',.92],['MCO','EI',.92],['DC','EI',.93],['DC','ED',.93],['EI','ED',.9],['DFC','LD',.9],['DFC','LI',.9],['LD','MCD',.88],['LI','MCD',.88],['MI','MD',.9],['MI','ED',.9],['MD','EI',.9]].forEach(([a,b,v])=>{SIM[a+'|'+b]=v;SIM[b+'|'+a]=v});
-Object.assign(SIM,{'LI|CAI':.96,'CAI|LI':.96,'LD|CAD':.96,'CAD|LD':.96,'CAI|MI':.92,'MI|CAI':.92,'CAD|MD':.92,'MD|CAD':.92,'CAI|EI':.82,'EI|CAI':.82,'CAD|ED':.82,'ED|CAD':.82,'CAI|CAD':.8,'CAD|CAI':.8});
+Object.assign(SIM,{});
 function simPos(a,b){
   if(a===b)return 1;if(SIM[a+'|'+b])return SIM[a+'|'+b];
   const ga=POS_G[a],gb=POS_G[b];if(ga==='GK'||gb==='GK')return .3;if(ga===gb)return .86;
@@ -4593,7 +4593,7 @@ function baseFam(p,pos){
 const REAL_CLUB_OV={
   'Rodri@FCB':{
     FM:{"CEN":8,"REG":13,"REM":13,"PTO":15,"CAB":13,"TLE":15,"MAR":13,"PAS":16,"ENT":17,"TEC":15,"AGR":13,"ANT":17,"VAL":15,"SER":20,"CON":17,"DEC":18,"DET":16,"TAL":9,"LID":14,"DES":14,"POS":18,"TRA":16,"VIS":16,"SAC":16,"ACE":12,"AGI":12,"EQU":12,"SLT":16,"FFN":16,"VEL":14,"RES":17,"FUE":16,"COR":6,"TLB":8,"SLA":7,"PEN":11},
-    POS:{"DC":11,"EI":0,"MCO":0,"ED":0,"MI":0,"MC":11,"MD":0,"CAI":0,"MCD":20,"CAD":0,"LI":0,"LD":0,"POR":0},
+ POS:{"DC":11,"EI":0,"MCO":0,"ED":0,"MI":0,"MC":11,"MD":0,"MCD":20,"LI":0,"LD":0,"POR":0},
     CAPS:{"caps":70,"goals":4},
     WEAK:{"foot":"Right","weak":4},
     CAREER:[{"y":2025,"club":"Man City","comp":"Premier League","apps":21,"goals":1},{"y":2024,"club":"Man City","comp":"Premier League","apps":3,"goals":0},{"y":2023,"club":"Man City","comp":"Premier League","apps":34,"goals":8},{"y":2022,"club":"Man City","comp":"Premier League","apps":36,"goals":2},{"y":2021,"club":"Man City","comp":"Premier League","apps":33,"goals":7},{"y":2020,"club":"Man City","comp":"Premier League","apps":34,"goals":2},{"y":2019,"club":"Man City","comp":"Premier League","apps":35,"goals":3},{"y":2018,"club":"A. Madrid","comp":"LaLiga","apps":34,"goals":3},{"y":2017,"club":"Villarreal","comp":"LaLiga","apps":37,"goals":1},{"y":2016,"club":"Villarreal","comp":"LaLiga","apps":23,"goals":0},{"y":2015,"club":"Villarreal B","comp":"Spanish Second Division B3","apps":32,"goals":1},{"y":2015,"club":"Villarreal","comp":"LaLiga","apps":3,"goals":0},{"y":2014,"club":"Villarreal C","comp":"Spanish Third Division Group 6","apps":1,"goals":0},{"y":2014,"club":"Villarreal B","comp":"Spanish Second Division B3","apps":7,"goals":0},{"y":2013,"club":"Villarreal","comp":"LaLiga","apps":0,"goals":0},{"y":2012,"club":"Villarreal","comp":"LaLiga 2","apps":0,"goals":0},{"y":2011,"club":"A. Madrid","comp":"LaLiga","apps":0,"goals":0}]
@@ -8332,7 +8332,7 @@ const POS_ATTR={
   DC:{TIR:.35,FÍS:.2,REG:.15,RIT:.15,PAS:.15},EI:{RIT:.3,REG:.3,TIR:.2,PAS:.2},ED:{RIT:.3,REG:.3,TIR:.2,PAS:.2},
   MCO:{PAS:.35,REG:.3,TIR:.2,RIT:.15},MC:{PAS:.4,REG:.2,FÍS:.2,DEF:.2},MCD:{DEF:.4,PAS:.25,FÍS:.25,RIT:.1},
   MI:{RIT:.3,PAS:.3,REG:.25,FÍS:.15},MD:{RIT:.3,PAS:.3,REG:.25,FÍS:.15},
-  LI:{RIT:.3,DEF:.35,FÍS:.2,PAS:.15},LD:{RIT:.3,DEF:.35,FÍS:.2,PAS:.15},CAI:{RIT:.25,DEF:.3,FÍS:.2,PAS:.25},CAD:{RIT:.25,DEF:.3,FÍS:.2,PAS:.25},DFC:{DEF:.5,FÍS:.35,RIT:.15}
+ LI:{RIT:.3,DEF:.35,FÍS:.2,PAS:.15},LD:{RIT:.3,DEF:.35,FÍS:.2,PAS:.15},DFC:{DEF:.5,FÍS:.35,RIT:.15}
 };
 /* peso de cada atributo para un jugador: manda su posición principal, algo menos las secundarias y, si está entrenando una, esa pesa mucho */
 function attrFocus(p){
@@ -8897,15 +8897,15 @@ function boardSeasonReview(){
 const FORMS={
  '4-4-2':[['GK',50,90,'POR'],['DF',15,71,'LI'],['DF',38,75,'DFC'],['DF',62,75,'DFC'],['DF',85,71,'LD'],['MD',15,48,'MI'],['MD',38,52,'MC'],['MD',62,52,'MC'],['MD',85,48,'MD'],['FW',36,22,'DC'],['FW',64,22,'DC']],
  '4-3-3':[['GK',50,90,'POR'],['DF',15,71,'LI'],['DF',38,75,'DFC'],['DF',62,75,'DFC'],['DF',85,71,'LD'],['MD',27,50,'MC'],['MD',50,55,'MCD'],['MD',73,50,'MC'],['FW',18,24,'EI'],['FW',50,19,'DC'],['FW',82,24,'ED']],
- '5-2-3':[['GK',50,90,'POR'],['DF',13,58,'CAI'],['DF',31,71,'DFC'],['DF',50,74,'DFC'],['DF',69,71,'DFC'],['DF',87,58,'CAD'],['MD',37,54,'MCD'],['MD',63,54,'MCD'],['FW',18,24,'EI'],['FW',50,18,'DC'],['FW',82,24,'ED']],
+ '5-2-3':[['GK',50,90,'POR'],['DF',13,58,'LI'],['DF',31,71,'DFC'],['DF',50,74,'DFC'],['DF',69,71,'DFC'],['DF',87,58,'LD'],['MD',37,54,'MCD'],['MD',63,54,'MCD'],['FW',18,24,'EI'],['FW',50,18,'DC'],['FW',82,24,'ED']],
  '3-4-1-2':[['GK',50,90,'POR'],['DF',26,71,'DFC'],['DF',50,74,'DFC'],['DF',74,71,'DFC'],['MD',13,50,'MI'],['MD',33,56,'MC'],['MD',50,43,'MCO'],['MD',67,56,'MC'],['MD',87,50,'MD'],['FW',36,22,'DC'],['FW',64,22,'DC']],
-  '5-3-2':[['GK',50,90,'POR'],['DF',13,58,'CAI'],['DF',31,71,'DFC'],['DF',50,74,'DFC'],['DF',69,71,'DFC'],['DF',87,58,'CAD'],['MD',27,49,'MC'],['MD',50,54,'MCD'],['MD',73,49,'MC'],['FW',36,22,'DC'],['FW',64,22,'DC']],
-  '5-4-1':[['GK',50,90,'POR'],['DF',13,58,'CAI'],['DF',31,71,'DFC'],['DF',50,74,'DFC'],['DF',69,71,'DFC'],['DF',87,58,'CAD'],['MD',13,40,'MI'],['MD',37,52,'MC'],['MD',63,52,'MC'],['MD',87,40,'MD'],['FW',50,20,'DC']],
+  '5-3-2':[['GK',50,90,'POR'],['DF',13,58,'LI'],['DF',31,71,'DFC'],['DF',50,74,'DFC'],['DF',69,71,'DFC'],['DF',87,58,'LD'],['MD',27,49,'MC'],['MD',50,54,'MCD'],['MD',73,49,'MC'],['FW',36,22,'DC'],['FW',64,22,'DC']],
+  '5-4-1':[['GK',50,90,'POR'],['DF',13,58,'LI'],['DF',31,71,'DFC'],['DF',50,74,'DFC'],['DF',69,71,'DFC'],['DF',87,58,'LD'],['MD',13,40,'MI'],['MD',37,52,'MC'],['MD',63,52,'MC'],['MD',87,40,'MD'],['FW',50,20,'DC']],
  '4-2-3-1':[['GK',50,90,'POR'],['DF',15,71,'LI'],['DF',38,75,'DFC'],['DF',62,75,'DFC'],['DF',85,71,'LD'],['MD',37,57,'MCD'],['MD',63,57,'MCD'],['MD',14,40,'MI'],['MD',50,41,'MCO'],['MD',86,40,'MD'],['FW',50,19,'DC']],
  '4-2-1-3':[['GK',50,90,'POR'],['DF',15,71,'LI'],['DF',38,75,'DFC'],['DF',62,75,'DFC'],['DF',85,71,'LD'],['MD',37,57,'MCD'],['MD',63,57,'MCD'],['MD',50,42,'MCO'],['FW',15,25,'EI'],['FW',50,18,'DC'],['FW',85,25,'ED']],
  '3-4-2-1':[['GK',50,90,'POR'],['DF',26,71,'DFC'],['DF',50,74,'DFC'],['DF',74,71,'DFC'],['MD',13,52,'MI'],['MD',37,56,'MC'],['MD',63,56,'MC'],['MD',87,52,'MD'],['MD',36,36,'MCO'],['MD',64,36,'MCO'],['FW',50,18,'DC']],
   '3-1-4-2':[['GK',50,90,'POR'],['DF',24,74,'DFC'],['DF',50,74,'DFC'],['DF',76,74,'DFC'],['MD',13,44,'MI'],['MD',33,48,'MC'],['MD',50,58,'MCD'],['MD',67,48,'MC'],['MD',87,44,'MD'],['FW',36,22,'DC'],['FW',64,22,'DC']],
- '5-2-1-2':[['GK',50,90,'POR'],['DF',13,58,'CAI'],['DF',31,71,'DFC'],['DF',50,74,'DFC'],['DF',69,71,'DFC'],['DF',87,58,'CAD'],['MD',33,52,'MC'],['MD',50,36,'MCO'],['MD',67,52,'MC'],['FW',36,18,'DC'],['FW',64,18,'DC']],
+ '5-2-1-2':[['GK',50,90,'POR'],['DF',13,58,'LI'],['DF',31,71,'DFC'],['DF',50,74,'DFC'],['DF',69,71,'DFC'],['DF',87,58,'LD'],['MD',33,52,'MC'],['MD',50,36,'MCO'],['MD',67,52,'MC'],['FW',36,18,'DC'],['FW',64,18,'DC']],
  '4-1-4-1':[['GK',50,90,'POR'],['DF',15,71,'LI'],['DF',38,75,'DFC'],['DF',62,75,'DFC'],['DF',85,71,'LD'],['MD',13,42,'MI'],['MD',36,44,'MC'],['MD',50,60,'MCD'],['MD',64,44,'MC'],['MD',87,42,'MD'],['FW',50,20,'DC']],
   '4-5-1':[['GK',50,90,'POR'],['DF',15,71,'LI'],['DF',38,75,'DFC'],['DF',62,75,'DFC'],['DF',85,71,'LD'],['MD',13,42,'MI'],['MD',30,50,'MC'],['MD',50,60,'MCD'],['MD',70,50,'MC'],['MD',87,42,'MD'],['FW',50,20,'DC']],
   '3-4-3':[['GK',50,90,'POR'],['DF',24,74,'DFC'],['DF',50,74,'DFC'],['DF',76,74,'DFC'],['MD',13,52,'MI'],['MD',37,56,'MC'],['MD',63,56,'MC'],['MD',87,52,'MD'],['FW',18,24,'EI'],['FW',50,19,'DC'],['FW',82,24,'ED']],
@@ -12412,7 +12412,7 @@ function xiPlayers(t){const m=new Map(t.players.map(p=>[p.id,p]));return t.lineu
 /* ===================== sistemas de juego ===================== */
 /* Cada sistema exige ciertos atributos a ciertas zonas del once. El "encaje" (0-100) mide cuánto se acerca tu once a lo que pide el sistema:
    con buen encaje el sistema da ventaja; con mal encaje, penaliza. fx: [efecto fijo, efecto según el encaje] sobre ataque, medio y defensa. */
-const STYLE_GROUPS={CEN:['MCD','MC','MCO'],BAN:['MI','MD','EI','ED'],BANDA:['LI','LD','CAI','CAD','EI','ED'],LAT:['LI','LD','CAI','CAD'],DEL:['DC','EI','ED'],DC:['DC'],DFC:['DFC'],DEF:['LI','DFC','LD','CAI','CAD'],PIV:['MCD','MC']};
+const STYLE_GROUPS={CEN:['MCD','MC','MCO'],BAN:['MI','MD','EI','ED'],BANDA:['LI','LD','EI','ED'],LAT:['LI','LD'],DEL:['DC','EI','ED'],DC:['DC'],DFC:['DFC'],DEF:['LI','DFC','LD'],PIV:['MCD','MC']};
 const GROUP_LBL={CEN:'centro del campo',BAN:'bandas',BANDA:'bandas',LAT:'laterales',DEL:'delantera',DC:'delantero centro',DFC:'centrales',DEF:'defensa',PIV:'pivotes'};
 const STYLE_ATTRS={
   PAS:['PAS','VIS','TEC'],
@@ -12574,7 +12574,7 @@ function calcularEncaje(t,id){return styleFit(t,id).fit}
 /* atributos destacados por puesto para el sistema elegido */
 const POS_STYLE_DEFAULT={
  POR:['REF','POS','BLO'],DFC:['MAR','ENT','FUE'],LI:['VEL','PAS','REG'],LD:['VEL','PAS','REG'],
- CAI:['VEL','PAS','REG'],CAD:['VEL','PAS','REG'],MCD:['MAR','PAS','FUE'],MC:['PAS','VIS','TEC'],
+ MCD:['MAR','PAS','FUE'],MC:['PAS','VIS','TEC'],
  MCO:['PAS','VIS','REG'],MI:['REG','VEL','PAS'],MD:['REG','VEL','PAS'],EI:['REG','VEL','REM'],
  ED:['REG','VEL','REM'],DC:['REM','FUE','POS']
 };
@@ -13853,7 +13853,7 @@ const FULL_NAME={
 function fullNameOf(p){return FULL_NAME[p.n]||p.n}
 /* vista de táctica (campo + suplentes [+ reservas]). La usan la pestaña Táctica de la plantilla y la táctica en directo */
 /* ===== ENCAJE POR POSICIÓN: lo bien que rinde un jugador en un hueco según los atributos que ese puesto pide ===== */
-const SLOT_NAME={POR:'Portero',DFC:'Central',LI:'Lateral izquierdo',LD:'Lateral derecho',CAI:'Carrilero izquierdo',CAD:'Carrilero derecho',MCD:'Mediocentro defensivo',MC:'Mediocentro',MCO:'Mediapunta',MI:'Interior izquierdo',MD:'Interior derecho',EI:'Extremo izquierdo',ED:'Extremo derecho',DC:'Delantero centro'};
+const SLOT_NAME={POR:'Portero',DFC:'Central',LI:'Lateral izquierdo',LD:'Lateral derecho',MCD:'Mediocentro defensivo',MC:'Mediocentro',MCO:'Mediapunta',MI:'Interior izquierdo',MD:'Interior derecho',EI:'Extremo izquierdo',ED:'Extremo derecho',DC:'Delantero centro'};
 function slotRating(p,code){
   let base;
   if(code==='POR')base=p.pos==='GK'?gkScore(p):p.ovr*.3;
@@ -13891,13 +13891,12 @@ const R=(id,n,d,k)=>({id,n,d,k});
 const ROLES_POS={
  POR:[R('por','Portero','Para y despeja lo básico.',['REF','BLO','MAN','COM','POS']),R('lib','Portero líbero','Sale del área y juega con los pies.',['REF','SAL','PAS','DEC','ANT']),R('sal','Portero de salidas','Domina el área y el juego aéreo.',['ALC','MAN','SAL','COM','REF'])],
  DFC:[R('dfc','Central','Defiende su zona sin riesgos.',['MAR','ENT','CAB','POS','FUE']),R('sdp','Central con salida','Saca el balón jugado desde atrás.',['PAS','TEC','PTO','MAR','POS']),R('stp','Stopper','Sale a cortar al delantero.',['ENT','AGR','VAL','CAB','FUE']),R('cob','Central de cobertura','Se queda atrás y corrige.',['ANT','POS','VEL','MAR','CON'])],
- LI:null,LD:null,CAI:null,CAD:null,MCD:null,MC:null,MCO:null,MI:null,MD:null,EI:null,ED:null,DC:null
+ LI:null,LD:null,MCD:null,MC:null,MCO:null,MI:null,MD:null,EI:null,ED:null,DC:null
 };
 const _LAT=[R('lat','Lateral','Equilibrado entre defender y subir.',['MAR','ENT','VEL','RES','POS']),R('lof','Lateral ofensivo','Sube hasta línea de fondo y centra.',['CEN','VEL','RES','REG','ACE']),R('lin','Lateral interior','Se mete al centro a construir.',['PAS','TEC','POS','TRA','ENT'])];
-const _CAR=[R('car','Carrilero','Recorre toda la banda.',['CEN','VEL','RES','REG','SAC']),R('cdf','Carrilero defensivo','Prioriza cerrar su banda.',['ENT','MAR','RES','SAC','POS'])];
 const _INT=[R('ban','Mediocentro de banda','Abre el juego y centra.',['CEN','PAS','RES','SAC','TRA']),R('int','Interior','Llega al área desde dentro.',['PAS','SAC','TRA','RES','DES']),R('iof','Interior ofensivo','Se une al ataque y regatea.',['DES','TEC','REG','REM','ACE'])];
 const _EXT=[R('ext','Extremo','Gana la línea de fondo y centra.',['CEN','REG','VEL','ACE','AGI']),R('exi','Extremo interior','Corta hacia dentro y remata.',['REG','REM','TEC','DES','ACE']),R('dba','Delantero de banda','Ataca el área desde la banda.',['REG','REM','VEL','DES','SER'])];
-ROLES_POS.LI=ROLES_POS.LD=_LAT;ROLES_POS.CAI=ROLES_POS.CAD=_CAR;ROLES_POS.MI=ROLES_POS.MD=_INT;ROLES_POS.EI=ROLES_POS.ED=_EXT;
+ROLES_POS.LI=ROLES_POS.LD=_LAT;ROLES_POS.MI=ROLES_POS.MD=_INT;ROLES_POS.EI=ROLES_POS.ED=_EXT;
 ROLES_POS.MCD=[R('anc','Ancla','Protege a la defensa sin moverse.',['POS','MAR','ANT','ENT','SAC']),R('mcd','Mediocentro defensivo','Recupera y distribuye.',['ENT','MAR','PAS','SAC','TRA']),R('reg','Regista','Dirige el juego desde atrás.',['PAS','VIS','TEC','DEC','SER'])];
 ROLES_POS.MC=[R('mc','Centrocampista','Trabaja en las dos áreas.',['PAS','ENT','TRA','SAC','RES']),R('b2b','Box to box','Llega de área a área.',['RES','SAC','DES','PAS','FUE']),R('org','Organizador','Marca el ritmo del equipo.',['PAS','VIS','DEC','TEC','SER'])];
 ROLES_POS.MCO=[R('mco','Mediapunta','Busca espacios entre líneas.',['DES','PAS','TEC','REG','SER']),R('eng','Enganche','Crea juego desde su zona.',['VIS','PAS','TEC','DEC','REG']),R('sdl','Segundo delantero','Se suma al remate.',['REM','DES','ACE','SER','ANT'])];
@@ -13946,7 +13945,7 @@ function tacticsView(o){
   <div class="card bnc"><div class="card-h"><h3>Suplentes</h3><span>${o.subsSub}</span></div><div class="slots5">${o.subs.map(tk).join('')}${empt}</div></div>${res}`;
 }
 /* ===== TÁCTICA EN DIRECTO: la misma pantalla que la pestaña Táctica (formación, sistema, campo y suplentes, sin reservas) ===== */
-const LV_POS_ORDER=['POR','CAI','LI','DFC','LD','CAD','MCD','MC','MI','MCO','MD','EI','DC','ED'];
+const LV_POS_ORDER=['POR','LI','DFC','LD','MCD','MC','MI','MCO','MD','EI','DC','ED'];
 function lvBenchSort(a,b){const r=p=>{const i=LV_POS_ORDER.indexOf(ppOf(p)[0]);return i<0?99:i};return r(a)-r(b)||b.ovr-a.ovr}
 /* Los cambios se hacen sobre un BORRADOR (ui.ltDraft) y solo se confirman al pulsar la flecha de volver:
    mientras tanto puedes retocar lo que quieras, y si dejas a un jugador donde estaba, ese cambio no cuenta. */
@@ -14656,7 +14655,7 @@ function mktEntries(f){
   });
   return out;
 }
-const MKT_POS=[['Porteros',[['POR','Portero (POR)']]],['Defensas',[['LI','Lateral izquierdo (LI)'],['CAI','Carrilero izquierdo (CAI)'],['DFC','Defensa central (DFC)'],['LD','Lateral derecho (LD)'],['CAD','Carrilero derecho (CAD)']]],['Centrocampistas',[['MCD','Mediocentro defensivo (MCD)'],['MC','Mediocentro (MC)'],['MCO','Mediapunta (MCO)'],['MI','Medio izquierdo (MI)'],['MD','Medio derecho (MD)']]],['Delanteros',[['EI','Extremo izquierdo (EI)'],['ED','Extremo derecho (ED)'],['DC','Delantero centro (DC)']]]];
+const MKT_POS=[['Porteros',[['POR','Portero (POR)']]],['Defensas',[['LI','Lateral izquierdo (LI)'],['DFC','Defensa central (DFC)'],['LD','Lateral derecho (LD)']]],['Centrocampistas',[['MCD','Mediocentro defensivo (MCD)'],['MC','Mediocentro (MC)'],['MCO','Mediapunta (MCO)'],['MI','Medio izquierdo (MI)'],['MD','Medio derecho (MD)']]],['Delanteros',[['EI','Extremo izquierdo (EI)'],['ED','Extremo derecho (ED)'],['DC','Delantero centro (DC)']]]];
 function mktSheetHTML(){
   const f=ui.mkt,fams=new Set(famIds());
   /* país de la liga -> liga -> equipo: cada nivel solo se activa cuando se ha elegido el anterior */
@@ -24952,10 +24951,10 @@ function pmPalmares(f){
   }
   return seg+body;
 }
-const POS_FULL={POR:'Portero',LI:'Lateral izq.',CAI:'Carrilero izq.',DFC:'Central',LD:'Lateral der.',CAD:'Carrilero der.',MCD:'Mediocentro def.',MC:'Centrocampista',MCO:'Mediapunta',MI:'Interior izq.',MD:'Interior der.',EI:'Extremo izq.',ED:'Extremo der.',DC:'Delantero centro'};
+const POS_FULL={POR:'Portero',LI:'Lateral izq.',DFC:'Central',LD:'Lateral der.',MCD:'Mediocentro def.',MC:'Centrocampista',MCO:'Mediapunta',MI:'Interior izq.',MD:'Interior der.',EI:'Extremo izq.',ED:'Extremo der.',DC:'Delantero centro'};
 /* coordenadas del campo horizontal: la portería propia queda a la izquierda */
 /* 6 columnas con la misma separación (32) para que el portero no quede pegado a la defensa */
-const POSMAP={POR:[10,50],DFC:[42,50],LI:[42,28],CAI:[74,28],LD:[42,72],CAD:[74,72],MCD:[74,50],MC:[106,50],MI:[106,28],MD:[106,72],MCO:[138,50],EI:[138,28],DC:[170,50],ED:[138,72]};
+const POSMAP={POR:[10,50],DFC:[42,50],LI:[42,28],LD:[42,72],MCD:[74,50],MC:[106,50],MI:[106,28],MD:[106,72],MCO:[138,50],EI:[138,28],DC:[170,50],ED:[138,72]};
 /* competencia en cada posición: color en vez de número */
 function posMapDiagram(p){
   const fam=pfOf(p),main=ppOf(p)[0];
@@ -25019,7 +25018,7 @@ function starsHTML(n,cls){
   return`<span class="stars" title="${n} de 5">${out}</span>`;
 }
 /* los 3 atributos que más definen a cada posición */
-const KEY_ATTRS={POR:['REF','BLO','MAN'],DFC:['MAR','POS','ENT'],LI:['VEL','ENT','CEN'],CAI:['VEL','ENT','CEN'],LD:['VEL','ENT','CEN'],CAD:['VEL','ENT','CEN'],MCD:['ENT','POS','PAS'],MC:['PAS','VIS','DEC'],MCO:['VIS','TEC','PAS'],MI:['CEN','REG','VEL'],MD:['CEN','REG','VEL'],EI:['REG','VEL','CEN'],ED:['REG','VEL','CEN'],DC:['REM','DES','CAB']};
+const KEY_ATTRS={POR:['REF','BLO','MAN'],DFC:['MAR','POS','ENT'],LI:['VEL','ENT','CEN'],LD:['VEL','ENT','CEN'],MCD:['ENT','POS','PAS'],MC:['PAS','VIS','DEC'],MCO:['VIS','TEC','PAS'],MI:['CEN','REG','VEL'],MD:['CEN','REG','VEL'],EI:['REG','VEL','CEN'],ED:['REG','VEL','CEN'],DC:['REM','DES','CAB']};
 function weakLabel(v){return v>=5?'Muy fuerte':v>=4?'Buena':v>=3?'Razonable':v>=2?'Débil':'Muy débil'}
 function weakInfo(p){const b=rGet(REAL_WEAK,'WEAK',p);if(!b)return null;return{foot:b.foot,weak:clamp(p.wf!=null?p.wf:b.weak,1,5)}}
 const LALIGA_IDS=['RMA','FCB','ATM','ATH','VIL','ELC','GET','LEV','RSO','BET','SEV','VAL','CEL','OSA','ALA','ESP','RAY','MAL','RAC','DEP'];
@@ -25043,7 +25042,7 @@ function pmInfo(f){
   const six=p.pos==='GK'?ATTR_GK:ATTR_OUT,lg=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));
   const big=(l,v)=>`<div class="pi-big"><small>${l}</small><b style="color:${ratingColor(v)}">${v}</b><div class="pi-bar"><i style="width:${clamp(v,0,100)}%;background:${ratingColor(v)}"></i></div></div>`;
   const row=(l,v)=>`<div><i>${l}</i><b>${v}</b></div>`;
-  const posChips=ppOf(p).map(l=>`<span class="pb" style="color:${posCol(l)};background:${posCol(l)}26">${esc(l)}</span>`).join(' ');
+  const ownPos=f.ctx==='mine'||f.ctx==='fam',posChips=ppOf(p).map((l,i)=>{const c=posCol(l),st=`color:${c};background:${c}${i?'14':'38'};${i?'border:1px solid '+c+'44':''}`;return ownPos?`<button class="pb pb-btn${i?' sec':' main'}" data-act="set-main" data-p="${l}" style="${st}" title="${i?'Toca para hacerla principal':'Principal'}">${esc(l)}</button>`:`<span class="pb${i?' sec':' main'}" style="${st}">${esc(l)}</span>`}).join(' ');
   return`<div class="pi-bigs">${big('GRL',p.ovr)}${big('POT',pot)}</div>
   <div class="subh">Atributos</div><div class="pi-attrs">${six.map(k=>`<div class="pi-a"><small>${k}</small><b style="color:${ratingColor(lg[k])}">${lg[k]}</b></div>`).join('')}</div>
   <div class="subh">Posiciones</div><div class="pi-pos pi-pos-w">${posChips}</div>
@@ -25618,7 +25617,7 @@ squad(){
 },
 tactics(){
   const t=me();if(!t.bench)t.bench=autoBench(t);
-  const POS_ORDER=['POR','LI','CAI','DFC','CAD','LD','MCD','MC','MI','MCO','MD','EI','ED','DC'];
+ const POS_ORDER=['POR','LI','DFC','LD','MCD','MC','MI','MCO','MD','EI','ED','DC'];
   const posRank=p=>{const i=POS_ORDER.indexOf(ppOf(p)[0]);return i<0?99:i};
   const byPosOrder=(a,b)=>posRank(a)-posRank(b)||b.ovr-a.ovr;
   const subs=t.bench.map(id=>t.players.find(p=>p.id===id)).filter(Boolean).sort(byPosOrder);
