@@ -2172,8 +2172,12 @@ const DBMGR={
       /* Versión web (http/https): si el repo sirve players-db.json, se refresca solo como base "del servidor".
          NO manda por defecto: solo queda activa si el usuario la eligió ("Usar"). En file:// no aplica. */
       try{
-        if(typeof location!=='undefined'&&/^https?:$/.test(location.protocol)&&typeof fetch==='function'){
-          const r=await fetch('players-db.json',{cache:'no-store'});
+        if(typeof location!=='undefined'&&typeof fetch==='function'){
+          /* http(s): la base de la misma carpeta; file:// (doble clic o app) o si falla: la publicada en GitHub Pages del repo */
+          const urls=[];if(/^https?:$/.test(location.protocol))urls.push('players-db.json');
+          urls.push('https://arosteee13-dotcom.github.io/mister/players-db.json');
+          let r=null;
+          for(const u of urls){try{const x=await fetch(u,{cache:'no-store'});if(x&&x.ok){r=x;break}}catch(_){}}
           if(r&&r.ok){const data=await r.json();
             if(this.validate(data)){
               const SID='server:players-db.json';let e=this.list.find(x=>x.id===SID);
