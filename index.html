@@ -25047,8 +25047,8 @@ function pmInfo(f){
   return`<div class="pi-bigs">${big('GRL',p.ovr)}${big('POT',pot)}</div>
   <div class="subh">Atributos</div><div class="pi-attrs">${six.map(k=>`<div class="pi-a"><small>${k}</small><b style="color:${ratingColor(lg[k])}">${lg[k]}</b></div>`).join('')}</div>
   <div class="subh">Posiciones</div><div class="pi-pos pi-pos-w">${posChips}</div>
-  <div class="subh">Datos</div><div class="pf-grid three">${cell('Edad',p.age+' a.')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'))}${cell('Valor',fmtV(p.val))}${cell('Sueldo semanal',fmtW(p.wage))}${cell('Pie dominante',footOf(p))}</div>
-  ${pmContract(f,true)}
+  <div class="subh">Datos</div><div class="pf-grid three">${cell('Edad',p.age+' años')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'))}${cell('Pie',footOf(p))}</div>
+  ${pmContract(f,false)}
   ${own?`<div class="subh">Estado</div><div class="pf-grid three"><div class="pf-c"><small>Energía</small><b style="color:${enCol}">${Math.round(p.en)}%</b></div><div class="pf-c"><small>Moral</small><b style="color:${morCol}">${Math.round(morVal)}%</b></div><div class="pf-c"><small>Estado</small><b style="color:${estCol}">${estado}</b></div></div>`:''}`;
 }
 /* ---------- atributos completos, por grupos (pills) ---------- */
@@ -25068,7 +25068,7 @@ function pmContract(f,slim){
   else if(f.ctx==='academy')ctr=cell('Origen','Academia de '+esc(cname(state.club)));
   const hasCtr=((f.ctx==='mine'||f.ctx==='fam')||(f.ctx==='loan'&&ownLoanRecord(p)))&&p.cy!=null;
   const wage=fmtW(p.wage)+(p.loanIn&&p.loanIn.share!=null&&p.loanIn.share<1?' ('+Math.round(p.loanIn.share*100)+'%)':'');
-  const contract=`${slim&&!p.loanIn&&!((f.ctx==='mine'||f.ctx==='fam')||(f.ctx==='loan'&&ownLoanRecord(p)))&&!ctr?'':'<div class="subh">Contrato</div>'}${loanBox}<div class="pf-grid three">${slim?'':cell('Sueldo',wage)+cell('Valor',fmtV(p.val))}${p.loanIn?cell('Cedido',loanSeasonLabel(p)):hasCtr?cell('Restante',contractTxt(p)+(contractDue(p)?' · <span class="tag ren">Renovar</span>':'')):cell('Contrato','—')}</div>${ctr?`<div class="pf-grid" style="margin-top:6px">${ctr}</div>`:''}`;
+  const contract=`${slim&&!p.loanIn&&!((f.ctx==='mine'||f.ctx==='fam')||(f.ctx==='loan'&&ownLoanRecord(p)))&&!ctr?'':'<div class="subh">Contrato</div>'}${loanBox}<div class="pf-grid three">${slim?'':cell('Valor',fmtV(p.val))+cell('Sueldo',wage)}${p.loanIn?cell('Cedido',loanSeasonLabel(p)):hasCtr?cell('Restante',contractTxt(p)+(contractDue(p)?' · <span class="tag ren">Renovar</span>':'')):cell('Contrato','—')}</div>${ctr?`<div class="pf-grid" style="margin-top:6px">${ctr}</div>`:''}`;
   return contract;
 }
 function pmMgmt(f){
