@@ -791,6 +791,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .badge{margin-left:8px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--amber);color:#1a1206;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
 .pm-note{font-size:13px;color:var(--muted);margin:8px 0;line-height:1.6}
 .role{display:inline-block;padding:1px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;line-height:1.5;vertical-align:middle}
+.rchips{display:flex;flex-wrap:wrap;gap:8px}
+.rchip{font:600 15px var(--ui);padding:7px 14px;border:2px solid transparent;cursor:pointer}
+.rchip:disabled{cursor:default}.rchip.sel{border-color:currentColor}
 .role.r0{background:rgba(232,184,102,.18);color:var(--amber)}
 .role.r1{background:var(--accent-soft);color:var(--accent)}
 .role.r2{background:rgba(143,180,255,.15);color:var(--blue)}
@@ -1261,7 +1264,7 @@ button.pp-pos{display:block;width:100%;border:0;cursor:pointer;font-family:inher
 .rqc-val small{color:var(--muted);font-size:10.5px}
 .rqc-off-note{font-size:11px;color:var(--muted);margin:8px 0 0}
 .subtabs.five{grid-template-columns:repeat(5,1fr);margin:16px 0 4px}
-.subtabs.six{grid-template-columns:repeat(5,1fr);margin:14px 0 4px;gap:2px;padding:3px}
+.subtabs.six{grid-template-columns:repeat(4,1fr);margin:14px 0 4px;gap:2px;padding:3px}
 .subtabs.six button{height:36px}.subtabs.six button svg{width:18px;height:18px}
 .stars{display:inline-flex;gap:3px;margin-top:4px}
 .star{width:24px;height:24px}.star .st-bg{fill:rgba(220,240,228,.1)}.star .st-fg{fill:#f5b942}
@@ -25061,7 +25064,7 @@ function pmMgmt(f){
   tr.forEach(t=>{const name=trophyName(CLUBBY[t.club],t.k),key=t.k+'|'+name;(groups[key]=groups[key]||{k:t.k,name,items:[]}).items.push(t)});
   const list=Object.values(groups).sort((a,b)=>b.items.length-a.items.length);
   const vit=`<div class="subh">Vitrina de trofeos</div>${list.length?`<div class="palgrid sm">${list.map(g=>`<div class="pal"><i>${trophyIcon(CLUBBY[g.items[0].club],g.k)}</i><b>${g.items.length}</b><span>${esc(g.name)}</span></div>`).join('')}</div>`:'<p class="pm-note" style="margin:4px 0 0">Todavía no ha ganado ningún título.</p>'}`;
-  const manage=(f.ctx==='market'||f.ctx==='academy')?'':roleManager(f);
+  const manage='';
   const train=(f.ctx==='market'||f.ctx==='academy')?'':trainingPanel(f);
   return`<div class="pm-mgmt">${manage}${train}${vit}</div>`;
 }
@@ -25098,6 +25101,13 @@ function pmStats(f){
   const note=!(p.ap||0)?'<p class="pm-note" style="margin-top:8px">Todavía no ha disputado partidos esta temporada.</p>':'';
   return`<div class="hcards">${seasonStatsCard(r,gk)}</div>${note}`;
 }
+function roleChips(f){
+  const p=f.p,own=f.ctx==='mine'||f.ctx==='fam',cur=pmRole(f);
+  const chips=ROLES.map(r=>`<button class="role rchip ${ROLE_CLS[r]}${r===cur?' sel':''}" data-act="role-pick" data-id="${p.id}" data-r="${esc(r)}"${own?'':' disabled'}>${esc(r)}</button>`).join('');
+  const auto=own&&p.role?`<button class="role rchip r3" data-act="role-pick" data-id="${p.id}" data-r="">Automático</button>`:'';
+  return`<div class="subh sec-h" style="margin:16px 0 8px"><span>Rol en la plantilla</span><button class="ibtn" data-act="role-info" aria-label="Información">i</button></div><div class="rchips">${chips}${auto}</div>`;
+}
+function pmSeason(f){return pmStats(f)+((f.ctx==='market'||f.ctx==='academy')?'':roleChips(f))}
 function offerHTML(p,o){
   const c=CLUBBY[o.from],left=Math.max(1,o.exp-state.week),open=ui.pm.cnt===o.id;
   const head=`<button class="offer-h" data-act="club-view" data-club="${c.id}" aria-label="Ver ${esc(c.name)}">${crestHTML(c,36)}<div><b>${esc(c.name)}</b><small>${esc(divName(c.co,c.div))}, caduca en ${left} jornada${left>1?'s':''}</small>${o.role?`<small>Lo quieren como: ${roleChip(o.role)}</small>`:''}${o.reb?'<small style="color:var(--accent)">Le gustó su rendimiento en su cesión</small>':''}</div><span class="offer-amt">${fmtM(o.amt)}</span></button>`;
@@ -25180,8 +25190,7 @@ function canOfferOther(f){
 const _SV=(d)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const PM_TABS=[
   ['info',_SV('<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".2" fill="currentColor" stroke-width="2.4"/>'),'Perfil'],
-  ['hist',_SV('<path d="M6 3h12M6 21h12"/><path d="M7 3v3a5 5 0 002.5 4.3L12 12l-2.5 1.7A5 5 0 007 18v3M17 3v3a5 5 0 01-2.5 4.3L12 12l2.5 1.7A5 5 0 0117 18v3"/>'),'Historial'],
-  ['stats',_SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),'Temporada actual'],
+  ['stats',_SV('<path d="M5 19V11M12 19V5M19 19v-7"/>'),'Temporada y rol'],
   ['mgmt',_SV('<path d="M3.5 9.5v5M6.5 7v10M17.5 7v10M20.5 9.5v5M6.5 12h11"/>'),'Gestión'],
   ['pos',_SV('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/><circle cx="12" cy="12" r="3"/>'),'Posiciones']
 ];
@@ -25192,12 +25201,12 @@ function renderPM(){
   const nmHTML=given?`<span>${esc(given)}</span><span>${esc(sur)}</span>`:`<span>${esc(p.n)}</span>`;
   const head=`<div class="pm-head">${posChip(p)}<div class="pm-tags">${roleChip(role)}${f.ctx==='market'?`<span class="tag">${esc(p.free?'Agente libre':cname(p.from))}</span>`:tagsHTML(p)}</div><button class="cc-x" data-act="pm-close" aria-label="Cerrar">${xIcon}</button></div><div class="pm-top"><div class="pm-photo">${avatarHTML(p)}</div><h3 class="pm-name">${nmHTML}</h3></div>`;
   const tabs=`<div class="subtabs six">${PM_TABS.map(([k,ic,l])=>`<button class="${v===k?'on':''}" data-act="pm-tab" data-v="${k}" aria-label="${l}" title="${l}">${ic}</button>`).join('')}</div>`;
-  const PM_VIEWS={stats:pmStats,hist:pmHistoria,mgmt:pmMgmt,pos:pmPositions};
+  const PM_VIEWS={stats:pmSeason,mgmt:pmMgmt,pos:pmPositions};
   const showTabs=v!=='neg'&&v!=='act';
   const body=v==='neg'?pmNeg(f):v==='act'?pmActions(f):(PM_VIEWS[v]?PM_VIEWS[v](f):pmInfo(f));
   const foot=f.ctx==='academy'?'<div class="pm-foot2"><button class="btn primary" data-act="acad-up">Ascender a la plantilla</button><button class="btn danger" data-act="acad-out">Liberar</button></div>':f.ctx==='market'?(v==='neg'?(ui.pm.kind==='loan'&&loanBlock(p,ui.pm.prole)?'<div class="pm-foot2 one"><button class="btn ghost" data-act="pm-back">Volver a la ficha</button></div>':'<div class="pm-foot2"><button class="btn ghost" data-act="pm-back">Cancelar</button><button class="btn primary" data-act="neg-send">Negociar</button></div>'):(p.free?'<div class="pm-foot2 one"><button class="btn primary" data-act="pm-neg" data-k="buy">Fichar libre</button></div>':'<div class="pm-foot2"><button class="btn primary" data-act="pm-neg" data-k="buy">Ofrecer fichaje</button><button class="btn ghost" data-act="pm-neg" data-k="loan">Ofrecer cesión</button></div>')):(f.ctx==='other'&&canOfferOther(f)?'<div class="pm-foot2"><button class="btn primary" data-act="pm-offer-other" data-k="buy">Ofrecer fichaje</button><button class="btn ghost" data-act="pm-offer-other" data-k="loan">Ofrecer cesión</button></div>':canAct&&v!=='act'?`<button class="btn ghost pm-act${nOff?' pulse':''}" data-act="pm-act">Acciones${nOff?`<span class="badge">${nOff}</span>`:''}</button>`:'');
   const card=$('#pm-body'),oldScroll=(card.querySelector('.pm-scroll')||{}).scrollTop||0,oldView=ui._pmRenderView;
-  card.className='pm-card'+(['info','attr','hist','stats','mgmt','pos','act'].includes(v)?' pm-fixed':'');
+  card.className='pm-card'+(['info','stats','mgmt','pos','act'].includes(v)?' pm-fixed':'');
   card.innerHTML=head+(showTabs?tabs:'')+`<div class="pm-scroll">${body}</div>${foot}`;
   if(oldView===v){const sc=card.querySelector('.pm-scroll');if(sc)sc.scrollTop=oldScroll}
   ui._pmRenderView=v;
