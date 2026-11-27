@@ -1,7 +1,7 @@
 # FETCH_PROTOCOL — cómo pido los datos de una plantilla (versión de bajo coste)
 
 Objetivo: **que el HTML de BeSoccer/Transfermarkt no entre en el contexto del agente principal** y que
-el trabajo de traducción de datos lo haga un script (`addsquad.js`, en la carpeta temporal de trabajo).
+el trabajo de traducción de datos lo haga un script (`scripts/addsquad.js`).
 
 ## Entrada que da el usuario
 Solo las **URLs** por club (o la lista de nombres), en lotes de 4-6 clubes:
@@ -42,11 +42,11 @@ duplicados del volcado (p. ej. `H. Thomas` = `Hari Thomas`), filas de la secció
 homónimos con otro club, y **cedidos** que indique la ficha (`Jugadores cedidos al X` / `Jugadores cedidos`).
 
 ## Qué hago yo con eso
-1. `node addsquad.js [--dry|--check|--replace]` con el CSV por `stdin` → escribe `players`+`photo`+`foot`
+1. `node scripts/addsquad.js [--dry|--check|--replace]` con el CSV por `stdin` → escribe `players`+`photo`+`foot`
    en `players-db.json` (posiciones, país→ISO2, €→M€, año, colisiones, rechazadas). Reporta solo 2-3 líneas/club.
 2. Reviso **solo** las líneas de `RECHAZADAS`/`COLISIONES` que imprima el script.
 3. Verificación por lote: `node tclubsq.js <ID>` por club + `node chk_fast.js` una vez (`SIN LOGO: 0`).
-4. `cp index.html players-db.json AGENTS.md CLUBES.md ~/Desktop/MyManager/` y **1 línea por club en `CLUBES.md`**.
+4. `cp index.html players-db.json AGENTS.md docs/CLUBES.md ~/Desktop/MyManager/` y **1 línea por club en `docs/CLUBES.md`**.
 
 ## Por qué así
 - `curl` a BeSoccer/TM y los proxies CORS están **bloqueados**; solo funciona `webfetch` (probado).
@@ -54,10 +54,10 @@ homónimos con otro club, y **cedidos** que indique la ficha (`Jugadores cedidos
 - El mapeo posiciones/país/año/valor es determinista → no hace falta razonarlo cada vez.
 
 ## Modo ahorro (obligatorio)
-- `addsquad.js` acepta **8 columnas** (sin altura): inserta el hueco automáticamente. Si la fila llega con 8 campos, no hace falta rellenar altura.
+- `scripts/addsquad.js` acepta **8 columnas** (sin altura): inserta el hueco automáticamente. Si la fila llega con 8 campos, no hace falta rellenar altura.
 
 - **CSV sin `altura`** (addsquad la ignora): `nombre;pos;pie;nacimiento;nat;valor_eur;grl;foto`.
 - **Sin prosa**: solo bloque(s) `#CLUB <ID> <ISO2>` + filas. Notas **solo si hay algo accionable**, en 1 línea: `#NOTA <ID>: 2 solo-TM; dup: X; cesión: A→B`. Si no hay plantilla: `#CLUB <ID> <ISO2>` + `#SIN PLANTILLA`.
 - El prompt del subagente se reduce a: “aplica `FETCH_PROTOCOL` a: `<ID>` `<club>` (BeSoccer `<slug>`, TM `<slug/verein>`)”.
-- Verificación con `verify.sh <IDs>` (≤3 líneas por club + `chk_fast`). Lotes de 5-10 clubes.
+- Verificación manual por lote (≤3 líneas por club). Lotes de 5-10 clubes.
 - **Nunca** volcar HTML ni líneas largas (`tail`/`cut`/contadores).

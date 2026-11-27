@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/* addsquad.js — escribe plantillas reales en players-db.json desde un CSV compacto.
+/* scripts/addsquad.js — escribe plantillas reales en players-db.json desde un CSV compacto.
    Pensado para el "pipeline de plantillas": el subagente hace los webfetch y devuelve el CSV;
    este script hace TODO lo determinista (posiciones, país→ISO2, €→M€, fecha→año, photo/foot,
    colisiones, positions como string).
 
-   Uso:  node addsquad.js [--dry] [--check] [[--replace]] [--verify ID] [--year 2026] [--db RUTA] < datos.csv
+   Uso:  node scripts/addsquad.js [--dry] [--check] [[--replace]] [--verify ID] [--year 2026] [--db RUTA] < datos.csv
 
    Entrada (stdin):
      #CLUB TREF            (opcional 3er campo: país de respaldo →  #CLUB TREF WA)
@@ -20,12 +20,12 @@
    - foto: id numérico del CDN resfu (‑/vacío → sin foto)
    Salida: 2-3 líneas por club. Exit: 0 ok · 1 hay filas rechazadas · 2 abortado.
 */
-const fs=require('fs');
+const fs=require('fs'), path=require('path');
 const ARGV=process.argv.slice(2);
 const has=f=>ARGV.includes(f);
 const val=(f,d)=>{const i=ARGV.indexOf(f);return i>=0?ARGV[i+1]:d};
 const DRY=has('--dry')||has('--verify'), CHECK=has('--check'), REPLACE=has('--replace'), APPEND=has('--append');
-const YEAR=+val('--year',2026), DB=val('--db','/Users/chrisdearostegui/Proyectos/MyManager/players-db.json');
+const YEAR=+val('--year',2026), DB=val('--db',path.join(__dirname,'..','players-db.json'));
 const VERIFY=val('--verify',null);
 const PHOTO_URL=id=>'https://cdn.resfu.com/img_data/players/medium/'+id+'.jpg?size=120x&lossy=1';
 

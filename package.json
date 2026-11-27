@@ -8,7 +8,7 @@
     "smoke": "node tests/smoke.js",
     "test:live": "node tests/live.js",
     "test:livecup": "node tests/livecup.js",
-    "start": "node serve.js"
+    "start": "node scripts/serve.js"
   },
   "devDependencies": {
     "jsdom": "^30.1.3"

@@ -1276,7 +1276,7 @@ button.pp-pos{display:block;width:100%;border:0;cursor:pointer;font-family:inher
 .pi-a{padding:6px 4px;border-radius:12px;background:rgba(220,240,228,.04);border:1px solid var(--line);text-align:center}
 .pi-a small{display:block;font:600 10.5px var(--ui);letter-spacing:.06em;color:var(--muted)}.pi-a b{display:block;font:700 18px var(--display);margin-top:0}
 .foc-card{cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,background .15s}.foc-card.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset}
-.pi-defs div{padding:11px 0}.pi-pos{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pi-pos-w{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px}.pi-defs div{padding:11px 0}.pi-pos{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .pf-stars{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 4px 4px}
 .pf-stars small,.pf-c small,.pf-k small{display:block;font:600 10.5px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pf-grid.three{grid-template-columns:repeat(3,1fr)}
@@ -25046,7 +25046,8 @@ function pmInfo(f){
   const posChips=ppOf(p).map(l=>`<span class="pb" style="color:${posCol(l)};background:${posCol(l)}26">${esc(l)}</span>`).join(' ');
   return`<div class="pi-bigs">${big('GRL',p.ovr)}${big('POT',pot)}</div>
   <div class="subh">Atributos</div><div class="pi-attrs">${six.map(k=>`<div class="pi-a"><small>${k}</small><b style="color:${ratingColor(lg[k])}">${lg[k]}</b></div>`).join('')}</div>
-  <div class="defs pi-defs">${row('Posiciones','<span class="pi-pos">'+posChips+'</span>')}${row('Edad',p.age+' a.')}${row('Altura',heightOf(p)+' cm')}${row('Peso',weightOf(p)+' kg')}${row('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'))}${row('Valor de mercado',fmtV(p.val))}${row('Sueldo semanal',fmtW(p.wage))}${row('Pie dominante',footOf(p))}</div>
+  <div class="subh">Posiciones</div><div class="pi-pos pi-pos-w">${posChips}</div>
+  <div class="subh">Datos</div><div class="pf-grid three">${cell('Edad',p.age+' a.')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'))}${cell('Valor',fmtV(p.val))}${cell('Sueldo semanal',fmtW(p.wage))}${cell('Pie dominante',footOf(p))}</div>
   ${pmContract(f,true)}
   ${own?`<div class="subh">Estado</div><div class="pf-grid three"><div class="pf-c"><small>Energía</small><b style="color:${enCol}">${Math.round(p.en)}%</b></div><div class="pf-c"><small>Moral</small><b style="color:${morCol}">${Math.round(morVal)}%</b></div><div class="pf-c"><small>Estado</small><b style="color:${estCol}">${estado}</b></div></div>`:''}`;
 }
