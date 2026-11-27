@@ -1265,6 +1265,14 @@ button.pp-pos{display:block;width:100%;border:0;cursor:pointer;font-family:inher
 .subtabs.six button{height:36px}.subtabs.six button svg{width:18px;height:18px}
 .stars{display:inline-flex;gap:3px;margin-top:4px}
 .star{width:24px;height:24px}.star .st-bg{fill:rgba(220,240,228,.1)}.star .st-fg{fill:#f5b942}
+.pi-bigs{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:6px 2px 0}
+.pi-big small{font:600 12px var(--ui);letter-spacing:.06em;color:var(--muted)}
+.pi-big b{display:block;font:700 44px/1.05 var(--display);margin:2px 0 8px}
+.pi-bar{height:6px;border-radius:4px;background:rgba(220,240,228,.1);overflow:hidden}.pi-bar i{display:block;height:100%;border-radius:4px}
+.pi-attrs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 6px}
+.pi-a{padding:9px 6px;border-radius:14px;background:rgba(220,240,228,.04);border:1px solid var(--line);text-align:center}
+.pi-a small{display:block;font:600 11px var(--ui);letter-spacing:.06em;color:var(--muted)}.pi-a b{display:block;font:700 22px var(--display);margin-top:1px}
+.pi-defs div{padding:11px 0}.pi-pos{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .pf-stars{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 4px 4px}
 .pf-stars small,.pf-c small,.pf-k small{display:block;font:600 10.5px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pf-grid.three{grid-template-columns:repeat(3,1fr)}
@@ -25017,9 +25025,14 @@ function pmInfo(f){
   const estCol=p.inj>0||p.sus>0?'var(--bad)':p.disc>=3?'var(--amber)':'var(--accent)';
   const cell=(l,v,cls)=>`<div class="pf-c${cls?' '+cls:''}"><small>${l}</small><b>${v}</b></div>`,legs=legStrengthHTML(p);
   const capClub=f.club||(f.ctx==='market'?p.from:null),intl=rGet(REAL_CAPS,'CAPS',p)||(isLaLigaClub(capClub)?{caps:0,goals:0}:null),intlHTML=intl?`<div class="subh">Internacional</div><div class="pf-grid three"><div class="pf-c"><small>Selección</small><b>${flagHTML(nat)} ${esc(NATNAME[nat]||nat)}</b></div><div class="pf-c"><small>Partidos</small><b>${intl.caps}</b></div><div class="pf-c"><small>Goles</small><b>${intl.goals}</b></div></div>`:'';
-  return`<div class="pf-stars"><div><small>Calidad actual</small>${starsHTML(pStarsOf(p.ovr,capClub||undefined,p.val))}</div><div><small>Potencial</small>${starsHTML(pStarsOf(pot,capClub||undefined,p.val),'pot')}</div></div>
-  <div class="subh">Datos</div><div class="pf-grid">${cell('Edad',p.age+' años')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'),'pf-c-long')}${cell('Pie',footOf(p))}${cell('Forma',Number.isFinite(p.fm)?p.fm.toFixed(1):'—')}</div>${legs}${intlHTML}
-  ${pmContract(f)}
+  const six=p.pos==='GK'?ATTR_GK:ATTR_OUT,lg=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));
+  const big=(l,v)=>`<div class="pi-big"><small>${l}</small><b style="color:${ratingColor(v)}">${v}</b><div class="pi-bar"><i style="width:${clamp(v,0,100)}%;background:${ratingColor(v)}"></i></div></div>`;
+  const row=(l,v)=>`<div><i>${l}</i><b>${v}</b></div>`;
+  const posChips=ppOf(p).map(l=>`<span class="pb" style="color:${posCol(l)};background:${posCol(l)}26">${esc(l)}</span>`).join(' ');
+  return`<div class="pi-bigs">${big('GRL',p.ovr)}${big('POT',pot)}</div>
+  <div class="subh">Atributos</div><div class="pi-attrs">${six.map(k=>`<div class="pi-a"><small>${k}</small><b style="color:${ratingColor(lg[k])}">${lg[k]}</b></div>`).join('')}</div>
+  <div class="defs pi-defs">${row('Posiciones','<span class="pi-pos">'+posChips+'</span>')}${row('Edad',p.age+' a.')}${row('Altura',heightOf(p)+' cm')}${row('Peso',weightOf(p)+' kg')}${row('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'))}${row('Valor de mercado',fmtV(p.val))}${row('Sueldo semanal',fmtW(p.wage))}${row('Pie dominante',footOf(p))}</div>
+  ${pmContract(f,true)}
   ${own?`<div class="subh">Estado</div><div class="pf-grid three"><div class="pf-c"><small>Energía</small><b style="color:${enCol}">${Math.round(p.en)}%</b></div><div class="pf-c"><small>Moral</small><b style="color:${morCol}">${Math.round(morVal)}%</b></div><div class="pf-c"><small>Estado</small><b style="color:${estCol}">${estado}</b></div></div>`:''}`;
 }
 /* ---------- atributos completos, por grupos (pills) ---------- */
@@ -25031,7 +25044,7 @@ function pmAttrs(f){
   return pills+`<div class="fmgrid big">${g[1].map(k=>`<div class="fma" title="${FM_NAME[k]}"><span>${FM_NAME[k]}</span><b style="color:${fmColor(at[k])}">${at[k]}${atDl(p,k)}</b></div>`).join('')}</div>`;
 }
 /* ---------- gestión y contrato ---------- */
-function pmContract(f){
+function pmContract(f,slim){
   const p=f.p,loanBox=pmLoanBox(f);
   const cell=(l,v)=>`<div class="pf-c"><small>${l}</small><b>${v}</b></div>`;
   let ctr='';
@@ -25039,7 +25052,7 @@ function pmContract(f){
   else if(f.ctx==='academy')ctr=cell('Origen','Academia de '+esc(cname(state.club)));
   const hasCtr=((f.ctx==='mine'||f.ctx==='fam')||(f.ctx==='loan'&&ownLoanRecord(p)))&&p.cy!=null;
   const wage=fmtW(p.wage)+(p.loanIn&&p.loanIn.share!=null&&p.loanIn.share<1?' ('+Math.round(p.loanIn.share*100)+'%)':'');
-  const contract=`<div class="subh">Contrato</div>${loanBox}<div class="pf-grid three">${cell('Sueldo',wage)}${cell('Valor',fmtV(p.val))}${p.loanIn?cell('Cedido',loanSeasonLabel(p)):hasCtr?cell('Restante',contractTxt(p)+(contractDue(p)?' · <span class="tag ren">Renovar</span>':'')):cell('Contrato','—')}</div>${ctr?`<div class="pf-grid" style="margin-top:6px">${ctr}</div>`:''}`;
+  const contract=`${slim&&!p.loanIn&&!((f.ctx==='mine'||f.ctx==='fam')||(f.ctx==='loan'&&ownLoanRecord(p)))&&!ctr?'':'<div class="subh">Contrato</div>'}${loanBox}<div class="pf-grid three">${slim?'':cell('Sueldo',wage)+cell('Valor',fmtV(p.val))}${p.loanIn?cell('Cedido',loanSeasonLabel(p)):hasCtr?cell('Restante',contractTxt(p)+(contractDue(p)?' · <span class="tag ren">Renovar</span>':'')):cell('Contrato','—')}</div>${ctr?`<div class="pf-grid" style="margin-top:6px">${ctr}</div>`:''}`;
   return contract;
 }
 function pmMgmt(f){
