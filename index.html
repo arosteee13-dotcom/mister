@@ -8380,9 +8380,10 @@ function trainingFocusList(p){
 }
 function trainingFocusOf(p){return trainingFocusList(p)[0]}
 function focusOf(p){
-  const key=trainingFocusOf(p),map=p.pos==='GK'?GK_AREA_FM:AREA_FM;
-  for(const a in map)if(map[a].includes(key))return[a];
-  return [p.pos==='GK'?'PAR':'PAS'];
+  /* áreas (RIT, TIR…) a las que apuntan los atributos de enfoque; el entrenamiento real sigue usando los atributos FM de cada área */
+  const map=p.pos==='GK'?GK_AREA_FM:AREA_FM,out=[];
+  trainingFocusList(p).forEach(fk=>{for(const a in map)if(map[a].includes(fk)){if(!out.includes(a))out.push(a);break}});
+  return out.length?out:[p.pos==='GK'?'PAR':'PAS'];
 }
 function focusNames(p){return trainingFocusList(p).map(k=>FM_NAME[k]||k).join(', ')}
 function attrPickerHTML(p){
@@ -25065,7 +25066,7 @@ function pmMgmt(f){
   const list=Object.values(groups).sort((a,b)=>b.items.length-a.items.length);
   const vit=`<div class="subh">Vitrina de trofeos</div>${list.length?`<div class="palgrid sm">${list.map(g=>`<div class="pal"><i>${trophyIcon(CLUBBY[g.items[0].club],g.k)}</i><b>${g.items.length}</b><span>${esc(g.name)}</span></div>`).join('')}</div>`:'<p class="pm-note" style="margin:4px 0 0">Todavía no ha ganado ningún título.</p>'}`;
   const manage='';
-  const train=(f.ctx==='market'||f.ctx==='academy')?'':trainingPanel(f);
+  const train=(f.ctx==='market'||f.ctx==='academy')?'':focusManager(f)+posTrainManager(f);
   return`<div class="pm-mgmt">${manage}${train}${vit}</div>`;
 }
 function loanSeasonLabel(p){
@@ -26504,7 +26505,7 @@ const H={
   'tf-tog'(t){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;const p=f.p,k=t.dataset.k;
     let sel=focusOf(p).slice();
     if(sel.includes(k))sel=sel.filter(a=>a!==k);else{if(sel.length>=2)sel.shift();sel.push(k)}
-    p.trF=sel.length?sel:defaultFocus(p);saveGame();renderPM()},
+    {const map=p.pos==='GK'?GK_AREA_FM:AREA_FM,s=sel.length?sel:defaultFocus(p).slice(0,1);p.tfas=s.map(a=>map[a][0]);p.tfa=p.tfas[0];delete p.trF}saveGame();renderPM()},
   'tf-info'(){openInfo('Enfoque de entrenamiento','<p>Marca hasta dos atributos para que el jugador se centre en ellos durante los entrenamientos: subirán más deprisa que el resto y, si el rendimiento del jugador cae con la edad, bajarán menos que los demás.</p>')},
   'neg-send'(){
     const f=pmFind();if(!f)return;
