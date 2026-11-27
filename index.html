@@ -1261,7 +1261,7 @@ button.pp-pos{display:block;width:100%;border:0;cursor:pointer;font-family:inher
 .rqc-val small{color:var(--muted);font-size:10.5px}
 .rqc-off-note{font-size:11px;color:var(--muted);margin:8px 0 0}
 .subtabs.five{grid-template-columns:repeat(5,1fr);margin:16px 0 4px}
-.subtabs.six{grid-template-columns:repeat(6,1fr);margin:14px 0 4px;gap:2px;padding:3px}
+.subtabs.six{grid-template-columns:repeat(5,1fr);margin:14px 0 4px;gap:2px;padding:3px}
 .subtabs.six button{height:36px}.subtabs.six button svg{width:18px;height:18px}
 .stars{display:inline-flex;gap:3px;margin-top:4px}
 .star{width:24px;height:24px}.star .st-bg{fill:rgba(220,240,228,.1)}.star .st-fg{fill:#f5b942}
@@ -25180,7 +25180,6 @@ function canOfferOther(f){
 const _SV=(d)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const PM_TABS=[
   ['info',_SV('<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".2" fill="currentColor" stroke-width="2.4"/>'),'Perfil'],
-  ['attr',_SV('<path d="M5 19V11M12 19V5M19 19v-7"/>'),'Atributos'],
   ['hist',_SV('<path d="M6 3h12M6 21h12"/><path d="M7 3v3a5 5 0 002.5 4.3L12 12l-2.5 1.7A5 5 0 007 18v3M17 3v3a5 5 0 01-2.5 4.3L12 12l2.5 1.7A5 5 0 0117 18v3"/>'),'Historial'],
   ['stats',_SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),'Temporada actual'],
   ['mgmt',_SV('<path d="M3.5 9.5v5M6.5 7v10M17.5 7v10M20.5 9.5v5M6.5 12h11"/>'),'Gestión'],
@@ -25193,7 +25192,7 @@ function renderPM(){
   const nmHTML=given?`<span>${esc(given)}</span><span>${esc(sur)}</span>`:`<span>${esc(p.n)}</span>`;
   const head=`<div class="pm-head">${posChip(p)}<div class="pm-tags">${roleChip(role)}${f.ctx==='market'?`<span class="tag">${esc(p.free?'Agente libre':cname(p.from))}</span>`:tagsHTML(p)}</div><button class="cc-x" data-act="pm-close" aria-label="Cerrar">${xIcon}</button></div><div class="pm-top"><div class="pm-photo">${avatarHTML(p)}</div><h3 class="pm-name">${nmHTML}</h3></div>`;
   const tabs=`<div class="subtabs six">${PM_TABS.map(([k,ic,l])=>`<button class="${v===k?'on':''}" data-act="pm-tab" data-v="${k}" aria-label="${l}" title="${l}">${ic}</button>`).join('')}</div>`;
-  const PM_VIEWS={attr:pmAttrs,stats:pmStats,hist:pmHistoria,mgmt:pmMgmt,pos:pmPositions};
+  const PM_VIEWS={stats:pmStats,hist:pmHistoria,mgmt:pmMgmt,pos:pmPositions};
   const showTabs=v!=='neg'&&v!=='act';
   const body=v==='neg'?pmNeg(f):v==='act'?pmActions(f):(PM_VIEWS[v]?PM_VIEWS[v](f):pmInfo(f));
   const foot=f.ctx==='academy'?'<div class="pm-foot2"><button class="btn primary" data-act="acad-up">Ascender a la plantilla</button><button class="btn danger" data-act="acad-out">Liberar</button></div>':f.ctx==='market'?(v==='neg'?(ui.pm.kind==='loan'&&loanBlock(p,ui.pm.prole)?'<div class="pm-foot2 one"><button class="btn ghost" data-act="pm-back">Volver a la ficha</button></div>':'<div class="pm-foot2"><button class="btn ghost" data-act="pm-back">Cancelar</button><button class="btn primary" data-act="neg-send">Negociar</button></div>'):(p.free?'<div class="pm-foot2 one"><button class="btn primary" data-act="pm-neg" data-k="buy">Fichar libre</button></div>':'<div class="pm-foot2"><button class="btn primary" data-act="pm-neg" data-k="buy">Ofrecer fichaje</button><button class="btn ghost" data-act="pm-neg" data-k="loan">Ofrecer cesión</button></div>')):(f.ctx==='other'&&canOfferOther(f)?'<div class="pm-foot2"><button class="btn primary" data-act="pm-offer-other" data-k="buy">Ofrecer fichaje</button><button class="btn ghost" data-act="pm-offer-other" data-k="loan">Ofrecer cesión</button></div>':canAct&&v!=='act'?`<button class="btn ghost pm-act${nOff?' pulse':''}" data-act="pm-act">Acciones${nOff?`<span class="badge">${nOff}</span>`:''}</button>`:'');
