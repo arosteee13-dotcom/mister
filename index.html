@@ -1275,6 +1275,7 @@ button.pp-pos{display:block;width:100%;border:0;cursor:pointer;font-family:inher
 .pi-attrs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 6px}
 .pi-a{padding:9px 6px;border-radius:14px;background:rgba(220,240,228,.04);border:1px solid var(--line);text-align:center}
 .pi-a small{display:block;font:600 11px var(--ui);letter-spacing:.06em;color:var(--muted)}.pi-a b{display:block;font:700 22px var(--display);margin-top:1px}
+.foc-card{cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,background .15s}.foc-card.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset}
 .pi-defs div{padding:11px 0}.pi-pos{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .pf-stars{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 4px 4px}
 .pf-stars small,.pf-c small,.pf-k small{display:block;font:600 10.5px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -24825,8 +24826,8 @@ function trainingPanel(f){
 function focusManager(f){
   const p=f.p,own=f.ctx==='mine'||f.ctx==='fam';if(!own)return'';
   const keys=trainAttrs(p),sel=focusOf(p);
-  const chips=keys.map(k=>`<button class="foc${sel.includes(k)?' sel':''}" data-act="tf-tog" data-id="${p.id}" data-k="${k}" title="${ATTR_NAME[k]}">${k}</button>`).join('');
-  return`<div class="subh sec-h" style="margin:16px 0 4px"><span>Enfoque de entrenamiento</span><button class="ibtn" data-act="tf-info" aria-label="Información">i</button></div><div class="focuspick">${chips}</div>`;
+  const lg=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p)),chips=keys.map(k=>`<button class="pi-a foc-card${sel.includes(k)?' sel':''}" data-act="tf-tog" data-id="${p.id}" data-k="${k}" title="${ATTR_NAME[k]}" aria-pressed="${sel.includes(k)}"><small>${k}</small><b style="color:${ratingColor(lg[k])}">${lg[k]}</b></button>`).join('');
+  return`<div class="subh sec-h" style="margin:16px 0 4px"><span>Enfoque de entrenamiento</span><button class="ibtn" data-act="tf-info" aria-label="Información">i</button></div><div class="pi-attrs">${chips}</div>`;
 }
 function posTrainManager(f){
   const p=f.p,own=f.ctx==='mine'||f.ctx==='fam';if(!own||p.pos==='GK'||p.loanIn)return'';
