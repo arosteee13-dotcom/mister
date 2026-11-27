@@ -25042,7 +25042,7 @@ function pmInfo(f){
   const six=p.pos==='GK'?ATTR_GK:ATTR_OUT,lg=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));
   const big=(l,v)=>`<div class="pi-big"><small>${l}</small><b style="color:${ratingColor(v)}">${v}</b><div class="pi-bar"><i style="width:${clamp(v,0,100)}%;background:${ratingColor(v)}"></i></div></div>`;
   const row=(l,v)=>`<div><i>${l}</i><b>${v}</b></div>`;
-  const ownPos=f.ctx==='mine'||f.ctx==='fam',posChips=ppOf(p).map((l,i)=>{const c=posCol(l),st=`color:${c};background:${c}${i?'14':'38'};${i?'border:1px solid '+c+'44':''}`;return ownPos?`<button class="pb pb-btn${i?' sec':' main'}" data-act="set-main" data-p="${l}" style="${st}" title="${i?'Toca para hacerla principal':'Principal'}">${esc(l)}</button>`:`<span class="pb${i?' sec':' main'}" style="${st}">${esc(l)}</span>`}).join(' ');
+  const ownPos=f.ctx==='mine'||f.ctx==='fam',mainPos=ppOf(p)[0],cardPos=[mainPos].concat(knownPositions(p).filter(x=>x!==mainPos)),posChips=cardPos.map((l,i)=>{const c=posCol(l),st=`color:${c};background:${c}${i?'14':'38'};${i?'border:1px solid '+c+'44':''}`;return ownPos?`<button class="pb pb-btn${i?' sec':' main'}" data-act="set-main" data-p="${l}" style="${st}" title="${i?'Toca para hacerla principal':'Principal'}">${esc(l)}</button>`:`<span class="pb${i?' sec':' main'}" style="${st}">${esc(l)}</span>`}).join(' ');
   return`<div class="pi-bigs">${big('GRL',p.ovr)}${big('POT',pot)}</div>
   <div class="subh">Atributos</div><div class="pi-attrs">${six.map(k=>`<div class="pi-a"><small>${k}</small><b style="color:${ratingColor(lg[k])}">${lg[k]}</b></div>`).join('')}</div>
   <div class="subh">Posiciones</div><div class="pi-pos pi-pos-w">${posChips}</div>
