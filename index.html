@@ -23733,7 +23733,7 @@ function playerCard(p,clubId,opts){
       <div class="pc-meta"><span class="pc-age">${p.age}a.</span>${posChips}</div>
       <div class="pc-fin"><span>${fmtV(p.val)}</span><span>${mk?(mk.free?'Libre · '+fmtW(p.wage):'Pide '+fmtM(mk.price)):fmtW(p.wage)}</span>${mor}</div></div>
     <div class="pc-right">
-      <div class="pc-quality"><div><small>Calidad</small><div class="pc-stars">${starsHTML(pStarsOf(p.ovr,clubId,p.val),'pc-star')}</div></div><div><small>Potencial</small><div class="pc-stars">${starsHTML(pStarsOf(pot,clubId,p.val),'pc-star')}</div></div></div>
+      <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}</b><small>POT</small></div></div>
       <div class="pc-foot"><div class="pc-role">${mk?(mk.free?(lock?'<span class="pc-club lib">No está interesado</span>':'<span class="pc-club lib">Agente libre</span>'):`<span class="pc-club">${mc?crestHTML(mc,16):''}<span>${esc(mc?mc.short:cname(mk.from))}</span></span>`):roleChip(role)}</div>
       <div class="pc-nat">${flagHTML(nat)} <span>${esc(NATNAME[nat]||'')}</span></div></div></div></button>`;
 }
