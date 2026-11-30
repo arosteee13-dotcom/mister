@@ -1967,7 +1967,6 @@ details.rd,.rd{padding:12px 0;border-top:1px solid var(--line)}
   <div id="trophy" class="trophy-pop"><div class="trophy-bg" data-act="trophy-close"></div><div class="trophy-card" id="trophy-body" role="dialog" aria-label="Título conseguido"></div></div>
   <div id="toasts"></div>
 </div>
-<script src="real-attrs.js"></script>
 <script>
 'use strict';
 /* ===================== utilidades ===================== */
@@ -8230,61 +8229,29 @@ function fixLegacy(p,at){if(!at)return genLegacy(p);const g=genLegacy(p),list=p.
    Jugadores de campo: 14 técnicos + 14 mentales + 8 físicos. Porteros: 12 propios.
    ATTR_OUT / ATTR_GK (arriba) pasan a ser las "áreas" de juego (Ritmo, Tiro, Pase...): se calculan a partir de los atributos de FM
    (compOf) y alimentan al motor, a los estilos y al enfoque de entrenamiento. */
-const FM_OUT_G=[['Técnico',['CAB','CEN','PTO','ENT','MAR','PAS','REG','REM','TEC','TLE','FAL','PEN','COR','SLA','TLB']],
-  ['Mental',['AGR','ANT','POS','CON','DEC','DES','DET','TRA','LID','SAC','SER','TAL','VAL','VIS']],
-  ['Físico',['ACE','AGI','SLT','EQU','FUE','FFN','RES','VEL']]];
-const FM_GK_G=[['Portería',['ALC','BLO','COM','PTO','EXC','PUN','MAN','PAS','REF','SAL','LAN','PAT','UCU']],
-  ['Mental',['AGR','ANT','POS','CON','DEC','DES','DET','TRA','LID','SAC','SER','TAL','VAL','VIS']],
-  ['Físico',['ACE','AGI','SLT','EQU','FUE','FFN','RES','VEL']]];
-const FM_OUT=FM_OUT_G.flatMap(g=>g[1]),FM_GK=FM_GK_G.flatMap(g=>g[1]);
-const FM_NAME={COR:'Saques de esquina',CEN:'Centros',REG:'Regate',REM:'Remate',PTO:'Control',FAL:'Balón parado',CAB:'Cabeceo',TLE:'Tiros lejanos',TLB:'Tiros libres',SLA:'Saques largos',MAR:'Marcaje',PAS:'Pase',PEN:'Penaltis',ENT:'Entradas',TEC:'Técnica',
-  AGR:'Agresividad',ANT:'Anticipación',VAL:'Valentía',SER:'Serenidad',CON:'Concentración',DEC:'Decisiones',DET:'Determinación',TAL:'Talento',LID:'Liderazgo',DES:'Desmarques',POS:'Colocación',TRA:'Juego en equipo',VIS:'Visión',SAC:'Sacrificio',
-  ACE:'Aceleración',AGI:'Agilidad',EQU:'Equilibrio',SLT:'Alcance de salto',FFN:'Recuperación física',VEL:'Velocidad',RES:'Resistencia',FUE:'Fuerza',
-  ALC:'Alcance aéreo',MAN:'Mando en el área',COM:'Comunicación',EXC:'Excentricidad',BLO:'Blocaje',PAT:'Saques de puerta',UCU:'Uno contra uno',PUN:'Golpeo de puños',REF:'Reflejos',SAL:'Salidas',LAN:'Saques de mano'};
-/* qué atributos de FM mueven cada "área" cuando un jugador progresa o aprende una posición */
-const AREA_FM={RIT:['VEL','ACE'],TIR:['REM','TLE','FAL','PEN','SER'],PAS:['PAS','VIS','CEN','COR'],REG:['REG','TEC','PTO','AGI'],DEF:['MAR','ENT','POS','ANT'],'FÍS':['FUE','SLT','EQU','RES','CAB']};
-const GK_AREA_FM={EST:['REF','UCU','SAL'],PAR:['BLO','UCU'],SAQ:['PAT','LAN','PAS'],REF:['REF'],COL:['MAN','ALC','COM']};
+/* Atributos del juego: 6 de campo (RIT TIR PAS REG DEF FÍS) y 5 de portero (EST PAR SAQ REF COL), escala 20-99.
+   Son la ÚNICA fuente de verdad: el motor, el entrenamiento y la progresión leen estos valores directamente. */
+const FM_OUT_G=[['Atributos',ATTR_OUT]];
+const FM_GK_G=[['Portería',ATTR_GK]];
+const FM_OUT=ATTR_OUT,FM_GK=ATTR_GK;
+const FM_NAME=ATTR_NAME;
+const AREA_FM={RIT:['RIT'],TIR:['TIR'],PAS:['PAS'],REG:['REG'],DEF:['DEF'],'FÍS':['FÍS']};
+const GK_AREA_FM={EST:['EST'],PAR:['PAR'],SAQ:['SAQ'],REF:['REF'],COL:['COL']};
+/* equivalencia de los antiguos atributos de FM con las áreas del juego (se usa para convertir partidas guardadas y las tablas de roles) */
+const FM2AREA={VEL:'RIT',ACE:'RIT',REM:'TIR',TLE:'TIR',FAL:'TIR',PEN:'TIR',SER:'TIR',TLB:'TIR',PAS:'PAS',VIS:'PAS',CEN:'PAS',COR:'PAS',TRA:'PAS',DEC:'PAS',LID:'PAS',SAC:'PAS',SLA:'PAS',REG:'REG',TEC:'REG',PTO:'REG',AGI:'REG',DES:'REG',TAL:'REG',MAR:'DEF',ENT:'DEF',POS:'DEF',ANT:'DEF',CON:'DEF',VAL:'DEF',FUE:'FÍS',SLT:'FÍS',EQU:'FÍS',RES:'FÍS',CAB:'FÍS',AGR:'FÍS',DET:'FÍS',FFN:'FÍS'};
+const FM2GK={REF:'REF',BLO:'PAR',MAN:'COL',ALC:'COL',COM:'COL',POS:'COL',UCU:'EST',SAL:'EST',PAT:'SAQ',LAN:'SAQ',PAS:'SAQ',PUN:'PAR',EXC:'PAR'};
+const fmToAreas=(keys,gk)=>[...new Set((keys||[]).map(k=>(gk?FM2GK:FM2AREA)[k]||(ATTR_OUT.includes(k)||ATTR_GK.includes(k)?k:null)).filter(Boolean))];
 /* valores reales de FM (1-20) por nombre de jugador: se irán rellenando club a club. Si un jugador está aquí, su GRL sale directamente de sus atributos. */
 /* Atributos FM 27 (1-20) de los 20 equipos de LaLiga, desde FMInside (database 27.0.0). */
-const REAL_FM=(typeof window!=='undefined'&&window.REAL_FM_DATA)||{};
 const REAL_POS=(typeof window!=='undefined'&&window.REAL_POS_DATA)||{};
 const REAL_CAPS=(typeof window!=='undefined'&&window.REAL_CAPS_DATA)||{};
 const REAL_WEAK=(typeof window!=='undefined'&&window.REAL_WEAK_DATA)||{};
 /* la carrera previa de la vida real ya no se carga (pesaba ~22 MB); el historial solo recoge las temporadas jugadas en la partida */
 const REAL_CAREER={};
 const isFMat=a=>!!(a&&(a.REM!=null||a.ALC!=null));
-/* genera los atributos de FM de un jugador a partir de sus "áreas" (L, escala 20-99): mismo perfil, otra escala */
-function fmGen(p,L){
-  const r=rng(hashStr('fm'+p.id)),n=s=>(r()-.5)*2*s,age=p.age||27,c=v=>clamp(Math.round(v),1,20),o={};
-  if(p.pos==='GK'){
-    const E=L.EST/5,P=L.PAR/5,S=L.SAQ/5,R=L.REF/5,C=L.COL/5;
-    const ov=p.ovr/5,vet=age>28?1:0;
-    Object.assign(o,{BLO:P+n(.7),UCU:P+n(.9),REF:R+n(.6),ALC:C-.5+n(1),MAN:C+.4+n(.8),COM:C-1+n(1.2)+vet,EXC:5+r()*9,PAT:S+.3+n(.8),LAN:S+.3+n(1),PUN:5+r()*9,SAL:E+n(1),
-      PAS:S-.5+n(1),PTO:S-2+n(1.2),TEC:S-2.5+n(1.2),
-      SER:C+n(1),CON:C+.5+n(1),DEC:C+n(1)+vet*.5,DET:ov+n(1.5),ANT:(R+C)/2+n(1),VAL:ov+n(1.5),LID:ov-3+n(2)+vet*(age-28)*.2,AGR:ov-5+n(2),TAL:5+r()*5,DES:3+r()*3,POS:C+n(1),TRA:ov-1+n(1.5),VIS:S-1+n(1.2),SAC:ov-3+n(1.5),
-      AGI:(R+E)/2+n(.8),EQU:ov-1+n(1.2),SLT:(C+E)/2+n(1),ACE:ov-3+n(1.2),VEL:ov-4+n(1.2),RES:ov-3+n(1.5),FUE:ov-2+n(1.2),FFN:ov+n(2)});
-    const k={};FM_GK.forEach(a=>k[a]=c(o[a]));return k;
-  }
-  const RI=L.RIT/5,TI=L.TIR/5,PA=L.PAS/5,RG=L.REG/5,DF=L.DEF/5,FI=L['FÍS']/5,ov=p.ovr/5,old=age>=30?(age-29)*.25:0,yng=age<=22?(23-age)*.3:0;
-  Object.assign(o,{
-    VEL:RI+n(.7)-old,ACE:RI+n(.7)-old*.6,
-    REM:TI+1+n(.8),TLE:TI-1+n(1.2),FAL:TI-2+n(1.5),TLB:TI-2+n(1.5),PEN:TI-1+n(1.2),SER:TI-.5+n(1.2)+(age>=26?.5:0),
-    PAS:PA+.8+n(.6),VIS:PA+.5+n(1),CEN:PA-1.5+n(1.5),COR:PA-1.5+n(1.5),
-    REG:RG+.7+n(.8),TEC:RG-1+n(1),PTO:RG-.5+n(.9),AGI:RG-.5+n(1.1),
-    MAR:DF+.3+n(.8),ENT:DF+.3+n(.8),POS:DF-.3+n(1),ANT:DF-.3+n(1),
-    FUE:FI+.3+n(.8),SLT:FI+.3+n(1.1),EQU:FI-.2+n(1.1),RES:FI+.3+n(1.2),CAB:FI-.7+n(1.2),
-    AGR:(DF+FI)/2-1.5+n(1.5),DET:ov+n(1.8),LID:ov-3+n(2)+(age>=28?(age-27)*.3:0),TRA:ov+n(1.8),SAC:(FI+ov)/2+n(1.5),
-    FFN:ov+n(2.2),SLA:FI-3+n(2),DES:(TI+RI)/2+n(1.2),DEC:(PA+ov)/2+n(1.1)+(age>=28?.6:0),CON:(DF+ov)/2+n(1.1)+(age>=28?.6:0),
-    TAL:RG-1+n(1.5)+yng,VAL:FI+n(1.5),ANT2:0});
-  delete o.ANT2;
-  const k={};FM_OUT.forEach(a=>k[a]=c(o[a]));return k;
-}
 /* FM -> áreas de juego (escala 20-99) que usa el motor. Con atributos antiguos (guardados sin migrar) los devuelve tal cual. */
-function compOf(p){
-  const a=p.at||(p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p)));
-  if(!isFMat(a)){if(rGet(REAL_FM,'FM',p)!==undefined&&p.pos!==undefined)return compOf2(p,attrsOf(p));return a}
-  return compOf2(p,a);
-}
+/* atributos del juego (6 de campo / 5 de portero): lo que lee el motor */
+function compOf(p){return attrsOf(p)}
 function compOf2(p,a){
   const x=k=>a[k]!=null?a[k]:p.ovr/5,f=v=>clamp(Math.round(v*5),20,99);
   if(a.ALC!=null)return{EST:f(x('REF')*.5+x('UCU')*.3+x('SAL')*.2),PAR:f(x('BLO')*.6+x('UCU')*.4),SAQ:f(x('PAT')*.4+x('LAN')*.3+x('PAS')*.3),REF:f(x('REF')),COL:f(x('MAN')*.4+x('ALC')*.3+x('COM')*.3)};
@@ -8293,39 +8260,28 @@ function compOf2(p,a){
     DEF:f(x('MAR')*.3+x('ENT')*.3+x('POS')*.25+x('ANT')*.15),'FÍS':f(x('FUE')*.3+x('SLT')*.2+x('EQU')*.15+x('RES')*.2+x('CAB')*.15)};
 }
 /* completa y convierte a FM unos atributos cualesquiera (FM completos, antiguos o ninguno) */
+/* completa/convierte unos atributos cualesquiera a los 6/5 del juego (antiguos de FM incluidos) */
 function fixAt(p,at){
-  if(isFMat(at)){const g=fmGen(p,fixLegacy(p,null)),list=p.pos==='GK'?FM_GK:FM_OUT,o={};list.forEach(k=>o[k]=at[k]!=null?at[k]:g[k]);return o}
-  const o=fmGen(p,fixLegacy(p,at||rGet(REAL_ATTR,'ATTR',p)));
-  const rf=rGet(REAL_FM,'FM',p);if(rf){Object.keys(rf).forEach(k=>{if(o[k]!=null)o[k]=clamp(Math.round(rf[k]),1,20)});}
-  return o;
+  if(isFMat(at))return fixLegacy(p,compOf2(p,at));
+  return fixLegacy(p,at||rGet(REAL_ATTR,'ATTR',p));
 }
 function genAttrs(p){return fixAt(p,null)}
-/* atributos de FM del jugador (se generan/migran la primera vez que se piden: así las partidas antiguas no se rompen) */
 function attrsOf(p){
-  if(p.at&&isFMat(p.at)){
-    const list=p.pos==='GK'?FM_GK:FM_OUT;
-    if(list.some(k=>typeof p.at[k]!=='number'))p.at=fixAt(p,p.at);   /* completa fichas guardadas con modelos anteriores */
-    if(rGet(REAL_FM,'FM',p)&&!p._fmReal){
-      Object.keys(rGet(REAL_FM,'FM',p)).forEach(k=>{if(p.at[k]!=null)p.at[k]=clamp(Math.round(rGet(REAL_FM,'FM',p)[k]),1,20)});
-      p._fmReal=1;p._aOff=0;p.a0=Object.assign({},p.at);p.adl=null;
-      p.ovr=clamp(Math.round(attrOverall(p)),20,95);
-    }
-    return p.at;
-  }
-  const old=p.at||null;
-  p.at=fixAt(p,old);p.ac={};p._aOff=null;p.a0=Object.assign({},p.at);p.adl=null;
-  if(rGet(REAL_FM,'FM',p)){p._fmReal=1;p._aOff=0;p.ovr=clamp(Math.round(attrOverall(p)),20,95)}
+  const list=p.pos==='GK'?ATTR_GK:ATTR_OUT;
+  if(p.at&&!isFMat(p.at)&&list.every(k=>typeof p.at[k]==='number'))return p.at;
+  p.at=fixAt(p,p.at||null);p.ac={};p._aOff=null;p.a0=Object.assign({},p.at);p.adl=null;
   return p.at;
 }
 /* escala 1-20 de FM: colores como en el juego original (rojo bajo, verde alto) */
+const attrColor=v=>fmColor(v/5);
 const fmColor=v=>v>=17?'#4ade80':v>=14?'#16a34a':v>=11?'#65a30d':v>=8?'#eab308':v>=5?'#f97316':'#ef4444';
 function fmAttrsHTML(p){
   const at=attrsOf(p),groups=p.pos==='GK'?FM_GK_G:FM_OUT_G;
-  return groups.map(g=>`<div class="subh">${g[0]}</div><div class="fmgrid">${g[1].map(k=>`<div class="fma" title="${FM_NAME[k]}"><span>${FM_NAME[k]}</span><b style="color:${fmColor(at[k])}">${at[k]}${atDl(p,k)}</b></div>`).join('')}</div>`).join('');
+  return groups.map(g=>`<div class="subh">${g[0]}</div><div class="fmgrid">${g[1].map(k=>`<div class="fma" title="${FM_NAME[k]}"><span>${FM_NAME[k]}</span><b style="color:${attrColor(at[k])}">${at[k]}${atDl(p,k)}</b></div>`).join('')}</div>`).join('');
 }
 function fmEditHTML(at,isGK){
   const groups=isGK?FM_GK_G:FM_OUT_G;
-  return groups.map(g=>`<div class="subh">${g[0]}</div><div class="fmedit">${g[1].map(k=>`<label class="fme"><span>${FM_NAME[k]}</span><b id="pform-at-${k}-num" style="color:${fmColor(at[k])}">${at[k]}</b><input type="range" class="cform-rep-rng" data-pform-at="${k}" min="1" max="20" step="1" value="${at[k]}"></label>`).join('')}</div>`).join('');
+  return groups.map(g=>`<div class="subh">${g[0]}</div><div class="fmedit">${g[1].map(k=>`<label class="fme"><span>${FM_NAME[k]}</span><b id="pform-at-${k}-num" style="color:${attrColor(at[k])}">${at[k]}</b><input type="range" class="cform-rep-rng" data-pform-at="${k}" min="20" max="99" step="1" value="${at[k]}"></label>`).join('')}</div>`).join('');
 }
 /* Puntuaciones de juego a partir de los atributos (los porteros usan los suyos: paradas, reflejos, estirada, colocación).
    Si falta un atributo se usa el GRL del jugador. */
@@ -8404,7 +8360,7 @@ function focusNames(p){return trainingFocusList(p).map(k=>FM_NAME[k]||k).join(',
 function attrPickerHTML(p){
   const sel=ui.focusSel||trainingFocusList(p),groups=focusGroups(p);
   const at=attrsOf(p);
-  const body=groups.map(([g,keys])=>`<div class="attr-group"><small>${esc(g)}</small><div class="attr-grid">${keys.map(k=>{const on=sel.includes(k),dis=!on&&sel.length>=3,val=at[k];return`<button class="attr-pick${on?' on':''}" data-act="dev-attr-tog" data-k="${k}"${dis?' disabled':''}><span>${esc(FM_NAME[k]||k)}</span><b style="color:${fmColor(val)}">${val==null?'—':val}</b></button>`}).join('')}</div></div>`).join('');
+  const body=groups.map(([g,keys])=>`<div class="attr-group"><small>${esc(g)}</small><div class="attr-grid">${keys.map(k=>{const on=sel.includes(k),dis=!on&&sel.length>=3,val=at[k];return`<button class="attr-pick${on?' on':''}" data-act="dev-attr-tog" data-k="${k}"${dis?' disabled':''}><span>${esc(FM_NAME[k]||k)}</span><b style="color:${attrColor(val)}">${val==null?'—':val}</b></button>`}).join('')}</div></div>`).join('');
   return`<div class="dev-sh-head"><div><b>Enfoque de atributos</b><small>Elige hasta 3 atributos para entrenar.</small></div><button class="cc-x" data-act="dev-attrs-close" aria-label="Cerrar">${xIcon}</button></div><p class="attr-count">${sel.length}/3 seleccionados</p>${body}<div class="row-btns"><button class="btn ghost" data-act="dev-attrs-close">Cancelar</button><button class="btn primary" data-act="dev-attrs-save"${sel.length?'':' disabled'}>Guardar</button></div>`;
 }
 /* cambia el GRL y reparte el cambio en los atributos: al subir mejoran sobre todo los de su posición; al bajar caen más los que no usa
@@ -12430,14 +12386,7 @@ function xiPlayers(t){const m=new Map(t.players.map(p=>[p.id,p]));return t.lineu
    con buen encaje el sistema da ventaja; con mal encaje, penaliza. fx: [efecto fijo, efecto según el encaje] sobre ataque, medio y defensa. */
 const STYLE_GROUPS={CEN:['MCD','MC','MCO'],BAN:['MI','MD','EI','ED'],BANDA:['LI','LD','EI','ED'],LAT:['LI','LD'],DEL:['DC','EI','ED'],DC:['DC'],DFC:['DFC'],DEF:['LI','DFC','LD'],PIV:['MCD','MC']};
 const GROUP_LBL={CEN:'centro del campo',BAN:'bandas',BANDA:'bandas',LAT:'laterales',DEL:'delantera',DC:'delantero centro',DFC:'centrales',DEF:'defensa',PIV:'pivotes'};
-const STYLE_ATTRS={
-  PAS:['PAS','VIS','TEC'],
-  REG:['REG','AGI','TEC'],
-  DEF:['MAR','ENT','POS'],
-  FÍS:['FUE','RES','EQU'],
-  RIT:['ACE','VEL'],
-  TIR:['REM','TLE','PEN']
-};
+const STYLE_ATTRS={PAS:['PAS'],REG:['REG'],DEF:['DEF'],'FÍS':['FÍS'],RIT:['RIT'],TIR:['TIR']};
 const ATTR_LBL={
   RIT:'Ritmo / Aceleración / Velocidad',
   TIR:'Tiro / Definición',
@@ -12449,8 +12398,8 @@ const ATTR_LBL={
 function styleAttrValue(p,key){
   const keys=STYLE_ATTRS[key];
   if(keys){
-    const a=attrsOf(p)||{},vals=keys.map(k=>typeof a[k]==='number'?a[k]:p.ovr/5).filter(v=>Number.isFinite(v));
-    return vals.length?clamp(Math.round(vals.reduce((x,v)=>x+v,0)/vals.length*5),20,99):clamp(p.ovr,20,99);
+    const a=attrsOf(p)||{},vals=keys.map(k=>typeof a[k]==='number'?a[k]:p.ovr).filter(v=>Number.isFinite(v));
+    return vals.length?clamp(Math.round(vals.reduce((x,v)=>x+v,0)/vals.length),20,99):clamp(p.ovr,20,99);
   }
   const a=compOf(p);return a&&a[key]!=null?a[key]:p.ovr;
 }
@@ -12594,6 +12543,7 @@ const POS_STYLE_DEFAULT={
  MCO:['PAS','VIS','REG'],MI:['REG','VEL','PAS'],MD:['REG','VEL','PAS'],EI:['REG','VEL','REM'],
  ED:['REG','VEL','REM'],DC:['REM','FUE','POS']
 };
+Object.keys(POS_STYLE_DEFAULT).forEach(c=>{POS_STYLE_DEFAULT[c]=fmToAreas(POS_STYLE_DEFAULT[c],c==='POR')});
 function stylePositionAttrs(t,id,code){
   const S=STYLES[id],out=[];
   if(S)S.req.forEach(r=>{if(STYLE_GROUPS[r.g]&&STYLE_GROUPS[r.g].includes(code))(STYLE_ATTRS[r.k]||[r.k]).forEach(k=>out.push(k))});
@@ -12637,7 +12587,7 @@ function enginePlayerAttr(p,lab,key){
   const a=attrsOf(p),raw=a&&a[key]!=null?a[key]:p.ovr;
   const eff=clamp((slotEff(p,lab)||p.ovr)/(p.ovr||1),.5,1.2);
   let v=raw*eff;
-  if((p.en==null?100:p.en)<40&&['VEL','ACE','FUE','RES'].includes(key))v*=.5;
+  if((p.en==null?100:p.en)<40&&(key==='RIT'||key==='FÍS'))v*=.5;
   return v;
 }
 function engineProfile(t,lineup){
@@ -12655,11 +12605,11 @@ function engineProfile(t,lineup){
   const def=units.DF.length?units.DF.concat(units.MD):all;
   const fin=units.FW.length?units.FW:atk;
   const gks=units.GK.length?units.GK:all;
-  let control=wavg(mids,{PAS:.30,VIS:.25,TEC:.25,TRA:.20});
-  let attack=wavg(atk,{REG:.25,VEL:.20,DES:.25,REM:.20,TEC:.10});
-  let defense=wavg(def,{MAR:.30,ENT:.25,POS:.20,FUE:.15,RES:.10});
-  let finishing=wavg(fin,{REM:.55,SER:.25,POS:.10,TEC:.10});
-  let gk=wavg(gks,{REF:.35,POS:.25,BLO:.20,ALC:.10,MAN:.10});
+  let control=wavg(mids,{PAS:.55,REG:.30,'FÍS':.15});
+  let attack=wavg(atk,{TIR:.35,REG:.30,RIT:.25,PAS:.10});
+  let defense=wavg(def,{DEF:.60,'FÍS':.25,RIT:.15});
+  let finishing=wavg(fin,{TIR:.75,REG:.25});
+  let gk=wavg(gks,{REF:.30,PAR:.30,EST:.20,COL:.20});
   const sy=styleEffect(t),mod=ENGINE_STYLE_FX[sy.id]||ENGINE_STYLE_FX.equilibrado,fit=styleFit(t,sy.id).fit,pen=stylePenalty(sy.id,fit);
   control*=sy.f.mid*mod.control*pen.control;attack*=sy.f.att*mod.attack*pen.attack;defense*=sy.f.def*mod.defense*pen.defense;finishing*=sy.f.att*pen.finishing;
   return{control,attack,defense,finishing,gk,style:sy.id};
@@ -12668,9 +12618,12 @@ function calcularPosesion(A,B,adv){
   const a=Math.pow(Math.max(1,A.control),3)*(adv>0?1.06:adv<0?.95:1),b=Math.pow(Math.max(1,B.control),3);
   return clamp(Math.round(100*a/(a+b)),20,80);
 }
+const ENGINE_SPREAD=.66,ENGINE_XG_K=.98;
 function engineXg(A,B,adv){
-  let l=BASE_XG*Math.pow(Math.max(.5,A.attack)/Math.max(.5,B.defense),1.65)*Math.pow(Math.max(.5,A.control)/Math.max(.5,B.control),.45)*(adv>0?1.10:adv<0?.94:1);
-  l*=clamp(Math.pow(Math.max(.5,A.finishing)/Math.max(.5,B.gk),.55),.78,1.28);
+  /* con los 6/5 atributos las áreas se reparten más que con los 47 de FM: ENGINE_SPREAD recalibra los exponentes para conservar el mismo margen entre equipos fuertes y débiles */
+  const sp=ENGINE_SPREAD;
+  let l=BASE_XG*ENGINE_XG_K*Math.pow(Math.max(.5,A.attack)/Math.max(.5,B.defense),1.65*sp)*Math.pow(Math.max(.5,A.control)/Math.max(.5,B.control),.45*sp)*(adv>0?1.10:adv<0?.94:1);
+  l*=clamp(Math.pow(Math.max(.5,A.finishing)/Math.max(.5,B.gk),.55*sp),.78,1.28);
   return clamp(l,.12,3.6);
 }
 function generarOcasion(A,B,adv){
@@ -13438,8 +13391,8 @@ function startLiveMatch(auto){
    edad, puesto y táctica. La estamina final se conserva tras el partido. */
 function staminaLossPerMinute(p,tacticFat){
   const a=(()=>{try{return attrsOf(p)}catch(e){return null}})()||{};
-  const res=typeof a.RES==='number'?a.RES:10,ffn=typeof a.FFN==='number'?a.FFN:10;
-  const fitness=clamp(1.45-(res*.035+ffn*.02),.65,1.15);
+  const fis=typeof a['FÍS']==='number'?a['FÍS']:(p.ovr||50);
+  const fitness=clamp(1.45-(fis/5)*.055,.65,1.15);
   const age=clamp(1+((p.age||27)-27)*.022,.88,1.22);
   const gk=p.pos==='GK'?.12:1;
   return .55*clamp(tacticFat||1,.7,1.4)*fitness*age*gk;
@@ -13888,7 +13841,7 @@ function slotSheetHTML(i){
   const cur=m.lineup[i],inXI=new Set(m.lineup.filter(Boolean)),inBn=new Set(m.bench||[]);
   const list=m.players.map(p=>({p,r:slotRating(p,code),u:!!unav(p)})).sort((a,b)=>(a.u-b.u)||b.r-a.r);
   const nm=k=>FM_NAME[k]||k;
-  const at=p=>{const a=attrsOf(p);return keys.map(k=>{const v=a&&a[k];return `<span class="sp-a"><em>${esc(nm(k))}</em><b style="color:${v?fmColor(v):'var(--dim)'}">${v==null?'-':v}</b></span>`}).join('')};
+  const at=p=>{const a=attrsOf(p);return keys.map(k=>{const v=a&&a[k];return `<span class="sp-a"><em>${esc(nm(k))}</em><b style="color:${v?attrColor(v):'var(--dim)'}">${v==null?'-':v}</b></span>`}).join('')};
   const rows=list.map(({p,r,u})=>{
     const where=p.id===cur?'En este puesto':inXI.has(p.id)?'En el once':inBn.has(p.id)?'Convocado':'Reserva';
     const st=u?(p.inj>0?'Lesionado':'Sancionado'):where;
@@ -13917,6 +13870,8 @@ ROLES_POS.MCD=[R('anc','Ancla','Protege a la defensa sin moverse.',['POS','MAR',
 ROLES_POS.MC=[R('mc','Centrocampista','Trabaja en las dos áreas.',['PAS','ENT','TRA','SAC','RES']),R('b2b','Box to box','Llega de área a área.',['RES','SAC','DES','PAS','FUE']),R('org','Organizador','Marca el ritmo del equipo.',['PAS','VIS','DEC','TEC','SER'])];
 ROLES_POS.MCO=[R('mco','Mediapunta','Busca espacios entre líneas.',['DES','PAS','TEC','REG','SER']),R('eng','Enganche','Crea juego desde su zona.',['VIS','PAS','TEC','DEC','REG']),R('sdl','Segundo delantero','Se suma al remate.',['REM','DES','ACE','SER','ANT'])];
 ROLES_POS.DC=[R('dc','Delantero','Remata y define.',['REM','SER','DES','PTO','ACE']),R('ari','Ariete','Gana duelos y juego aéreo.',['CAB','FUE','SLT','REM','VAL']),R('dap','Delantero de apoyo','Conecta con el medio.',['PAS','TRA','TEC','VIS','PTO']),R('caz','Cazagoles','Vive dentro del área.',['DES','ANT','REM','SER','VEL'])];
+/* los roles piden atributos de los 6/5 del juego (los antiguos de FM se convierten a su área) */
+Object.keys(ROLES_POS).forEach(code=>(ROLES_POS[code]||[]).forEach(r=>{if(!r._c){r.k=fmToAreas(r.k,code==='POR');r._c=1}}));
 const roleOf=(p,code)=>{const L=ROLES_POS[code]||[],id=p.prl&&p.prl[code];return L.find(r=>r.id===id)||L[0]};
 function roleRating(p,code,r){
   const a=attrsOf(p),base=slotRating(p,code);
@@ -13924,7 +13879,7 @@ function roleRating(p,code,r){
   if(!vals.length)return base;
   const ref=(POS_STYLE_DEFAULT[code]||[]).map(k=>a&&typeof a[k]==='number'?a[k]:null).filter(v=>v!=null);
   const m=vals.reduce((x,y)=>x+y,0)/vals.length,m0=ref.length?ref.reduce((x,y)=>x+y,0)/ref.length:m;
-  return base+(m-m0)*2.5;
+  return base+(m-m0)*.5;
 }
 /* hoja de roles del jugador en su posición: estrellas por rol y atributos que pide el rol elegido */
 function roleSheetHTML(i){
@@ -13933,7 +13888,7 @@ function roleSheetHTML(i){
   const L=ROLES_POS[code]||[],cur=roleOf(p,code),a=attrsOf(p);
   const rows=L.map(r=>{
     const on=r.id===cur.id,st=starsHTML(pStarsOf(roleRating(p,code,r),undefined,null),'pc-star');
-    const det=on?`<span class="rl-d">${esc(r.d)}</span><span class="rl-at">${r.k.map(k=>{const v=a&&a[k];return `<span><em>${esc(FM_NAME[k]||k)}</em><b style="color:${v?fmColor(v):'var(--dim)'}">${v==null?'-':v}</b></span>`}).join('')}</span>`:'';
+    const det=on?`<span class="rl-d">${esc(r.d)}</span><span class="rl-at">${r.k.map(k=>{const v=a&&a[k];return `<span><em>${esc(FM_NAME[k]||k)}</em><b style="color:${v?attrColor(v):'var(--dim)'}">${v==null?'-':v}</b></span>`}).join('')}</span>`:'';
     return `<button class="rl-row${on?' on':''}" data-act="role-set" data-i="${i}" data-r="${r.id}"><span class="rl-top"><span class="rl-rd"></span><b>${esc(r.n)}</b><span class="rl-st">${st}</span></span>${det}</button>`;
   }).join('');
   return `<h3>${esc(cardName(p.n))} <small class="muted-s">${SLOT_NAME[code]||code}</small></h3><p class="muted-s">Elige el rol: destaca los atributos que más pesan y cambia sus estrellas.</p><div class="rl-list">${rows}</div>
@@ -17137,7 +17092,7 @@ function positionTick(){
     if(!p.a0)p.a0=Object.assign({},at);
     Object.keys(w).sort((a,b)=>w[b]-w[a]).slice(0,2).forEach(a=>{
       const fl=AREA_FM[a];if(!fl)return;const fk=fl[Math.floor(Math.random()*fl.length)];
-      if(typeof at[fk]==='number'&&at[fk]*5<Math.min(99,p.ovr+8)&&Math.random()<.14)at[fk]=Math.min(20,at[fk]+1);
+      if(typeof at[fk]==='number'&&at[fk]<Math.min(99,p.ovr+8)&&Math.random()<.14)at[fk]=Math.min(99,at[fk]+2);
     });
     /* jugar partidos mientras entrena acelera el aprendizaje */
     if(p.tr.ap0==null)p.tr.ap0=p.ap||0;
@@ -22936,7 +22891,7 @@ function pformAvatarHTML(f){
 function playerFormHTML(){
   const f=ui.custom.pform;
   const isGK=f.pos==='POR';
-  if(!f.at||!isFMat(f.at))f.at=fixAt({pos:isGK?'GK':(POS_G[f.pos]||'MD'),ovr:f.ovr,age:f.age,id:'tmp'+(f.name||'x'),pp:[f.pos]},f.at||null);
+  if(!f.at||isFMat(f.at)||!(isGK?ATTR_GK:ATTR_OUT).every(k=>typeof f.at[k]==='number'))f.at=fixAt({pos:isGK?'GK':(POS_G[f.pos]||'MD'),ovr:f.ovr,age:f.age,id:'tmp'+(f.name||'x'),pp:[f.pos]},f.at||null);
   const pot=Math.max(f.pot,f.ovr),val=calcVal({ovr:f.ovr,age:f.age}),effVal=(f.val!=null?f.val:val);
   return`<div class="res-scroll" data-full="1"><div class="pm-head"><span class="pb" style="color:${posCol(f.pos)};background:${posCol(f.pos)}26">${f.pos}</span><span class="tag">${esc(f.foot)}</span></div>
   <div class="pm-top"><button type="button" class="pm-photo" data-act="pform-avatar-pick" aria-label="Cambiar foto">${pformAvatarHTML(f)}</button><input class="pform-name" type="text" data-pform="name" maxlength="40" value="${esc(f.name)}" placeholder="Nombre y apellido" autocomplete="off"></div>
@@ -25003,7 +24958,7 @@ function pmPositions(f){
   const at=attrsOf(p),nm=k=>FM_NAME[k]||k;
   const rows=strong.map(k=>{
     const lv=posLevel(pf[k]),isMain=k===main;
-    const attrs=(POS_STYLE_DEFAULT[k]||[]).map(x=>{const v=at&&at[x];return`<span class="pr-a"><em>${esc(nm(x))}</em><b style="color:${v?fmColor(v):'var(--dim)'}">${v==null?'-':v}</b></span>`}).join('');
+    const attrs=(POS_STYLE_DEFAULT[k]||[]).map(x=>{const v=at&&at[x];return`<span class="pr-a"><em>${esc(nm(x))}</em><b style="color:${v?attrColor(v):'var(--dim)'}">${v==null?'-':v}</b></span>`}).join('');
     const inner=`<span class="pr-c" style="color:${lv.c};background:${lv.c}${isMain?'38':'14'}">${k}</span><span class="pr-n"><b>${esc(POS_FULL[k]||k)}</b>${isMain?'<i>Principal</i>':''}</span><span class="pr-s">${starsHTML(slotStars(p,k),'pc-star')}</span><span class="pr-at">${attrs}</span>`;
     return own&&!isMain?`<button class="pos-row" data-act="set-main" data-p="${k}" title="Toca para hacerla principal">${inner}</button>`:`<div class="pos-row${isMain?' main':''}">${inner}</div>`;
   }).join('');
@@ -25079,7 +25034,7 @@ function pmAttrs(f){
   let sel=ui.pm.attrSub;if(!groups.some(g=>g[0]===sel))sel=ui.pm.attrSub=groups[0][0];
   const pills=`<div class="seg pills">${groups.map(g=>`<button class="${g[0]===sel?'on':''}" data-act="pm-attr-sub" data-k="${g[0]}">${g[0]}</button>`).join('')}</div>`;
   const g=groups.find(x=>x[0]===sel);
-  return pills+`<div class="fmgrid big">${g[1].map(k=>`<div class="fma" title="${FM_NAME[k]}"><span>${FM_NAME[k]}</span><b style="color:${fmColor(at[k])}">${at[k]}${atDl(p,k)}</b></div>`).join('')}</div>`;
+  return pills+`<div class="fmgrid big">${g[1].map(k=>`<div class="fma" title="${FM_NAME[k]}"><span>${FM_NAME[k]}</span><b style="color:${attrColor(at[k])}">${at[k]}${atDl(p,k)}</b></div>`).join('')}</div>`;
 }
 /* ---------- gestión y contrato ---------- */
 function pmContract(f,slim){
@@ -26923,8 +26878,8 @@ function bindEvents(){
         /* al subir/bajar el GRL, los atributos se desplazan lo mismo (luego se pueden editar a mano) */
         const d=(+f.ovr)-(f._prevOvr!=null?f._prevOvr:+f.ovr);
         const atk=f.pos==='POR'?FM_GK:FM_OUT;
-        if(d&&f.at&&isFMat(f.at))atk.forEach(kk=>{f.at[kk]=Math.max(1,Math.min(20,Math.round((f.at[kk]!=null?f.at[kk]:f.ovr/5)+d/5)))});
-        if(f.at)atk.forEach(kk=>{const bn=document.getElementById('pform-at-'+kk+'-num');if(bn){bn.textContent=f.at[kk];bn.style.color=fmColor(f.at[kk])}const sl=document.querySelector('[data-pform-at="'+kk+'"]');if(sl)sl.value=f.at[kk]});
+        if(d&&f.at)atk.forEach(kk=>{f.at[kk]=Math.max(20,Math.min(99,Math.round((f.at[kk]!=null?f.at[kk]:f.ovr)+d)))});
+        if(f.at)atk.forEach(kk=>{const bn=document.getElementById('pform-at-'+kk+'-num');if(bn){bn.textContent=f.at[kk];bn.style.color=attrColor(f.at[kk])}const sl=document.querySelector('[data-pform-at="'+kk+'"]');if(sl)sl.value=f.at[kk]});
         if(f.pot<f.ovr)f.pot=f.ovr;
         const potRng=document.querySelector('[data-pform="pot"]');if(potRng){potRng.min=f.ovr;if(+potRng.value<f.ovr)potRng.value=f.ovr}
         const on=document.getElementById('pform-ovr-num'),ob=document.getElementById('pform-ovr-bar');
@@ -26951,7 +26906,7 @@ function bindEvents(){
     if(t&&t.dataset&&t.dataset.pformAt&&ui.custom&&ui.custom.pform){
       const k=t.dataset.pformAt,f=ui.custom.pform;
       f.at=f.at||{};f.at[k]=+t.value;
-      const b=document.getElementById('pform-at-'+k+'-num');if(b){b.textContent=f.at[k];b.style.color=fmColor(f.at[k])}
+      const b=document.getElementById('pform-at-'+k+'-num');if(b){b.textContent=f.at[k];b.style.color=attrColor(f.at[k])}
       return;
     }
     if(t&&t.dataset&&t.dataset.mktq&&ui.mkt&&typeof ui.mkt==='object'){ui.mkt.q=t.value;ui.mkt.page=0;clearTimeout(ui.mktT);ui.mktT=setTimeout(()=>{const r=document.getElementById('mkt-res');if(r)r.innerHTML=mktResHTML();refreshMktSheet()},120);return}
