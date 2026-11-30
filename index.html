@@ -2288,26 +2288,28 @@ function applyContent(data){
   return false;
 }
 /* pie a partir de REAL_FOOT (string u objeto por club) */
-function dbFootLabel(name,clubId){let v=REAL_FOOT[name];if(v&&typeof v==='object')v=v[clubId]||null;return v==='I'?'Izquierda':v==='A'?'Ambas':'Derecha';}
+function dbFootLabel(name,clubId,rid){let v=rid&&REAL_FOOT[rid]!==undefined?REAL_FOOT[rid]:REAL_FOOT[name];if(v&&typeof v==='object')v=v[clubId]||null;return v==='I'?'Izquierda':v==='A'?'Ambas':'Derecha';}
 function dbFootCode(label){return label==='Izquierda'?'I':label==='Ambas'?'A':'D';}
 /* fila de la BD -> entrada del editor de plantilla */
 function rowToEntry(row,clubId){
   const pp=(row[8]||'').split('/').filter(Boolean);
-  return {name:row[0],pos:pp[0]||'MC',pos2s:pp.slice(1),nat:row[3],foot:dbFootLabel(row[0],clubId),photo:(typeof photoFor==='function'?(photoFor(row[0],clubId)||''):''),age:DB_YEAR()-row[2],ovr:row[4],pot:row[5]||row[4],val:(row[6]!=null?row[6]:null),at:REAL_ATTR[row[0]]?Object.assign({},REAL_ATTR[row[0]]):null};
+  return {name:row[0],pos:pp[0]||'MC',pos2s:pp.slice(1),nat:row[3],rid:row[9],foot:dbFootLabel(row[0],clubId,row[9]),photo:(typeof photoFor==='function'?(photoFor(row[0],clubId,row[9])||''):''),age:DB_YEAR()-row[2],ovr:row[4],pot:row[5]||row[4],val:(row[6]!=null?row[6]:null),at:REAL_ATTR[row[0]]?Object.assign({},REAL_ATTR[row[0]]):null};
 }
 /* entrada del editor -> fila de la BD */
 function entryToRow(e){
   const broad=(typeof POS_G!=='undefined'&&POS_G[e.pos])||'MD';
   const pp=[e.pos].concat((e.pos2s||[]).filter(x=>x!==e.pos));
-  return [e.name,broad,DB_YEAR()-e.age,e.nat,e.ovr,Math.max(e.pot,e.ovr),(e.val!=null?e.val:null),null,pp.join('/')];
+  return [e.name,broad,DB_YEAR()-e.age,e.nat,e.ovr,Math.max(e.pot,e.ovr),(e.val!=null?e.val:null),null,pp.join('/'),e.rid||newPlayerRid()];
 }
+let _ridSeq=0;function newPlayerRid(){return 'n'+Date.now().toString(36)+(_ridSeq++).toString(36)}
 function dbClubEntries(clubId){return (REAL_DB[clubId]||[]).map(r=>rowToEntry(r,clubId));}
 /* aplica la plantilla editada de un club a la base en memoria + sus metadatos */
 function dbSaveClub(clubId,entries){
+  entries.forEach(e=>{if(!e.rid)e.rid=newPlayerRid()});
   REAL_DB[clubId]=entries.map(entryToRow);
   /* solo los atributos que el usuario ha cambiado de verdad van al overlay: si no, una copia vieja de TODOS los atributos de la plantilla pisaba para siempre la base importada */
-  entries.forEach(e=>{e._atChg=!!e.at&&JSON.stringify(e.at)!==JSON.stringify(REAL_ATTR[e.name])});
-  entries.forEach(e=>{if(e.at)REAL_ATTR[e.name]=Object.assign({},e.at);REAL_FOOT[e.name]=dbFootCode(e.foot);if(e.photo)REAL_PHOTO[e.name]=e.photo;});
+  entries.forEach(e=>{e._atChg=!!e.at&&JSON.stringify(e.at)!==JSON.stringify(rGet(REAL_ATTR,'ATTR',{n:e.name,rid:e.rid}))});
+  entries.forEach(e=>{if(e.at)REAL_ATTR[e.rid]=Object.assign({},e.at);REAL_FOOT[e.rid]=dbFootCode(e.foot);if(e.photo)REAL_PHOTO[e.rid]=e.photo;});
   dbLocalMerge(clubId,entries);
 }
 /* "overlay" local (IndexedDB): los cambios del editor se guardan aquí para que sobrevivan a recargas en ESTE
@@ -2320,7 +2322,7 @@ function dbLocalMerge(clubId,entries){
     if(!e||typeof e!=='object'||Array.isArray(e))e={};
     e.players=e.players||{};e.players[clubId]=entries.map(entryToRow);
     e.attr=e.attr||{};e.foot=e.foot||{};e.photo=e.photo||{};
-    entries.forEach(en=>{if(en.at&&en._atChg)e.attr[en.name]=Object.assign({},en.at);e.foot[en.name]=dbFootCode(en.foot);if(en.photo)e.photo[en.name]=en.photo});
+    entries.forEach(en=>{if(en.at&&en._atChg)e.attr[en.rid]=Object.assign({},en.at);e.foot[en.rid]=dbFootCode(en.foot);if(en.photo)e.photo[en.rid]=en.photo});
     return IDB.put('realdb.localedits',e);
   }).catch(()=>{});
   return _localEditsChain;
@@ -2367,11 +2369,12 @@ function applyKnownFixes(){
 function exportDBFile(){
   const attr={},foot={},photo={};
   Object.keys(REAL_DB).forEach(cid=>(REAL_DB[cid]||[]).forEach(r=>{
-    const n=r[0];
-    if(REAL_ATTR[n])attr[n]=REAL_ATTR[n];
-    let fv=REAL_FOOT[n];if(fv&&typeof fv==='object')fv=fv[cid]||null;
-    if(fv&&fv!=='D')foot[n]=fv;
-    const ph=(typeof photoFor==='function'?photoFor(n,cid):null);if(ph&&/^(https?:|data:)/.test(ph))photo[n]=ph;
+    const n=r[0],id=r[9],dup=dupNames().has(n),k=id||n;
+    const at=(id&&REAL_ATTR[id])||(dup?null:REAL_ATTR[n]);if(at)attr[k]=at;
+    let fv=(id&&REAL_FOOT[id]!==undefined)?REAL_FOOT[id]:(dup?null:REAL_FOOT[n]);if(fv&&typeof fv==='object')fv=fv[cid]||null;
+    if(fv&&fv!=='D')foot[k]=fv;
+    const ph=(typeof photoFor==='function'?photoFor(n,cid,id):null);
+    if(ph&&/^(https?:|data:)/.test(ph)&&!(id&&/^\d+$/.test(id)&&ph.includes('/'+id+'.jpg')))photo[k]=ph;
   }));
   const payload={v:2,players:REAL_DB,attr,foot,photo};
   if(ui.dbclubs&&Object.keys(ui.dbclubs).length)payload.clubs=ui.dbclubs;
@@ -4653,6 +4656,7 @@ function realOwnerOk(p){
   _ownMemo.set(p,v);return v;
 }
 function rGet(map,key,p){
+  if(p.rid&&map[p.rid]!==undefined)return map[p.rid];
   const cid=realClubOf(p),ov=cid&&REAL_CLUB_OV[p.n+'@'+cid];
   if(ov&&ov[key]!==undefined)return ov[key];
   const v=map[p.n];
@@ -8587,7 +8591,9 @@ function mkPlayer(r,id,pos,ovr,age,co,used,clubId){
 }
 /* p.photo: normalmente REAL_PHOTO[nombre] es directamente la URL; si dos jugadores reales comparten nombre,
    se guarda como {clubId: url, ...} para no mezclar sus fotos (ver colisiones más abajo) */
-function photoFor(n,clubId){
+/* rid = ID único del jugador (id de su imagen si la tiene, si no uno inventado 'x…'): tiene prioridad sobre el nombre */
+function photoFor(n,clubId,rid){
+  if(rid){const w=REAL_PHOTO[rid];if(w)return w;if(/^\d+$/.test(rid))return 'https://cdn.resfu.com/img_data/players/medium/'+rid+'.jpg?size=120x&lossy=1'}
   const v=REAL_PHOTO[n];if(!v)return null;
   return typeof v==='string'?v:(v[clubId]||null);
 }
@@ -8639,11 +8645,11 @@ function realSquad(club){
     if(age>=RETIRE_AGE)return mkPlayer(gen,club.id+'r'+i,r[1],clamp(Math.round(repOf(club.id)-14+gen()*10),42,Math.max(80,Math.round(repOf(club.id)+4))),17+Math.floor(gen()*3),c0?c0.co:'ES',used,club.id);
     /* el GRL de la base de datos corresponde al año inicial (BASE_YEAR); cada temporada que pasa, el veterano pierde nivel */
     let ovr=r[4];const dba=BASE_YEAR-r[2];for(let a=dba+1;a<=age;a++)ovr-=realAgeDecline(a);ovr=clamp(ovr,20,95);
-    const p={id:club.id+'_'+i,n:r[0],nat:r[3],pos:r[1],age,ovr,pot:youngPotOf(age,ovr,r[5],potClubOf(club.id)+'_'+r[0]),en:100,inj:0,g:0,ap:0,real:1,cid:club.id};
+    const p={id:club.id+'_'+i,n:r[0],nat:r[3],pos:r[1],age,ovr,pot:youngPotOf(age,ovr,r[5],potClubOf(club.id)+'_'+r[0]),en:100,inj:0,g:0,ap:0,real:1,cid:club.id,rid:r[9]||undefined};
     if(potClubOf(club.id)!==club.id&&age<=23&&!r[5])p.pot=Math.max(p.pot,acadPotFloor(club.id));
     p.val=r[6]!=null?r[6]:calcVal(p);
     p.wage=(club.div===5||club.div===6)?Math.max(r[7]||0,calcWage(p)):(r[7]!=null?r[7]:Math.round(p.val*4));
-    if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));const ph=photoFor(p.n,club.id);if(ph)p.photo=ph;if(club.id==='ATH')p.eus=1;return p;
+    if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));const ph=photoFor(p.n,club.id,p.rid);if(ph)p.photo=ph;if(club.id==='ATH')p.eus=1;return p;
   });
 }
 /* jugador cedido cuyo club de origen no tiene plantilla real: sus datos van en la propia entrada de REAL_LOANS (6.º valor) */
@@ -12202,7 +12208,7 @@ REAL_PHOTO['Juan']={NAX:'https://cdn.resfu.com/img_data/players/medium/424948.jp
 function footOf(p){
   if(p.foot)return p.foot;
   if(p.ft)return p.ft;   /* el pie ya está fijado: no cambia aunque el jugador cambie de posición */
-  let kv=REAL_FOOT[p.n];if(kv&&typeof kv==='object'){const cl=String(p.id||'').match(/^[A-Z]+/);kv=(cl&&(kv[cl[0]]||kv[cl[0].replace(/L$/,'')]))||null}
+  let kv=p.rid&&REAL_FOOT[p.rid]!==undefined?REAL_FOOT[p.rid]:REAL_FOOT[p.n];if(kv&&typeof kv==='object'){const cl=String(p.id||'').match(/^[A-Z]+/);kv=(cl&&(kv[cl[0]]||kv[cl[0].replace(/L$/,'')]))||null}
   if(kv)return p.ft={D:'Derecha',I:'Izquierda',A:'Ambas'}[kv];
   const h=hashStr('f'+p.id)%100,m=ppOf(p)[0],l=['LI','EI','MI'].includes(m),r=['LD','ED','MD'].includes(m);
   const res=p.real?(l?(h<75?'Izquierda':'Derecha'):(h<7?'Izquierda':h<11?'Ambas':'Derecha')):(h<(l?55:r?12:22)?'Izquierda':h<(l?55:r?12:22)+8?'Ambas':'Derecha');
