@@ -2305,6 +2305,8 @@ function dbClubEntries(clubId){return (REAL_DB[clubId]||[]).map(r=>rowToEntry(r,
 /* aplica la plantilla editada de un club a la base en memoria + sus metadatos */
 function dbSaveClub(clubId,entries){
   REAL_DB[clubId]=entries.map(entryToRow);
+  /* solo los atributos que el usuario ha cambiado de verdad van al overlay: si no, una copia vieja de TODOS los atributos de la plantilla pisaba para siempre la base importada */
+  entries.forEach(e=>{e._atChg=!!e.at&&JSON.stringify(e.at)!==JSON.stringify(REAL_ATTR[e.name])});
   entries.forEach(e=>{if(e.at)REAL_ATTR[e.name]=Object.assign({},e.at);REAL_FOOT[e.name]=dbFootCode(e.foot);if(e.photo)REAL_PHOTO[e.name]=e.photo;});
   dbLocalMerge(clubId,entries);
 }
@@ -2318,7 +2320,7 @@ function dbLocalMerge(clubId,entries){
     if(!e||typeof e!=='object'||Array.isArray(e))e={};
     e.players=e.players||{};e.players[clubId]=entries.map(entryToRow);
     e.attr=e.attr||{};e.foot=e.foot||{};e.photo=e.photo||{};
-    entries.forEach(en=>{if(en.at)e.attr[en.name]=Object.assign({},en.at);e.foot[en.name]=dbFootCode(en.foot);if(en.photo)e.photo[en.name]=en.photo});
+    entries.forEach(en=>{if(en.at&&en._atChg)e.attr[en.name]=Object.assign({},en.at);e.foot[en.name]=dbFootCode(en.foot);if(en.photo)e.photo[en.name]=en.photo});
     return IDB.put('realdb.localedits',e);
   }).catch(()=>{});
   return _localEditsChain;
@@ -2326,6 +2328,8 @@ function dbLocalMerge(clubId,entries){
 async function applyLocalEdits(){
   let e=null;try{e=await IDB.get('realdb.localedits')}catch(err){e=null}
   if(!e||typeof e!=='object'||Array.isArray(e))return;
+  /* migración única: los atributos guardados antes eran copias completas de la plantilla y pisaban la base nueva */
+  if(e.attrV!==2){e.attr={};e.attrV=2;try{IDB.put('realdb.localedits',e)}catch(err){}}
   if(e.players&&typeof e.players==='object'&&!Array.isArray(e.players))Object.keys(e.players).forEach(cid=>{REAL_DB[cid]=e.players[cid]});
   if(e.attr&&typeof e.attr==='object')Object.assign(REAL_ATTR,e.attr);
   if(e.foot&&typeof e.foot==='object')Object.assign(REAL_FOOT,e.foot);
