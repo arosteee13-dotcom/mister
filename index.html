@@ -14685,14 +14685,18 @@ function mktMatch(p,f,from){
   return true;
 }
 /* ============ NUEVA PARTIDA / NUEVA TEMPORADA ============ */
-function newGame(slot,clubId){
+function newGame(slot,clubId){const g=newGameGen(slot,clubId);let n=g.next();while(!n.done)n=g.next()}
+/* Generador: yield {p:0-1,t:texto} entre fases; newGameAsync lo reparte en trozos de ~12 ms con barra de progreso. */
+function* newGameGen(slot,clubId){
   if(typeof flushWorld==='function')flushWorld();   /* no dejar una simulación del mundo a medias sobre la partida anterior */
   famQueue=[];famAfter=null;
   resetDivs();
   const modeNow=ui.modeChosen?(ui.gmode||'fict'):(DBMGR.active?'real':'fict');
   const club=CLUBBY[clubId],co=club.co,seed=ui.seed,teams={};
   BENCH_N=benchLimit(clubId);
-  leagueClubs(co,club.div).forEach(c=>{
+  const _lc=leagueClubs(co,club.div);let _ci=0;
+  yield {p:.02,t:'Generando plantillas…'};
+  for(const c of _lc){
     /* FAMILY es bidireccional (primer equipo <-> filial), así que FAMILY[c.id] para un PRIMER EQUIPO
        apunta a SU FILIAL, no a un padre con plantilla real: sustituir aquí la plantilla del primer
        equipo por la de su filial (p. ej. el Atlético jugando con la plantilla del Atlético Madrileño)
@@ -14704,7 +14708,8 @@ function newGame(slot,clubId){
     const t={players:genSquad(!own&&fp?CLUBBY[fp]:c,seed),budget:budgetFor(c),formation:formFor(c.id),lineup:[]};
     t.lineup=bestXI(t);if(c.id===clubId){t.bench=autoBench(t);t.lineup=new Array((FORMS[t.formation]||[]).length).fill(null);t.bench=[];t.xiOpen=true}   /* partida nueva: once y convocatoria vacíos, los eliges tú (o con Auto) */
     teams[c.id]=t;
-  });
+    yield {p:.02+.1*(++_ci/_lc.length),t:'Generando plantillas…'};
+  }
   const ids=Object.keys(teams);
   const leagueConfig=captureLeagueConfig();
   const leagueTeams=captureLeagueTeams();
@@ -14719,13 +14724,38 @@ function newGame(slot,clubId){
   if(mxInit)mxInitState(mxInit);
   seedRealAffiliations();
   news(`La directiva de ${club.name} te presenta como nuevo míster. Objetivo: ${objective(clubId)}.`);
-  initWorld();initFam();initFacilities();
+  for(const f of initWorldGen())yield {p:.15+.6*f,t:'Creando competiciones…'};
+  initFam();initFacilities();
   genFilialIntake(18);   /* puebla el filial (casi siempre empieza vacío) */
+  yield {p:.78,t:'Cesiones y fichajes…'};
   invalidateSquads();applyInitialLoans();aiMarket('start');   /* primero las cesiones reales: así los cedidos no se venden ni se duplican */
+  yield {p:.92,t:'Preparando el mercado…'};
   initContracts();
   state.market=genMarket();
   seedRealFreeAgents();
   archiveSquads();
+  yield {p:1,t:'Listo'};
+}
+/* Crea la partida repartiendo el trabajo en trozos para que el navegador pinte una barra de progreso en vez de quedarse congelado. */
+let _ngBusy=false;
+function newGameAsync(slot,clubId,done){
+  if(_ngBusy)return;_ngBusy=true;
+  let ov=document.getElementById('ngload');
+  if(!ov){ov=document.createElement('div');ov.id='ngload';
+    ov.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(7,12,10,.88);backdrop-filter:blur(4px)';
+    ov.innerHTML='<div style="width:min(300px,80vw);text-align:center"><div id="ngt" style="font-size:15px;margin-bottom:12px">Creando la partida…</div><div style="height:8px;border-radius:99px;background:var(--line2);overflow:hidden"><div id="ngb" style="height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .15s"></div></div><div id="ngp" style="font-size:12px;color:var(--muted);margin-top:8px">0%</div></div>';
+    document.body.appendChild(ov)}
+  ov.style.display='flex';
+  const bar=document.getElementById('ngb'),txt=document.getElementById('ngt'),pct=document.getElementById('ngp');
+  const fin=err=>{_ngBusy=false;ov.style.display='none';if(err){try{console.error('newGame',err)}catch(_){}try{toast('No se pudo crear la partida')}catch(_){}return}if(done)done()};
+  let g;try{g=newGameGen(slot,clubId)}catch(e){fin(e);return}
+  const step=()=>{
+    const end=performance.now()+12;let n;
+    try{do{n=g.next();if(!n.done&&n.value){const v=n.value;bar.style.width=Math.round(v.p*100)+'%';pct.textContent=Math.round(v.p*100)+'%';txt.textContent=v.t}}while(!n.done&&performance.now()<end)}
+    catch(e){fin(e);return}
+    if(n.done)fin();else setTimeout(step,0);
+  };
+  setTimeout(step,30);
 }
 /* ===== ISLAS FEROE: Betri deildin (10 clubes, triple vuelta = 27 jornadas) ===== */
 const FO_CLUBS=[
@@ -20421,9 +20451,12 @@ function buildAfcRankings(){
   });
   return out;
 }
-function initWorld(){
+function initWorld(){const g=initWorldGen();let n=g.next();while(!n.done)n=g.next()}
+/* Generador: cada yield devuelve la fracción (0-1) de progreso, para que la creación de partida pueda repartirse en trozos con barra de progreso. */
+function* initWorldGen(){
   state.lk=userKey();state.others={};state.cups={};state.arWorld=null;
-  gamePlayable().forEach(co=>[1,2].forEach(d=>{
+  const _gp=gamePlayable();let _wi=0;
+  for(const co of _gp){[1,2].forEach(d=>{
     const key=co+d;if(key===state.lk)return;
     /* AT2/DK2/NO2 no son divisiones reales de esos países (COUNTRIES solo lista 1 división): no se simulan.
        PT2, BE2 y NL2 (Keuken Kampioen Divisie) sí. */
@@ -20433,7 +20466,7 @@ function initWorld(){
     if(ids.length<2)return;
     if(co==='AR'&&d===1){const b=arBuild(hashStr('ar|'+state.seed+'|s'+state.season));state.others.AR1={fx:b.fixtures,tb:emptyTable(ids),sc:{}};state.arWorld={groups:b.zones,ap:{tb:{A:emptyTable(b.zones.A),B:emptyTable(b.zones.B)}},cl:{tb:{A:emptyTable(b.zones.A),B:emptyTable(b.zones.B)}}};return;}
     state.others[key]={fx:multiFixtures(key,ids,rng(hashStr(key+'|'+state.seed+'|'+state.season))),tb:emptyTable(ids),sc:{}};
-  }));
+  });yield .3*(++_wi/_gp.length);}
   /* Ucrania: Persha Liha con dos grupos y split (fase regular 14 jornadas + 8 de grupos campeonato/descenso). */
   if(state.others.UA2){const ids=Object.keys(state.others.UA2.tb);const u=ua2InitialFixtures(ids);state.others.UA2={fx:u.fx,tb:emptyTable(ids),sc:{},ua2:u.ua2};}
   if(state.country==='UA'&&state.div===2){const ids=Object.keys(state.teams);const u=ua2InitialFixtures(ids);state.fixtures=u.fx;state.table=emptyTable(ids);state.ua2=u.ua2;state.split=null;}
@@ -20466,7 +20499,8 @@ function initWorld(){
     const ids=leagueClubs('PL',+key.slice(2)).map(c=>c.id);
     if(ids.length>1)state.others[key]={fx:multiFixtures(key,ids,rng(hashStr(key+'|'+state.seed+'|'+state.season))),tb:emptyTable(ids),sc:{}};
   });
-  gamePlayable().forEach(co=>{
+  _wi=0;
+  const _cupsOf=co=>{
     if(co==='LV'){
       const ids=LVC_TEAMS.filter(id=>CLUBBY[id]);
       if(ids.length>=2){state.cups.LVC=cupInitLatvija();state.cups.LVC.et=true;}
@@ -20742,7 +20776,8 @@ function initWorld(){
     if(co==='CA'&&state.cups.CRJ)state.cups.CRJ.et=true;   /* Canadian Championship: prórroga y penaltis */   /* US Open Cup: prórroga y penaltis */   /* Australia Cup: prórroga y penaltis en todas las rondas */   /* Copa Constitució: prórroga y penaltis en todas las rondas */   /* Welsh Cup: prórroga + penaltis en todas las rondas */   /* King's Cup: prórroga de 30' (dos tiempos de 15) + penaltis si sigue la igualdad, en todas las rondas */
     if(co==='NIR'&&state.cups.NIRC)state.cups.NIRC.et=true;   /* Irish League Cup: prórroga + penaltis en caso de empate, en todas las rondas */
     if(co==='NZ'&&state.cups.NZC)state.cups.NZC.et=true;   /* Chatham Cup: prórroga y penaltis en todas las rondas */
-  });
+  };
+  for(const co of _gp){_cupsOf(co);yield .3+.55*(++_wi/_gp.length);}
   /* Supercopas: campeón y subcampeón de liga contra campeón y subcampeón de copa de la temporada anterior.
      En España se juega a 4 (semifinal y final) en enero; en el resto, partido único al arrancar la temporada. */
   gamePlayable().forEach(co=>{
@@ -20936,7 +20971,7 @@ try{if(typeof CAF_CC_TEAMS!=='undefined'&&CAF_CC_TEAMS.length>=16)state.cups.CAF
   (state.eeUclq||[]).forEach(id=>{if(id&&CLUBBY[id]&&!((state.qual)||[]).includes(id)&&uclPool.indexOf(id)<0)uclPool.push(id);});
   const winU=hasQual?runQualifying('ucl',uclPool):[];
   const q=hasQual?fitEuroField(state.qual.concat(winU),winU,state.club,36):FIXED_UCL_S1.filter(id=>CLUBBY[id]);
-  state.cups.UCL=cupInitUCL(q);
+  state.cups.UCL=cupInitUCL(q);yield .88;
   const uclSet=new Set(q);
   const hasQualEL=state.qualEL&&state.qualEL.length;
   /* República Checa: 3º y 4º del Grupo Campeonato → previa de la Europa League */
@@ -20948,7 +20983,7 @@ try{if(typeof CAF_CC_TEAMS!=='undefined'&&CAF_CC_TEAMS.length>=16)state.cups.CAF
   (state.seUelq||[]).forEach(id=>{if(id&&CLUBBY[id]&&!((state.qual)||[]).includes(id)&&!((state.qualEL)||[]).includes(id)&&uelPool.indexOf(id)<0)uelPool.push(id);});
   const winE=hasQualEL?runQualifying('uel',uelPool):[];
   const qEL=hasQualEL?fitEuroField(state.qualEL.concat(winE),winE,uclSet.has(state.club)?null:state.club,36,uclSet):FIXED_UEL_S1.filter(id=>CLUBBY[id]);
-  state.cups.UEL=cupInitUEL(qEL);
+  state.cups.UEL=cupInitUEL(qEL);yield .92;
   const uelSet=new Set(qEL);
   const usedSet=new Set([...uclSet,...uelSet]);
   const hasQualEC=state.qualEC&&state.qualEC.length;
@@ -20967,7 +21002,7 @@ try{if(typeof CAF_CC_TEAMS!=='undefined'&&CAF_CC_TEAMS.length>=16)state.cups.CAF
   (state.eeEclq||[]).forEach(id=>{if(id&&CLUBBY[id]&&!((state.qual)||[]).includes(id)&&!((state.qualEL)||[]).includes(id)&&qECset.indexOf(id)<0&&eclPool.indexOf(id)<0&&!usedSet.has(id))eclPool.push(id);});
   const winC=hasQualEC?runQualifying('ecl',eclPool):[];
   const qEC=hasQualEC?fitEuroField(state.qualEC.concat(winC),winC,usedSet.has(state.club)?null:state.club,36,usedSet):FIXED_ECL_S1.filter(id=>CLUBBY[id]);
-  state.cups.ECL=cupInitECL(qEC);
+  state.cups.ECL=cupInitECL(qEC);yield .96;
   /* CONMEBOL: Libertadores y Sudamericana (4 grupos de 4 + KO), con las plazas argentinas de la Tabla Anual */
   {const sud=conmebolIds((state.qualSUD&&state.qualSUD.length)?state.qualSUD:qualifiersSUD());
    if(state.season===1&&LIB_S1_GROUPS.every(g=>g.every(id=>CLUBBY[id])))state.cups.LIB=cupInitGroupsFrom('LIB','Copa Libertadores',LIB_S1_GROUPS,LIB_GW,LIB_KO_W);
@@ -23132,7 +23167,7 @@ function finalizeCustomGame(){
   const savedRealDB=REAL_DB[baseId];
   if(cc.squadMode==='auto')delete REAL_DB[baseId];   /* plantilla genérica: nunca tira de la base de datos del club real al que sustituye */
   closeSheet();
-  newGame(ui.slot,baseId);   /* ya con el club personalizado aplicado, así que el presupuesto inicial se calcula
+  newGameAsync(ui.slot,baseId,()=>{   /* ya con el club personalizado aplicado, así que el presupuesto inicial se calcula
     con la reputación elegida, no con la del club original */
   if(savedRealDB)REAL_DB[baseId]=savedRealDB;
   if((cc.squadMode==='custom'||cc.squadMode==='original')&&Array.isArray(ui.custom.squad)&&ui.custom.squad.length){
@@ -23150,6 +23185,7 @@ function finalizeCustomGame(){
   saveGame();
   ui.tab='home';ui.sel=null;ui.rv=null;ui.mkt=mktDefault();ui.cc=null;ui.cco=null;ui.ct='table';ui.rvs={};ui.crd={};ui.sq=null;ui.sqv='info';
   renderGame();go('game');toast(`Ya eres el míster de ${base.name}`);
+  });
 }
 function startMap(){
   /* por si se entra al mapa sin pasar por el selector 'mode-pick' (p.ej. reabriendo el flujo),
@@ -25242,9 +25278,9 @@ function takeControl(){
   const id=ui.club;if(!id)return;
   closePlayer();closeCV();
   resetClubOverrides();   /* por si quedó algún club personalizado de otra partida cargada antes en esta misma pestaña */
-  newGame(ui.slot,id);saveGame();closeCard();
+  newGameAsync(ui.slot,id,()=>{saveGame();closeCard();
   ui.tab='home';ui.sel=null;ui.rv=null;ui.mkt=mktDefault();ui.cc=null;ui.cco=null;ui.ct='table';ui.rvs={};ui.crd={};ui.sq=null;ui.sqv='info';
-  renderGame();go('game');toast(`Ya eres el míster de ${CLUBBY[id].name}`);
+  renderGame();go('game');toast(`Ya eres el míster de ${CLUBBY[id].name}`);});
 }
 /* ===================== panel del manager ===================== */
 /* partidas guardadas antes de que la Champions tuviera fase de liga: si el objeto de la copa es del formato antiguo
