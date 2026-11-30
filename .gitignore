@@ -5,3 +5,11 @@ node_modules/
 # La base real (11 MB minificada) cambia a menudo y engordaría el historial:
 # se mantiene fuera de git. El código y los tests sí se versionan.
 players-db.json
+
+# Solo para trabajar en local (no hacen falta para que el juego funcione en GitHub Pages):
+docs/
+scripts/
+tests/
+AGENTS.md
+package.json
+package-lock.json
