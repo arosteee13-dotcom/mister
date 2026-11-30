@@ -1197,7 +1197,18 @@ button.pp-pos{display:block;width:100%;border:0;cursor:pointer;font-family:inher
 .sp-a{display:inline-flex;gap:4px;align-items:baseline;font:600 11px var(--ui)}
 .sp-a em{font-style:normal;color:var(--dim)}
 .sp-a b{font-weight:800}
-.pp-stars{display:flex;justify-content:center;padding:1px 0 2px}
+.pp-stars{display:flex;justify-content:center;align-items:center;gap:3px;padding:1px 0 2px}
+.pp-tl{position:absolute;top:2px;left:-3px;display:flex;flex-direction:column;align-items:center;gap:1px;z-index:2}
+.pp-tl .pp-pos,.pp-tl button.pp-pos{display:block;width:auto;min-width:22px;padding:0 4px;border-radius:5px;line-height:13px}
+.pp-grl{display:block;min-width:22px;padding:0 4px;border-radius:5px;text-align:center;font:800 10px var(--ui);line-height:13px;color:#07100b}
+.pp-tr{position:absolute;top:2px;right:-3px;display:flex;flex-direction:column;align-items:center;gap:2px;z-index:2}
+.pp-mor2{display:grid;place-items:center;width:15px;height:15px}
+.pp-mor2 svg,.pp-mor2 .mor-face{width:15px;height:15px}
+.pp-i{position:static;width:16px;height:16px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--line2);background:rgba(7,12,10,.55);font:700 9px var(--ui);color:var(--muted);cursor:pointer;z-index:2}
+.pp-av{display:flex;justify-content:center;padding:4px 0 3px}
+.pp-en2{display:flex;align-items:center;justify-content:center;gap:2px;padding-top:2px;font:700 8.5px var(--ui)}
+.pp-en2 svg{width:10px;height:10px}
+.pp-st{position:static;display:flex;gap:1px}
 .pp-stars .stars{display:flex;gap:0}
 .pp-stars .star{width:9px;height:9px}
 .pitch .pp-stars .star{width:min(9px,2.6cqw);height:min(9px,2.6cqw)}
@@ -1234,6 +1245,13 @@ button.pp-pos{display:block;width:100%;border:0;cursor:pointer;font-family:inher
 .pitch .pp-mor .mor-face,.pitch .pp-mor svg{width:13px;height:13px}
 .pitch .pp-r{left:calc(100% + 3px)}
 .pitch .pp-r .pst{font-size:8.5px}
+/* Once igual que los suplentes (.slots5): mismo avatar, etiquetas y tipografía */
+.pitch .pp-card .pc{width:27px;height:27px;min-width:27px}
+.pitch .pp-pos{font-size:7.5px;line-height:12px}
+.pitch .pp-name{font-size:7.5px;padding:2px 3px}
+.pitch .pp-top{grid-template-columns:15px 1fr 15px}
+.pitch .pp-en{font-size:7px}.pitch .pp-en svg{width:10px;height:10px}
+.pitch .pp-grl{font-size:9px;line-height:12px;min-width:20px}
 /* táctica: botón "Formación" con desplegable */
 .seg.fseg{overflow:visible;position:relative;z-index:30}
 .fdrop{position:relative;flex:none}
@@ -13904,7 +13922,8 @@ function tacticsView(o){
   const token=(p,label,attrs,cls,style,slotI)=>{
     const st=o.liveInfo?'':(p.inj>0?injuryBadge(p):'')+(p.sus>0?suspensionBadge(p):'');
     const en=Math.round(p.en==null?100:p.en),ec=stamColor(p.en);
-    return`<div class="pp ${cls}"${style?` style="${style}"`:''}><div class="pp-card"><div class="pp-top"><span class="pp-en" style="color:${ec}" title="Energía ${en}%">${heart}<b>${en}%</b></span><button class="pc" ${attrs} style="--rc:${ratingColor(p.ovr)}" aria-label="${esc(p.n)}">${tokAv(p)}</button><span class="pp-mor" title="Moral ${Math.round(morOf(p))}%">${moraleFaceHTML(p)}</span></div>${o.slotAct&&slotI!=null?`<button class="pp-pos" style="background:${posCol(label)};color:#07100b" data-act="role-open" data-i="${slotI}" aria-label="Rol de ${esc(p.n)} en ${label}">${label}</button>`:`<div class="pp-pos" style="background:${posCol(label)};color:#07100b">${label}</div>`}<div class="pp-stars" title="Calidad actual">${starsHTML(pStarsOf(p.ovr,undefined,p.val),"pc-star")}</div><button class="pp-name" ${o.slotAct&&slotI!=null?`data-act="slot-pick" data-i="${slotI}" aria-label="Cambiar a ${esc(p.n)}"`:`data-act="pl" data-id="${p.id}" aria-label="Ver ficha de ${esc(p.n)}"`} title="${esc(p.n)}"><i>i</i><span>${esc(p.n)}</span></button>${st?`<span class="pp-st">${st}</span>`:''}${o.liveInfo?o.liveInfo(p):''}</div></div>`;
+    const pos=o.slotAct&&slotI!=null?`<button class="pp-pos" style="background:${posCol(label)};color:#07100b" data-act="role-open" data-i="${slotI}" aria-label="Rol de ${esc(p.n)} en ${label}">${label}</button>`:`<div class="pp-pos" style="background:${posCol(label)};color:#07100b">${label}</div>`;
+    return`<div class="pp ${cls}"${style?` style="${style}"`:''}><div class="pp-card"><div class="pp-tl">${pos}<b class="pp-grl" style="background:${ratingColor(p.ovr)}" title="GRL">${Math.round(p.ovr)}</b></div><div class="pp-tr">${st?`<span class="pp-st">${st}</span>`:''}<span class="pp-mor2" title="Moral ${Math.round(morOf(p))}%">${moraleFaceHTML(p)}</span></div><div class="pp-av"><button class="pc" ${attrs} style="--rc:${ratingColor(p.ovr)}" aria-label="${esc(p.n)}">${tokAv(p)}</button></div><button class="pp-name" data-act="pl" data-id="${p.id}" aria-label="Ver ficha de ${esc(p.n)}" title="${esc(p.n)}"><span>${esc(p.n)}</span></button><div class="pp-en2" style="color:${ec}" title="Energía ${en}%">${heart}<b>${en}%</b></div>${o.liveInfo?o.liveInfo(p):''}</div></div>`;
   };
   const sy=styleEffect(t),SY=STYLES[sy.id],chosen=t.style&&STYLES[t.style]?t.style:'auto';
   const styleDrop=`<div class="fdrop"><button class="fbtn" data-act="${o.styleAct}" aria-haspopup="dialog">Sistema <em>${chosen==='auto'?'Automático':SY.n}</em></button></div>`;
@@ -14706,7 +14725,7 @@ function* newGameGen(slot,clubId){
     const fp=isB(c.id)&&FAMILY[c.id]&&CLUBBY[FAMILY[c.id]]?FAMILY[c.id]:null;
     const own=(modeNow==='real'&&REAL_DB[c.id]&&REAL_DB[c.id].length);
     const t={players:genSquad(!own&&fp?CLUBBY[fp]:c,seed),budget:budgetFor(c),formation:formFor(c.id),lineup:[]};
-    t.lineup=bestXI(t);if(c.id===clubId){t.bench=autoBench(t);t.lineup=new Array((FORMS[t.formation]||[]).length).fill(null);t.bench=[];t.xiOpen=true}   /* partida nueva: once y convocatoria vacíos, los eliges tú (o con Auto) */
+    t.lineup=bestXI(t);if(c.id===clubId){t.bench=autoBench(t)}   /* partida nueva: once y convocatoria automáticos (mejor once por posiciones); se cambian a mano desde Táctica */   /* partida nueva: once y convocatoria vacíos, los eliges tú (o con Auto) */
     teams[c.id]=t;
     yield {p:.02+.1*(++_ci/_lc.length),t:'Generando plantillas…'};
   }

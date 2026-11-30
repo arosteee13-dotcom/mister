@@ -51,7 +51,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
       ui.tab = 'tactics';
       const tac = VIEWS.tactics();
-      ok('caritas de moral', tac.includes('pp-mor'));
+      ok('ficha de táctica: pos, GRL, moral y energía', tac.includes('pp-tl')&&tac.includes('pp-grl')&&tac.includes('pp-tr')&&tac.includes('pp-en2'));
 
       const shell = document.querySelector('.gshell');
       const dock = document.getElementById('gnav-dock');
