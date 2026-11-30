@@ -743,6 +743,8 @@ button.foc.sel{opacity:1;background:var(--accent-soft);color:var(--accent);box-s
 .ic-l{display:block;font:700 11px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
 .ic-n{display:block;margin-top:3px;font:700 18px/1.2 var(--display);color:var(--text)}
 .ic-c{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:13px;color:var(--muted)}
+.icards.sm{gap:8px}.statgrid:has(>.icard){display:flex;flex-direction:column;gap:8px}.card:has(>.statgrid>.icard){background:none;border:0;padding:0;box-shadow:none}.icard.sm .ic-n .lnk-team{font:inherit;color:inherit;padding:0}.icard.sm .ic-n{font-size:15px}.icard.sm{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:10px 12px;border-radius:16px}.icard.sm .ic-n{font-size:16px;margin-top:2px}.icard.sm .ic-chips{margin-top:7px}.icard.sm .ic-chip{padding:3px 8px}.t10av{flex:none;display:block;width:44px;height:44px;border-radius:12px;overflow:hidden;background:#12201a;border:1px solid var(--line2)}.t10av img,.t10av svg,.t10av .pfv-face{width:100%;height:100%;object-fit:cover;display:block}.mrow .t10av{width:34px;height:34px;border-radius:9px}
+.ic-go{font:700 22px var(--display);color:var(--muted);font-style:normal}
 .ic-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .ic-chip{display:flex;flex-direction:column;align-items:center;min-width:48px;padding:5px 9px;border-radius:12px;background:rgba(7,16,11,.5);border:1px solid var(--line)}
 .ic-chip b{font:700 15px/1.1 var(--display);color:var(--accent)}
@@ -18289,8 +18291,8 @@ function applyTalk(k){
 }
 function genOffers(){me().players.concat(...famList().map(f=>f.players)).forEach(p=>genOfferFor(p))}
 /* probabilidad semanal de que un club llame a tu puerta por un jugador que NO has puesto transferible */
-const surpriseOfferChance=p=>.02+clamp((p.ovr-56)/34,0,1)*.06;
-const surpriseLoanChance=p=>.012+clamp((p.ovr-56)/34,0,1)*.04;
+const surpriseOfferChance=p=>.05+clamp((p.ovr-56)/34,0,1)*.12;
+const surpriseLoanChance=p=>.006+clamp((p.ovr-56)/34,0,1)*.014;
 function genOfferFor(p,force){
   {
     if(p.loanIn)return;
@@ -18299,7 +18301,7 @@ function genOfferFor(p,force){
       if(p.offers.length>=2||(!force&&Math.random()>=(p.role&&isLowRole(p.role)?.75:.5)))return;
     }else{
       /* aunque no lo pongas transferible, de vez en cuando llega una oferta real por un jugador que interesa */
-      if(p.offers.length>=1||(!force&&Math.random()>=surpriseOfferChance(p)))return;
+      if(p.offers.length>=(p.ovr>=68?3:2)||(!force&&Math.random()>=surpriseOfferChance(p)))return;
     }
     const b=pickClub(p,p.offers.map(o=>o.from),p.ovr+6),c=b.club;
     let wish=Math.max(.1,r1(p.val*(.78+Math.random()*.34)*OFFER_F[b.role]));
@@ -18330,9 +18332,9 @@ function genLoanOfferFor(p,force){
     }else{
       /* propuestas de cesión espontáneas: solo por jugadores de rotación/banquillo (a un titular no lo ceden) */
       const rr=roleAt(p,state.club);
-      if(p.loanOffers.length>=1||!(isLowRole(rr)||rr==='Rotación')||(!force&&Math.random()>=surpriseLoanChance(p)))return;
+      if(p.loanOffers.length>=1||p.age>=26||!isLowRole(rr)||(!force&&Math.random()>=surpriseLoanChance(p)))return;
     }
-    const b=pickClub(p,p.loanOffers.map(o=>o.to),p.ovr-4,16);
+    const b=pickClub(p,p.loanOffers.map(o=>o.to),p.ovr,12);
     const affL=affiliationWith(b.club.id),loanFreeAff=affL&&affL.dir==='down'&&affL.loanFree;
     const sh0=loanFreeAff?0:[.5,.6,.7,.8,.9,1][Math.floor(Math.random()*6)];
     /* share = parte del sueldo que paga el club; max = lo máximo que aceptaría pagar (oculto) */
@@ -21381,7 +21383,7 @@ function leagueData(key){
 COUNTRIES.LV={name:'Letonia',league:'Virslīga',divs:['Virslīga','Pirma Liga'],pin:[24.6,56.9],polys:[LATVIA_L]};
 function leagueScorers(key){
   const by=(a,b)=>b.g-a.g||a.n.localeCompare(b.n);
-  if(key===userKey()){const a=[];for(const id in state.teams)state.teams[id].players.forEach(p=>{if(p.g>0)a.push({n:shortName(p.n),c:id,g:p.g})});return a.sort(by)}
+  if(key===userKey()){const a=[];for(const id in state.teams)state.teams[id].players.forEach(p=>{if(p.g>0)a.push({id:p.id,n:shortName(p.n),c:id,g:p.g})});return a.sort(by)}
   return Object.values(state.others[key].sc).filter(x=>x.g>0).sort(by);
 }
 /* Reparto de plazas europeas por coeficiente/país. Cada liga aporta un nº fijo de plazas automáticas a cada
@@ -21596,7 +21598,7 @@ function cupNews(x){
   return `${x.cup.name}, ${R.n.toLowerCase()}${two?', vuelta':''}: ${res}. ${g.decided?(won?(fin?'¡Sois campeones!':'Pasáis de ronda.'):'Quedáis eliminados.'):'Se decide en la vuelta.'}${prizeTxt}`;
 }
 /* ===================== vistas de competiciones ===================== */
-const tile=(l,v,s,w)=>`<div class="st${w?' wide':''}"><small>${l}</small><b>${v}</b>${s?`<span>${s}</span>`:''}</div>`;
+const tile=(l,v,s,w,logos)=>`<div class="icard sm"><div class="ic-body"><small class="ic-l">${l}</small><b class="ic-n">${v}</b>${s?`<span class="ic-c">${s}</span>`:''}</div>${(logos||[]).map(id=>CLUBBY[id]?crestHTML(CLUBBY[id],36):'').join('')}</div>`;
 function scorerList(list){
   if(!list.length)return'<p class="muted-s">Todavía no hay goles.</p>';
   return list.slice(0,10).map((x,i)=>`<div class="mrow" style="grid-template-columns:22px 30px 1fr auto"><span class="muted-s">${i+1}</span>${crestHTML(CLUBBY[x.c],28)}<span class="pname">${esc(x.n)}<small>${esc(cname(x.c))}</small></span><span class="price">${x.g}</span></div>`).join('');
@@ -21700,7 +21702,7 @@ function uclQualStatsHTML(key){
   const line=t=>`${teamLink(t.h)} ${t.hg}-${t.ag} ${teamLink(t.a)}`;
   return`<div class="card"><div class="statgrid">
   ${bestAttDef(Object.values(tm))}
-  ${tile('Mayor goleada',line(big.m),'',1)}${tile('Partido con más goles',line(hi.m),hi.tt+' goles',1)}</div></div>
+  ${tile('Mayor goleada',line(big.m),'',1,[big.m.h,big.m.a])}${tile('Partido con más goles',line(hi.m),hi.tt+' goles',1,[hi.m.h,hi.m.a])}</div></div>
   <p class="hint">Estadísticas solo de la fase previa: no se suman a las de la fase de liga.</p>`;
 }
 /* Reputación de los clubes que disputan la fase previa */
@@ -21739,7 +21741,7 @@ function repListHTML(key){
       <span class="lstat"><small class="lrep lrep-rep"><span class="repline">${starsFracHTML(r)}</span><span class="repline"><b class="repb">${r}</b>${repDeltaHTML(id)}</span></small></span>
       <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`;
   }).join('');
-  return`<p class="hint" style="margin:2px 2px 10px">Prestigio actual de cada club, de mayor a menor. Se actualiza al empezar la siguiente temporada según su posición final, títulos, ascensos y descensos (las flechas indican el último cambio).</p>
+  return`
   <div style="display:flex;flex-direction:column;gap:10px">${rows}</div>`;
 }
 function grpSheetHTML(key){
@@ -22498,12 +22500,16 @@ function pTop(list,val,tie){
   return best;
 }
 const PSTATS={
+  ap:{l:'Más partidos jugados',t:'Más partidos jugados',v:x=>x.ap||0,u:v=>v+(v===1?' partido':' partidos')},
   g:{l:'Máximo goleador',t:'Máximos goleadores',v:x=>x.g||0,u:(v,x)=>v+(v===1?' gol':' goles')},
   a:{l:'Máximo asistente',t:'Máximos asistentes',v:x=>x.a||0,u:v=>v+(v===1?' asistencia':' asistencias')},
   y:{l:'Más amarillas',t:'Más tarjetas amarillas',v:x=>x.y||0,u:v=>v+(v===1?' amarilla':' amarillas')},
   r:{l:'Más rojas',t:'Más tarjetas rojas',v:x=>x.r||0,u:v=>v+(v===1?' roja':' rojas')}
 };
-const compPlayers=key=>isCup(key)?Object.values(state.cups[key].sc):leaguePlayers(key);
+const withId=o=>Object.entries(o).map(([id,x])=>Object.assign({id},x));
+const compPlayers=key=>isCup(key)?withId(state.cups[key].sc):leaguePlayers(key);
+function plOfStat(x){try{const t=state.teams[x.c]||previewTeam(x.c);return t.players.find(p=>p.id===x.id)||t.players.find(p=>shortName(p.n)===x.n)||null}catch(e){return null}}
+const statAv=x=>{const p=plOfStat(x);return p?`<span class="t10av">${avatarHTML(p)}</span>`:''};
 /* clasificación de jugadores para una estadística; s='q' es el rendimiento (nota media con un mínimo de partidos) */
 function playerRank(list,s){
   const few=(a,b)=>(a.ap||0)-(b.ap||0)||a.n.localeCompare(b.n);
@@ -22522,18 +22528,19 @@ function playerRank(list,s){
 }
 const rankTxt=(s,o)=>s==='p'?Math.round(o.v)+'% de paradas ('+o.x.sv+' paradas, '+(o.x.ge||0)+' goles)':s==='q'?'nota media '+o.v.toFixed(2)+' en '+o.x.ap+(o.x.ap===1?' partido':' partidos'):PSTATS[s].u(o.v,o.x);
 function playerStatCards(list,key){
-  const defs=[['g','Máximo goleador'],['a','Máximo asistente'],['y','Más amarillas'],['r','Más rojas'],['q','Mejor rendimiento'],['p','Mejor portero']];
-  const tiles=defs.map(([s,l])=>{
-    const top=playerRank(list,s)[0],w=(s==='q'||s==='p')?' wide':'';
-    if(!top)return`<div class="st${w}"><small>${l}</small><b>—</b><span>Todavía nadie</span></div>`;
-    const short=s==='p'?rankTxt(s,top):s==='q'?'nota media '+top.v.toFixed(2)+' en '+top.x.ap+(top.x.ap===1?' partido':' partidos'):PSTATS[s].u(top.v,top.x);
-    return`<button class="st st-b${w}" data-act="ptop" data-k="${key}" data-s="${s}"><small>${l}</small><b>${esc(top.x.n)}</b><span>${esc(cname(top.x.c))} · ${short}</span></button>`;
+  const defs=[['ap','Más partidos jugados','PARTIDOS'],['g','Máximo goleador','GOLES'],['a','Máximo asistente','ASISTENCIAS'],['y','Más amarillas','AMARILLAS'],['r','Más rojas','ROJAS'],['q','Mejor rendimiento','NOTA'],['p','Mejor portero','% PARADAS']];
+  const cards=defs.map(([s,l,u])=>{
+    const top=playerRank(list,s)[0];
+    if(!top)return`<div class="icard sm"><div class="ic-body"><small class="ic-l">${l}</small><b class="ic-n">—</b><span class="ic-c">Todavía nadie</span></div></div>`;
+    const val=s==='q'?top.v.toFixed(2):s==='p'?Math.round(top.v)+'%':top.v,c=CLUBBY[top.x.c];
+    const extra=s==='ap'?'':`<span class="ic-chip"><b>${top.x.ap||0}</b><small>PARTIDOS</small></span>`;
+    return`<button class="icard sm" data-act="ptop" data-k="${key}" data-s="${s}"><div class="ic-body"><small class="ic-l">${l}</small><b class="ic-n">${esc(top.x.n)}</b><span class="ic-c">${c?crestHTML(c,18)+' ':''}${esc(cname(top.x.c))}</span><div class="ic-chips"><span class="ic-chip"><b>${val}</b><small>${u}</small></span>${extra}</div></div>${statAv(top.x)||'<i class="ic-go">›</i>'}</button>`;
   }).join('');
-  return`<div class="card"><div class="statgrid">${tiles}</div></div><p class="hint">Toca una tarjeta para ver el top 10.</p>`;
+  return`<div class="icards sm">${cards}</div>`;
 }
 function openTop10(key,s){
   const title=s==='q'?'Mejor rendimiento':s==='p'?'Mejor portero':PSTATS[s].t,list=playerRank(compPlayers(key),s).slice(0,10);
-  const rows=list.length?list.map((o,i)=>`<div class="mrow" style="grid-template-columns:22px 30px 1fr auto"><span class="muted-s">${i+1}</span>${crestHTML(CLUBBY[o.x.c],28)}<span class="pname">${esc(o.x.n)}<small>${esc(cname(o.x.c))}</small></span><span class="price">${s==='q'?o.v.toFixed(2):s==='p'?Math.round(o.v)+'%':o.v}</span></div>`).join(''):'<p class="muted-s">Todavía no hay datos.</p>';
+  const rows=list.length?list.map((o,i)=>`<div class="mrow" style="grid-template-columns:22px 30px 38px 1fr auto"><span class="muted-s">${i+1}</span>${crestHTML(CLUBBY[o.x.c],28)}${statAv(o.x)||'<span></span>'}<span class="pname">${esc(o.x.n)}<small>${esc(cname(o.x.c))}</small></span><span class="price">${s==='q'?o.v.toFixed(2):s==='p'?Math.round(o.v)+'%':o.v}</span></div>`).join(''):'<p class="muted-s">Todavía no hay datos.</p>';
   openSheet(`<h3>${title}</h3><p style="margin-bottom:8px">${esc(compName(key))}, top 10${s==='q'?' por nota media':s==='p'?' por % de paradas':''}</p>${rows}<div class="row-btns"><button class="btn ghost" data-act="sheet-close">Cerrar</button></div>`);
 }
 function leaguePlayers(key){
@@ -22542,12 +22549,12 @@ function leaguePlayers(key){
     for(const id in state.teams)state.teams[id].players.forEach(p=>a.push({n:shortName(p.n),c:id,g:p.g||0,a:p.as||0,y:p.yc||0,r:p.rc||0,ap:p.ap||0,rt:p.rt||0,ge:p.ge||0,sv:p.pos==='GK'&&p.sv!=null?p.sv:null}));
     return a;
   }
-  return Object.values(state.others[key].sc);
+  return withId(state.others[key].sc);
 }
 /* mejor ataque y mejor defensa a partir de una tabla de goles a favor, en contra y partidos */
 function bestAttDef(rows){
   const att=[...rows].sort((a,b)=>b.gf-a.gf||a.p-b.p)[0],def=[...rows].sort((a,b)=>a.ga-b.ga||b.p-a.p)[0];
-  return tile('Mejor ataque',esc(cname(att.id)),att.gf+(att.gf===1?' gol':' goles'))+tile('Mejor defensa',esc(cname(def.id)),def.ga+(def.ga===1?' gol en contra':' goles en contra'));
+  return tile('Mejor ataque',esc(cname(att.id)),att.gf+(att.gf===1?' gol':' goles'),0,[att.id])+tile('Mejor defensa',esc(cname(def.id)),def.ga+(def.ga===1?' gol en contra':' goles en contra'),0,[def.id]);
 }
 function leagueStats(key){
   const L=leagueData(key);let n=0,big=null,hi=null;
@@ -22561,7 +22568,7 @@ function leagueStats(key){
   const st=sortTable(L.tb).filter(r=>r.p>0),line=m=>`${teamLink(m.h)} ${m.hg}-${m.ag} ${teamLink(m.a)}`;
   return`<div class="card"><div class="statgrid">
   ${bestAttDef(st)}
-  ${tile('Mayor goleada',line(big.m),'',1)}${tile('Partido con más goles',line(hi.m),hi.t+' goles',1)}</div></div>
+  ${tile('Mayor goleada',line(big.m),'',1,[big.m.h,big.m.a])}${tile('Partido con más goles',line(hi.m),hi.t+' goles',1,[hi.m.h,hi.m.a])}</div></div>
   ${playerStatCards(leaguePlayers(key),key)}`;
 }
 function tieRow(t){
@@ -22596,7 +22603,7 @@ function cupStats(key){
   const line=t=>`${teamLink(t.h)} ${t.hg}-${t.ag} ${teamLink(t.a)}`;
   return`<div class="card"><div class="statgrid">
   ${bestAttDef(Object.values(tm))}
-  ${tile('Mayor goleada',line(big.m),'',1)}${tile('Partido con más goles',line(hi.m),hi.tt+' goles',1)}</div></div>
+  ${tile('Mayor goleada',line(big.m),'',1,[big.m.h,big.m.a])}${tile('Partido con más goles',line(hi.m),hi.tt+' goles',1,[hi.m.h,hi.m.a])}</div></div>
   ${playerStatCards(Object.values(cup.sc),key)}`;
 }
 /* ---- vistas de la fase de liga de la Champions (antes de pasar al cuadro eliminatorio) ---- */
@@ -22649,7 +22656,7 @@ function uclLeagueStatsHTML(key){
   const st=sortTable(cup.league.tb).filter(r=>r.p>0),line=m=>`${teamLink(m.h)} ${m.hg}-${m.ag} ${teamLink(m.a)}`;
   return`<div class="card"><div class="statgrid">
   ${bestAttDef(st)}
-  ${tile('Mayor goleada',line(big.m),'',1)}${tile('Partido con más goles',line(hi.m),hi.t+' goles',1)}</div></div>
+  ${tile('Mayor goleada',line(big.m),'',1,[big.m.h,big.m.a])}${tile('Partido con más goles',line(hi.m),hi.t+' goles',1,[hi.m.h,hi.m.a])}</div></div>
   ${playerStatCards(Object.values(cup.sc),key)}`;
 }
 /* ===================== UI base ===================== */
