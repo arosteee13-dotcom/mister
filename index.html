@@ -2332,10 +2332,16 @@ async function applyLocalEdits(){
   if(!e||typeof e!=='object'||Array.isArray(e))return;
   /* migración única: los atributos guardados antes eran copias completas de la plantilla y pisaban la base nueva */
   if(e.attrV!==2){e.attr={};e.attrV=2;try{IDB.put('realdb.localedits',e)}catch(err){}}
-  if(e.players&&typeof e.players==='object'&&!Array.isArray(e.players))Object.keys(e.players).forEach(cid=>{REAL_DB[cid]=e.players[cid]});
-  if(e.attr&&typeof e.attr==='object')Object.assign(REAL_ATTR,e.attr);
-  if(e.foot&&typeof e.foot==='object')Object.assign(REAL_FOOT,e.foot);
-  if(e.photo&&typeof e.photo==='object')Object.keys(e.photo).forEach(n=>{REAL_PHOTO[n]=e.photo[n]});
+  if(e.players&&typeof e.players==='object'&&!Array.isArray(e.players))Object.keys(e.players).forEach(cid=>{
+    /* filas guardadas antes de los ID: recuperan el ID de la ficha de la base con el mismo nombre en ese club */
+    const old=REAL_DB[cid]||[];
+    e.players[cid].forEach(r=>{if(Array.isArray(r)&&!r[9]){const m=old.find(o=>o[0]===r[0]&&o[9]);while(r.length<9)r.push(null);r[9]=m?m[9]:newPlayerRid()}});
+    REAL_DB[cid]=e.players[cid]});
+  /* claves por NOMBRE del overlay viejo: no valen para homónimos (se las quedaban todos los Marquinhos) */
+  const okKey=k=>!dupNames().has(k);
+  if(e.attr&&typeof e.attr==='object')Object.keys(e.attr).filter(okKey).forEach(k=>{REAL_ATTR[k]=e.attr[k]});
+  if(e.foot&&typeof e.foot==='object')Object.keys(e.foot).filter(okKey).forEach(k=>{REAL_FOOT[k]=e.foot[k]});
+  if(e.photo&&typeof e.photo==='object')Object.keys(e.photo).filter(okKey).forEach(n=>{REAL_PHOTO[n]=e.photo[n]});
   if(typeof applyKnownFixes==='function')applyKnownFixes();
   try{if(typeof invalidateSquads==='function')invalidateSquads()}catch(err){}
 }
