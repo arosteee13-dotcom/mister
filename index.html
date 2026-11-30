@@ -1560,6 +1560,10 @@ button.pos-row{cursor:pointer}
 .mkt-f select{width:100%;height:38px;padding:0 10px;border-radius:10px;background:var(--surface2);color:var(--text);border:1px solid var(--line2);font:500 13.5px var(--ui)}
 .mkt-f .btn{grid-column:1/-1}
 .sheet .mkt-f{grid-template-columns:repeat(2,1fr);margin-top:14px;padding:0;border:0;background:none}
+.mkt-sel{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:46px;padding:0 14px;margin-top:6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--text);font:600 14.5px var(--ui);text-align:left;cursor:pointer}
+.mkt-sel span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkt-sel.on{border-color:var(--accent-line);background:var(--accent-soft)}.mkt-sel:disabled{opacity:.5;cursor:default}.mkt-sel svg{flex:none;color:var(--muted)}
+.mkt-rng{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mkt-rng label{font-size:12.5px;color:var(--muted)}.mkt-rng input{display:block;width:100%;box-sizing:border-box;height:46px;margin-top:6px;padding:0 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--text);font:600 16px var(--ui)}
+.mkt-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
 .mkt-pg{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;width:100%}.mkt-pg span{flex:1;text-align:center}
 .mkt-pg .btn.sm{padding:0 10px}
 .mkt-pg span{white-space:nowrap}
@@ -14669,54 +14673,66 @@ function mktEntries(f){
   return out;
 }
 const MKT_POS=[['Porteros',[['POR','Portero (POR)']]],['Defensas',[['LI','Lateral izquierdo (LI)'],['DFC','Defensa central (DFC)'],['LD','Lateral derecho (LD)']]],['Centrocampistas',[['MCD','Mediocentro defensivo (MCD)'],['MC','Mediocentro (MC)'],['MCO','Mediapunta (MCO)'],['MI','Medio izquierdo (MI)'],['MD','Medio derecho (MD)']]],['Delanteros',[['EI','Extremo izquierdo (EI)'],['ED','Extremo derecho (ED)'],['DC','Delantero centro (DC)']]]];
+const MKT_RNG={age:{t:'Edad',u:' años',min:15,max:45,pre:[['21 o menos','','21'],['22-24','22','24'],['25-28','25','28'],['29-32','29','32'],['33 o más','33','']]},
+  val:{t:'Valor',u:'€',pre:[['Menos de 5M','','5000000'],['5-15M','5000000','15000000'],['15-30M','15000000','30000000'],['30-60M','30000000','60000000'],['60M o más','60000000','']]},
+  ovr:{t:'GRL',u:'',min:1,max:99,pre:[['Menos de 65','','64'],['65-74','65','74'],['75-84','75','84'],['85 o más','85','']]}};
+const mktRngTxt=(f,k)=>{const r=(f.rng||{})[k]||['',''],u=MKT_RNG[k].u,a=r[0],b=r[1];if(a===''&&b==='')return'Cualquiera';const fm=x=>k==='val'?'€'+(+x).toLocaleString('es-ES'):x+(k==='age'?' años':'');return a!==''&&b!==''?`${fm(a)} – ${fm(b)}`:a!==''?`Desde ${fm(a)}`:`Hasta ${fm(b)}`};
+function mktCountries(){return gamePlayable().filter(c=>CLUBS.some(x=>x.co===c))}
+function mktLeagues(f){return f.country==='ALL'?[]:COUNTRIES[f.country].divs.map((n,i)=>[f.country+(i+1),divName(f.country,i+1),i+1]).filter(([k,n,d])=>CLUBS.some(x=>x.co===f.country&&(x.div||1)===d))}
+function mktTeams(f){const fams=new Set(famIds());return f.league==='ALL'?[]:CLUBS.filter(x=>gameClub(x)&&x.co+(x.div||1)===f.league&&x.id!==state.club&&!fams.has(x.id)).map(x=>x.id).sort((a,b)=>cname(a).localeCompare(cname(b)))}
+/* opciones [valor, etiqueta, bandera|null] de cada selector con lista */
+function mktPickOpts(k){
+  const f=ui.mkt;
+  if(k==='pos')return[['ALL','Todas',null],...MKT_POS.flatMap(([g,o])=>o.map(([v,l])=>[v,l.replace(/ \([A-Z]+\)$/,''),null,v]))];
+  if(k==='nat')return[['ALL','Cualquiera',null],...Object.keys(NATNAME).sort((a,b)=>(NATNAME[a]||a).localeCompare(NATNAME[b]||b,'es')).map(x=>[x,NATNAME[x]||x,x])];
+  if(k==='country')return[['ALL','Todos',null],...mktCountries().map(c=>[c,COUNTRIES[c].name,c])];
+  if(k==='league')return[['ALL','Todas',null],...mktLeagues(f).map(([v,n])=>[v,n,null])];
+  if(k==='team')return[['ALL','Todos',null],...mktTeams(f).map(id=>[id,cname(id),null])];
+  return[];
+}
+function mktPickLabel(f,k){const o=mktPickOpts(k).find(x=>x[0]===f[k]);return o?o[1]:'Cualquiera'}
+function mktPickRowsHTML(){
+  const k=ui.mktPick,f=ui.mkt,q=normTxt(ui.mktPq||'');
+  const list=mktPickOpts(k).filter(o=>!q||o[0]==='ALL'?!q:normTxt(o[1]).includes(q));
+  if(!list.length)return'<p class="muted-s">Sin resultados.</p>';
+  return list.map(([v,l,fl,pc])=>{const on=f[k]===v;return`<button type="button" class="pos2-row nat-row${on?' on':''}" data-act="mkt-pick" data-v="${esc(v)}">${pc?`<span class="pb" style="color:${posCol(pc)};background:${posCol(pc)}26;flex:none;min-width:42px;text-align:center">${pc}</span>`:''}${fl?`<span class="nat-fl">${flagHTML(fl)}</span>`:''}<span>${esc(l)}</span>${on?checkIcon:''}</button>`}).join('');
+}
+function mktPickSheetHTML(){
+  const k=ui.mktPick,T={pos:'Posición',nat:'Nacionalidad del jugador',country:'País de la liga',league:'Liga',team:'Equipo'}[k];
+  const search=(k==='nat'||k==='country'||k==='team'||k==='league')?`<div class="mkt-q"><input type="search" data-mktpq="1" value="${esc(ui.mktPq||'')}" placeholder="Buscar" aria-label="Buscar" autocomplete="off" autocorrect="off" spellcheck="false"></div>`:'';
+  return`<h3>${T}</h3>${search}<div class="res-scroll" id="mkp-list" style="margin-top:12px">${mktPickRowsHTML()}</div>`;
+}
+function mktRngSheetHTML(){
+  const k=ui.mktPick,d=MKT_RNG[k],r=ui.mkt.rng[k];
+  return`<h3>${d.t}</h3><p class="muted-s" style="margin-bottom:10px">Escribe el rango que quieras (deja vacío lo que no importe) o elige uno rápido.</p>
+  <div class="mkt-rng"><label>Mínimo${d.u?` (${d.u.trim()})`:''}<input type="number" inputmode="decimal" id="mkr-min" value="${r[0]}" min="0" step="1" placeholder="—"></label><label>Máximo${d.u?` (${d.u.trim()})`:''}<input type="number" inputmode="decimal" id="mkr-max" value="${r[1]}" min="0" step="1" placeholder="—"></label></div>
+  <div class="mkt-chips">${d.pre.map(([l,a,b])=>`<button type="button" class="btn ghost sm" data-act="mkt-rng-pre" data-a="${a}" data-b="${b}">${l}</button>`).join('')}</div>
+  <div class="row-btns"><button class="btn ghost" data-act="mkt-rng-clear">Quitar</button><button class="btn primary" data-act="mkt-rng-apply">Aplicar</button></div>`;
+}
 function mktSheetHTML(){
-  const f=ui.mkt,fams=new Set(famIds());
-  /* país de la liga -> liga -> equipo: cada nivel solo se activa cuando se ha elegido el anterior */
-  const countries=gamePlayable().filter(c=>CLUBS.some(x=>x.co===c));
-  const leagues=f.country==='ALL'?[]:COUNTRIES[f.country].divs.map((n,i)=>[f.country+(i+1),divName(f.country,i+1),i+1]).filter(([k,n,d])=>CLUBS.some(x=>x.co===f.country&&(x.div||1)===d));
-  const teamOpts=f.league==='ALL'?[]:CLUBS.filter(x=>gameClub(x)&&x.co+(x.div||1)===f.league&&x.id!==state.club&&!fams.has(x.id)).map(x=>x.id).sort((a,b)=>cname(a).localeCompare(cname(b)));
-  const nats=Object.keys(NATNAME).sort((a,b)=>(NATNAME[a]||a).localeCompare(NATNAME[b]||b));
-  const opts=(o,cur)=>o.map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${esc(l)}</option>`).join('');
-  const sel=(k,o,cur,dis)=>`<select data-mkt="${k}"${dis?' disabled':''}>${opts(o,cur)}</select>`;
-  const posSel=`<select data-mkt="pos"><option value="ALL"${f.pos==='ALL'?' selected':''}>Todas</option>${MKT_POS.map(([g,o])=>`<optgroup label="${g}">${opts(o,f.pos)}</optgroup>`).join('')}</select>`;
+  const f=ui.mkt;
   const n=mktEntries(f).length,noC=f.country==='ALL',noL=f.league==='ALL';
+  const pk=(k,lbl,dis,ph)=>{const o=mktPickOpts(k).find(x=>x[0]===f[k]),txt=dis?ph:(o?o[1]:'Cualquiera'),fl=o&&o[2]&&f[k]!=='ALL'?flagHTML(o[2])+' ':'';
+    return`<label>${lbl}<button type="button" class="mkt-sel${f[k]!=='ALL'?' on':''}" data-act="mkt-pick-open" data-k="${k}"${dis?' disabled':''}><span>${fl}${esc(txt)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button></label>`};
+  const rg=(k)=>{const on=f.rng&&(f.rng[k][0]!==''||f.rng[k][1]!=='');return`<label>${MKT_RNG[k].t}<button type="button" class="mkt-sel${on?' on':''}" data-act="mkt-rng-open" data-k="${k}"><span>${mktRngTxt(f,k)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button></label>`};
   return`<h3>Filtros del mercado</h3><p>Sin filtros verás primero a los jugadores con más GRL.</p>
   <div class="mkt-f">
-    <label>Posición${posSel}</label>
-    <label>Nacionalidad del jugador${sel('nat',[['ALL','Cualquiera'],...nats.map(x=>[x,(FLAG[x]||'')+' '+(NATNAME[x]||x)])],f.nat)}</label>
-    <label>Edad${sel('age',MKT_AGE,f.age)}</label>
-    <label>Valor${sel('val',MKT_VAL,f.val)}</label>
-    <label>GRL${sel('ovr',MKT_OVR,f.ovr)}</label>
-    <label>País de la liga${sel('country',[['ALL','Todos'],...countries.map(c=>[c,FLAG[c]+' '+COUNTRIES[c].name])],f.country)}</label>
-    <label>Liga${sel('league',[['ALL',noC?'Elige un país primero':'Todas'],...leagues.map(([k,nm])=>[k,nm])],f.league,noC)}</label>
-    <label>Equipo${sel('team',[['ALL',noL?'Elige una liga primero':'Todos'],...teamOpts.map(id=>[id,cname(id)])],f.team,noL)}</label>
+    ${pk('pos','Posición')}${pk('nat','Nacionalidad del jugador')}
+    ${rg('age')}${rg('val')}
+    ${rg('ovr')}${pk('country','País de la liga')}
+    ${pk('league','Liga',noC,'Elige un país primero')}${pk('team','Equipo',noL,'Elige una liga primero')}
   </div>
   <div class="row-btns"><button class="btn ghost" data-act="mkt-clear">Limpiar filtros</button><button class="btn primary" data-act="sheet-close">Ver ${n} jugador${n!==1?'es':''}</button></div>`;
 }
 const refreshMktSheet=()=>{if($('#sheet-body .mkt-f'))$('#sheet-body').innerHTML=mktSheetHTML()};
-const mktDefault=()=>({q:'',pos:'ALL',nat:'ALL',age:'ALL',val:'ALL',ovr:'ALL',country:'ALL',league:'ALL',team:'ALL',freeOnly:false,page:0,open:false});
+const mktDefault=()=>({q:'',pos:'ALL',nat:'ALL',age:'ALL',val:'ALL',ovr:'ALL',country:'ALL',league:'ALL',team:'ALL',freeOnly:false,page:0,open:false,rng:{age:['',''],val:['',''],ovr:['','']}});
 function mktMatch(p,f,from){
   const fr=from||p.from;
   if(f.q){const nm=normTxt(p.n);if(!normTxt(f.q).split(' ').every(w=>nm.includes(w)))return false}
   if(f.pos!=='ALL'&&!ppOf(p).includes(f.pos))return false;
   if(f.nat!=='ALL'&&(p.nat||'')!==f.nat)return false;
-  const a=p.age;
-  if(f.age==='u21'&&a>21)return false;
-  if(f.age==='21-24'&&(a<22||a>24))return false;
-  if(f.age==='25-28'&&(a<25||a>28))return false;
-  if(f.age==='29-32'&&(a<29||a>32))return false;
-  if(f.age==='33+'&&a<33)return false;
-  const v=p.val;
-  if(f.val==='u5'&&v>=5)return false;
-  if(f.val==='5-15'&&(v<5||v>15))return false;
-  if(f.val==='15-30'&&(v<15||v>30))return false;
-  if(f.val==='30-60'&&(v<30||v>60))return false;
-  if(f.val==='60+'&&v<60)return false;
-  const o=p.ovr;
-  if(f.ovr==='u65'&&o>=65)return false;
-  if(f.ovr==='65-74'&&(o<65||o>74))return false;
-  if(f.ovr==='75-84'&&(o<75||o>84))return false;
-  if(f.ovr==='85+'&&o<85)return false;
+  const R=f.rng||{},inR=(k,x)=>{const r=R[k];if(!r)return true;if(r[0]!==''&&x<+r[0])return false;if(r[1]!==''&&x>+r[1])return false;return true};
+  if(!inR('age',p.age)||!inR('val',p.val*1e6)||!inR('ovr',p.ovr))return false;
   if(f.country!=='ALL'){const c=CLUBBY[fr];if(!c||c.co!==f.country)return false}
   if(f.league!=='ALL'){const c=CLUBBY[fr];if(!c||(c.co+(c.div||1))!==f.league)return false}
   if(f.team!=='ALL'&&fr!==f.team)return false;
@@ -25432,7 +25448,7 @@ function mktResHTML(){
   const pages=Math.max(1,Math.ceil(list.length/MKT_PER));
   if(f.page>=pages)f.page=pages-1;if(f.page<0)f.page=0;
   const page=list.slice(f.page*MKT_PER,(f.page+1)*MKT_PER);
-  const active=['pos','nat','age','val','ovr','country','league','team'].filter(k=>f[k]!=='ALL').length;
+  const active=['pos','nat','country','league','team'].filter(k=>f[k]!=='ALL').length+['age','val','ovr'].filter(k=>f.rng&&(f.rng[k][0]!==''||f.rng[k][1]!=='')).length;
   const rows=page.map(({p,from,price,free,locked})=>playerCard(p,from,{mkt:{from,price,free,locked}})).join('');
   const pg=pages>1?`<div class="mkt-pg"><button class="btn ghost sm" data-act="mkt-page" data-d="-1" aria-label="Página anterior" ${f.page<=0?'disabled':''}>Anterior</button><span>Pág. ${f.page+1} de ${pages}</span><button class="btn ghost sm" data-act="mkt-page" data-d="1" aria-label="Página siguiente" ${f.page>=pages-1?'disabled':''}>Siguiente</button></div>`:'';
   const zone='';
@@ -26856,6 +26872,12 @@ const H={
     }
     openPlayer(id);
   },
+  'mkt-pick-open'(t){ui.mktPick=t.dataset.k;ui.mktPq='';openSheet2(mktPickSheetHTML(),true)},
+  'mkt-pick'(t){const f=ui.mkt,k=ui.mktPick;f[k]=t.dataset.v;f.page=0;if(k==='country'){f.league='ALL';f.team='ALL'}if(k==='league')f.team='ALL';closeSheet2();renderGame();refreshMktSheet()},
+  'mkt-rng-open'(t){ui.mktPick=t.dataset.k;openSheet2(mktRngSheetHTML())},
+  'mkt-rng-pre'(t){$('#mkr-min').value=t.dataset.a;$('#mkr-max').value=t.dataset.b},
+  'mkt-rng-apply'(){const k=ui.mktPick,a=$('#mkr-min').value.trim(),b=$('#mkr-max').value.trim();let x=a,y=b;if(x!==''&&y!==''&&+x>+y){x=b;y=a}ui.mkt.rng[k]=[x,y];ui.mkt.page=0;closeSheet2();renderGame();refreshMktSheet()},
+  'mkt-rng-clear'(){ui.mkt.rng[ui.mktPick]=['',''];ui.mkt.page=0;closeSheet2();renderGame();refreshMktSheet()},
   'mkt-clear'(){ui.mkt=mktDefault();refreshMktSheet();renderGame()},
   'mkt-free'(){if(!ui.mkt||typeof ui.mkt!=='object')ui.mkt=mktDefault();ui.mkt.freeOnly=!ui.mkt.freeOnly;ui.mkt.page=0;renderGame()},
   'mkt-page'(t){if(!ui.mkt||typeof ui.mkt!=='object')ui.mkt=mktDefault();ui.mkt.page=Math.max(0,ui.mkt.page+(+t.dataset.d));renderGame()},
@@ -27016,6 +27038,7 @@ function bindEvents(){
       const b=document.getElementById('pform-at-'+k+'-num');if(b){b.textContent=f.at[k];b.style.color=attrColor(f.at[k])}
       return;
     }
+    if(t&&t.dataset&&t.dataset.mktpq){ui.mktPq=t.value;const l=document.getElementById('mkp-list');if(l)l.innerHTML=mktPickRowsHTML();return}
     if(t&&t.dataset&&t.dataset.mktq&&ui.mkt&&typeof ui.mkt==='object'){ui.mkt.q=t.value;ui.mkt.page=0;clearTimeout(ui.mktT);ui.mktT=setTimeout(()=>{const r=document.getElementById('mkt-res');if(r)r.innerHTML=mktResHTML();refreshMktSheet()},120);return}
     if(t&&t.dataset&&t.dataset.dbeditq!==undefined&&ui.dbedit){ui.dbedit.q=t.value;clearTimeout(ui.dbedit.t);ui.dbedit.t=setTimeout(()=>{const r=document.getElementById('dbedit-list');if(r)r.innerHTML=dbEditRowsHTML()},140);return}
     if(t&&t.dataset&&t.dataset.moveq!==undefined){ui.moveQ=t.value;clearTimeout(ui.moveT);ui.moveT=setTimeout(()=>{const r=document.getElementById('move-list');if(r)r.innerHTML=moveRowsHTML()},140);return}
