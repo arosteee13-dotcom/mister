@@ -16203,6 +16203,7 @@ function newSeason(){
   applyMoves();syncLeague();state.po=null;ensureUserSquad();
   if(myMove)news(myMove);
   state.season++;state.week=0;state.phase='play';state.famPromo=0;state.talkWeek=-1;
+  try{genIntake()}catch(e){}
   state.fixtures=multiFixtures(state.country+state.div,Object.keys(state.teams),r);state.table=emptyTable(Object.keys(state.teams));state.split=null;
   if(state.country==='AR'){const b=arBuild(hashStr('ar|'+state.seed+'|s'+state.season));state.fixtures=b.fixtures;arInitState(b);}
   if(state.country==='MX'){const b=mxBuild(hashStr('mx|'+state.seed+'|s'+state.season));state.fixtures=b.fixtures;mxInitState(b);}
@@ -16766,6 +16767,7 @@ function initFacilities(){
   const sv=state.facSaved&&state.facSaved[state.club];
   state.fac=sv?{train:sv.train,acad:sv.acad,zone:sv.zone!=null?sv.zone:facLevels(state.club).zone}:facLevels(state.club);
   state.works=[];state.academy=[];state.acadIn=ACAD_EVERY;
+  try{if(me())genIntake(true)}catch(e){state.academy=[]}
 }
 /* guarda las instalaciones que has dejado hechas en tu club actual para que se mantengan cuando te marches */
 function saveFac(){
@@ -17295,26 +17297,28 @@ function trainingTick(){
     }
   });
 }
-function genIntake(){
-  const L=state.fac.acad,r=rng(hashStr('ac'+state.seed+'_'+state.season+'_'+state.week)),n=2+Math.floor(L/5),used=new Set(me().players.map(p=>p.n)),out=[];
+function genIntake(init){
+  const L=state.fac.acad,r=rng(hashStr((init?'aci':'ac')+state.seed+'_'+state.season+'_'+state.week+'_'+state.club)),n=init?4:2,used=new Set(me().players.map(p=>p.n)),out=[];
   /* techo de GRL de la cantera de un filial: aunque tenga buenas instalaciones, el nivel se limita por la categoría
      en la que compite para evitar generar talento 'chetado' (el potencial sí puede apuntar un poco más arriba) */
   const fil=isB(state.club);
   /* el GRL actual del juvenil se limita por la categoría, pero su POTENCIAL puede ser alto: una academia debe
      poder sacar jugadores prometedores (antes el techo dejaba juveniles de POT ~60, demasiado bajo) */
   const cap=fil?({1:72,2:68,3:62,4:58,5:54,6:54,7:50}[CLUBBY[state.club].div]||50):70;
-  const potMax=fil?Math.min(90,cap+22):90;
+  const potMax=fil?Math.min(84,cap+18):84;
   for(let i=0;i<n;i++){
-    const pos=pick(['GK','DF','DF','DF','MD','MD','MD','FW','FW'],r),age=16+Math.floor(r()*3);
-    const ovrBase=clamp(Math.round(37+L*.9+(r()-.5)*10),30,cap);
+    const pos=pick(['GK','DF','DF','DF','MD','MD','MD','FW','FW'],r),age=init?15+Math.floor(r()*5):15+Math.floor(r()*4);
+    const ovrBase=clamp(Math.round(37+L*.9+(age-16)*1.5+(r()-.5)*10),30,cap);
     /* joya poco común: sólo con la academia muy desarrollada sale un canterano de GRL alta (65-70); lo normal es más bajo */
     const ovr=(cap>=65&&r()<L*.0016)?clamp(Math.round(65+r()*5),ovrBase,Math.min(cap,70)):ovrBase;
-    let pot=ovr+22+Math.round(L*.8)+Math.round((r()-.3)*18);if(r()<L*.012)pot+=8;   /* joya ocasional */
-    const p=mkPlayer(r,'Y'+state.season+'_'+state.week+'_'+i,pos,ovr,age,CLUBBY[state.club].co,used,state.club);
+    let pot=ovr+14+Math.round(L*.6)+Math.round((r()-.4)*14);if(r()<L*.012)pot+=6;   /* joya ocasional */
+    const p=mkPlayer(r,(init?'YI':'Y')+state.season+'_'+state.week+'_'+i,pos,ovr,age,CLUBBY[state.club].co,used,state.club);
     p.pot=clamp(Math.round(pot),ovr+6,potMax);p.val=calcVal(p);p.wage=Math.max(1,Math.round(p.val*.6));p.acad=state.season;
     out.push(p);
   }
-  state.academy=state.academy.concat(out).slice(-12);state.acadNew=true;
+  state.academy=state.academy.concat(out).slice(-12);
+  if(init)return;
+  state.acadNew=true;
   const best=[...out].sort((a,b)=>b.pot-a.pot)[0];
   news(`La academia presenta ${n} juveniles. El más prometedor: ${best.n} (GRL ${best.ovr}, POT ${best.pot}).`);
 }
@@ -17350,7 +17354,13 @@ function advanceFacilities(){
      Antes era un 4 % fijo e ignoraba las instalaciones, por eso subirlas no aceleraba a los juveniles. */
   const fb=(state.fac.train-1)/14,ab=(state.fac.acad-1)/14,chAcad=.02+.06*fb+.03*ab;
   state.academy.forEach(p=>{if(p.ovr<(p.pot||p.ovr)&&Math.random()<chAcad){const before=p.ovr;shiftOvr(p,1);bumpVal(p,before)}});
-  state.acadIn--;if(state.acadIn<=0){genIntake();genFilialIntake();state.acadIn=ACAD_EVERY}
+  state.acadIn--;if(state.acadIn<=0){genFilialIntake();state.acadIn=ACAD_EVERY}
+}
+function promoteYouthFil(id){
+  const f=famList()[0],i=state.academy.findIndex(p=>p.id===id);if(!f||i<0)return'No disponible.';
+  if(f.players.length>=26)return'La plantilla del filial está completa (máximo 26).';
+  const p=state.academy.splice(i,1)[0];Object.assign(p,{en:100,inj:0,g:0,ge:0,sv:0,ap:0,as:0,yc:0,rc:0,sus:0,rt:0,cid:f.id});f.players.push(p);syncFamTeam(f);invalidateSquads([f.id]);
+  news(`${p.n} asciende de la academia al filial (GRL ${p.ovr}, POT ${p.pot}).`);saveGame();return null;
 }
 function promoteYouth(id){
   const t=me(),i=state.academy.findIndex(p=>p.id===id);if(i<0)return'No disponible.';
@@ -25315,7 +25325,7 @@ function renderPM(){
   const PM_VIEWS={stats:pmSeason,hist:pmHistoria,mgmt:pmMgmt,pos:pmPositions};
   const showTabs=v!=='neg'&&v!=='act';
   const body=v==='neg'?pmNeg(f):v==='act'?pmActions(f):(PM_VIEWS[v]?PM_VIEWS[v](f):pmInfo(f));
-  const foot=f.ctx==='academy'?'<div class="pm-foot2"><button class="btn primary" data-act="acad-up">Ascender a la plantilla</button><button class="btn danger" data-act="acad-out">Liberar</button></div>':f.ctx==='market'?(v==='neg'?(ui.pm.kind==='loan'&&loanBlock(p,ui.pm.prole)?'<div class="pm-foot2 one"><button class="btn ghost" data-act="pm-back">Volver a la ficha</button></div>':'<div class="pm-foot2"><button class="btn ghost" data-act="pm-back">Cancelar</button><button class="btn primary" data-act="neg-send">Negociar</button></div>'):(p.free?'<div class="pm-foot2 one"><button class="btn primary" data-act="pm-neg" data-k="buy">Fichar libre</button></div>':'<div class="pm-foot2"><button class="btn primary" data-act="pm-neg" data-k="buy">Ofrecer fichaje</button><button class="btn ghost" data-act="pm-neg" data-k="loan">Ofrecer cesión</button></div>')):(f.ctx==='other'&&canOfferOther(f)?'<div class="pm-foot2"><button class="btn primary" data-act="pm-offer-other" data-k="buy">Ofrecer fichaje</button><button class="btn ghost" data-act="pm-offer-other" data-k="loan">Ofrecer cesión</button></div>':canAct&&v!=='act'?`<button class="btn ghost pm-act${nOff?' pulse':''}" data-act="pm-act">Acciones${nOff?`<span class="badge">${nOff}</span>`:''}</button>`:'');
+  const foot=f.ctx==='academy'?'<div class="pm-foot2">'+(famList().length?'<button class="btn primary" data-act="acad-fil">Ascender al filial</button><button class="btn" data-act="acad-up">Al primer equipo</button>':'<button class="btn primary" data-act="acad-up">Ascender a la plantilla</button>')+'<button class="btn danger" style="grid-column:1/-1" data-act="acad-out">Liberar</button></div>':f.ctx==='market'?(v==='neg'?(ui.pm.kind==='loan'&&loanBlock(p,ui.pm.prole)?'<div class="pm-foot2 one"><button class="btn ghost" data-act="pm-back">Volver a la ficha</button></div>':'<div class="pm-foot2"><button class="btn ghost" data-act="pm-back">Cancelar</button><button class="btn primary" data-act="neg-send">Negociar</button></div>'):(p.free?'<div class="pm-foot2 one"><button class="btn primary" data-act="pm-neg" data-k="buy">Fichar libre</button></div>':'<div class="pm-foot2"><button class="btn primary" data-act="pm-neg" data-k="buy">Ofrecer fichaje</button><button class="btn ghost" data-act="pm-neg" data-k="loan">Ofrecer cesión</button></div>')):(f.ctx==='other'&&canOfferOther(f)?'<div class="pm-foot2"><button class="btn primary" data-act="pm-offer-other" data-k="buy">Ofrecer fichaje</button><button class="btn ghost" data-act="pm-offer-other" data-k="loan">Ofrecer cesión</button></div>':canAct&&v!=='act'?`<button class="btn ghost pm-act${nOff?' pulse':''}" data-act="pm-act">Acciones${nOff?`<span class="badge">${nOff}</span>`:''}</button>`:'');
   const card=$('#pm-body'),oldScroll=(card.querySelector('.pm-scroll')||{}).scrollTop||0,oldView=ui._pmRenderView;
   card.className='pm-card'+(['info','stats','hist','mgmt','pos','act'].includes(v)?' pm-fixed':'');
   card.innerHTML=head+(showTabs?tabs:'')+`<div class="pm-scroll">${body}</div>${foot}`;
@@ -25743,7 +25753,7 @@ club(){
     const act=L>=FAC_MAX?'<button class="btn ghost sm" disabled>Nivel máximo</button>':w?`<p class="muted-s">En obras: nivel ${w.to} dentro de ${w.left} jornada${w.left>1?'s':''}.</p>`:`<button class="btn ${t.budget>=cost?'primary':'ghost'} sm" data-act="fac-up" data-k="${k}">Mejorar a nivel ${L+1}</button><small class="muted-s">Coste ${fmtM(cost)} y ${facWeeks(k,L)} jornadas de obras</small>`;
     return`<div class="card fac"><div class="fac-head"><h3>${FAC_NAME[k]}</h3><button class="ibtn" data-act="fac-info" data-k="${k}" aria-label="Información">i</button></div><div class="fac-lv">Nivel <b class="lv">${L}</b> de ${FAC_MAX}</div><div class="fac-meter"><i style="width:${Math.round(L/FAC_MAX*100)}%"></i></div><div class="fac-act top" style="margin-top:14px">${act}</div>${extra}</div>`;
   };
-  const hornada=`<div class="fac-sub"><div class="fac-head"><h3>Hornada de la academia</h3><button class="ibtn" data-act="acad-info" aria-label="Información">i</button></div><div class="fac-lv">${ac.length?ac.length+' juvenil'+(ac.length>1?'es':''):'Sin juveniles'}, próxima en ${state.acadIn} jornada${state.acadIn>1?'s':''}</div></div>
+  const hornada=`<div class="fac-sub"><div class="fac-head"><h3>Hornada de la academia</h3><button class="ibtn" data-act="acad-info" aria-label="Información">i</button></div><div class="fac-lv">${ac.length?ac.length+' juvenil'+(ac.length>1?'es':''):'Sin juveniles'}, próxima al empezar la temporada</div></div>
   ${ac.length?`<div class="pcs">${ac.map(p=>playerCard(p,state.club)).join('')}</div><p class="hint">Toca una tarjeta para verla y ascenderla a la plantilla o liberarla. Solo se guardan los 12 más recientes.</p>`:''}`;
   const zoneExtra=`<div class="fac-sub"><p class="muted-s">Sube un 5 % la taquilla de cada partido en casa por cada nivel por encima del 1. Ahora mismo: <b>+${(state.fac.zone-1)*5}%</b>.</p></div>`;
   const info=`<div class="defs sm" style="margin:10px 0 0"><div><i>Estadio</i><b>${esc(stadiumOf(state.club))}</b></div><div><i>Presupuesto</i><b>${fmtM(t.budget)}</b></div><div><i>Reputación</i><b>${starsFracHTML(xiAvgOvr(t))} ${xiAvgOvr(t)}${repDeltaHTML(state.club)}</b></div><div><i>Objetivo de la directiva</i><b>${objective(state.club)}</b></div></div>`;
@@ -26563,7 +26573,7 @@ const H={
     openInfo(FAC_NAME[k],`<p>${eff}</p>`);
   },
   'pt-info'(){openInfo('Aprender posiciones','<p>Con más nivel de instalaciones hay más plazas y se tarda menos. Mientras aprende, el jugador entrena los atributos de esa posición.</p>')},
-  'acad-info'(){openInfo('Hornada de la academia',`<p>Cada ${ACAD_EVERY} jornadas llega una nueva hornada de juveniles. Cuando llegue la próxima jornada, los juveniles aparecerán aquí.</p>`)},
+  'acad-info'(){openInfo('Hornada de la academia',`<p>Al empezar cada temporada llegan 2 juveniles nuevos (de 15 a 19 años). Los de 19 están en su última temporada: si no los ascendes, desaparecen. Liberarlos no cuesta nada.</p>`)},
   'cc-info'(){openInfo('Crear club personalizado','<p>Elige el país, la división y el equipo que quieras sustituir con tu club.</p>')},
   'db-info'(){openInfo('Bases de datos de jugadores reales',`<p>${esc(ui.dbNote||'')}</p>`)},
   'act-info'(t){openInfo(t.dataset.title,`<p>${esc(t.dataset.desc)}</p>`)},
@@ -26606,6 +26616,7 @@ const H={
     saveGame();renderPM();renderGame();
   },
   'acad-up'(){const e=promoteYouth(ui.pm.id);if(e){toast(e);return}toast('Juvenil ascendido a la plantilla');closePlayer();renderGame()},
+  'acad-fil'(){const e=promoteYouthFil(ui.pm.id);if(e){toast(e);return}toast('Juvenil ascendido al filial');closePlayer();renderGame()},
   'acad-out'(){releaseYouth(ui.pm.id);toast('Juvenil liberado');closePlayer();renderGame()},
   'pt-open-p'(t){ui.ptBackSheet=t.dataset.src==='dev'?document.getElementById('sheet-body').innerHTML:null;ui.pt={pid:t.dataset.id};openSheet(ptSheetHTML())},
   'pt-close'(){if(ui.ptBackSheet){const h=ui.ptBackSheet;ui.ptBackSheet=null;openSheet(h,true)}else closeSheet()},
