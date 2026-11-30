@@ -1535,6 +1535,38 @@ button.pos-row{cursor:pointer}
 .hcard-stats b{font:700 15px var(--display);letter-spacing:-.01em}
 .rqc .bar{display:block;height:6px;border-radius:6px;background:rgba(220,240,228,.12);overflow:hidden;margin-top:6px}
 .rqc .bar u{display:block;height:100%;border-radius:6px;text-decoration:none;transition:width .5s var(--ease),background .3s}
+.sy-dd{position:relative;margin-top:8px}.sy-dd-b{width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(220,240,228,.05);color:var(--text,#e9eee9);font:700 13px var(--ui);text-align:left}.sy-dd-b span{flex:1;min-width:0}.sy-dd-b .fcar{flex:none}.sy-dd-b.open{border-color:var(--accent)}
+.sy-cmp{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--line2);box-shadow:0 18px 40px rgba(0,0,0,.55);max-height:56dvh;overflow:auto}
+.xav{flex:none;width:22px;height:22px;border-radius:50%;overflow:hidden;background:rgba(220,240,228,.08);display:inline-block}.xav img,.xav svg{width:100%;height:100%;object-fit:cover;display:block}
+.xia em.dim{color:var(--muted)}
+.swap{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;padding:7px 9px;border-radius:9px;background:var(--accent-soft);font:600 11px var(--ui)}
+.sw-p{display:inline-flex;align-items:center;gap:5px;min-width:0}.sw-ar{font-style:normal;color:var(--accent);font-weight:800}.swap small{margin-left:auto;color:var(--muted);font-size:9.5px}.sw-ok{flex:none;border:0;border-radius:8px;padding:5px 10px;background:var(--accent);color:#07100b;font:800 10px var(--ui)}
+.cmp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;align-items:center;gap:8px;padding:9px 10px;border-radius:9px;border:0;background:transparent;color:var(--text,#e9eee9);text-align:left;font:600 11px var(--ui)}
+.cmp.on{border-color:var(--accent);background:var(--accent-soft)}
+.cmp-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp-bar{display:block;height:6px;border-radius:3px;background:rgba(220,240,228,.08);overflow:hidden}.cmp-bar u{display:block;height:100%;border-radius:3px}
+.cmp b{text-align:right;font-size:11px}
+.sy-sec-first{margin-top:6px;border-top:0;padding-top:0}
+.sypc{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.pcs-c{padding:8px;border-radius:9px;border:1px solid var(--line);background:rgba(220,240,228,.03)}
+.pcs-c b{display:block;font:800 9px var(--ui);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.pcs-c.pro b{color:var(--accent)}.pcs-c.con b{color:var(--bad)}
+.pcs-c p{margin:0 0 4px;font-size:10.5px;line-height:1.3;color:var(--muted)}
+.xirs{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+.xir{display:grid;grid-template-columns:28px 22px minmax(0,.9fr) minmax(0,1.3fr) 32px;gap:6px;align-items:center;padding:4px 7px;border-radius:7px;background:rgba(220,240,228,.03);font:600 10.5px var(--ui)}
+.xir b{font:800 9px var(--ui);color:var(--accent)}.xir span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xia{display:flex;flex-wrap:wrap;gap:3px}.xia em{font-style:normal;font:700 9px var(--ui);background:rgba(220,240,228,.06);border-radius:4px;padding:2px 4px;white-space:nowrap}.xia em small{opacity:.6;font-size:8px}.xir i{font-style:normal;text-align:right;font-weight:800}
+.xir.off{opacity:.5}.xir.off em{color:var(--muted);background:none;padding:0}
+.adv p{margin:6px 0 0;padding:7px 9px;border-radius:9px;background:var(--accent-soft);font-size:10.5px;line-height:1.35}
+.fxbs{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.fxb{display:grid;grid-template-columns:56px 1fr 62px;align-items:center;gap:8px;font:600 11px var(--ui);color:var(--muted)}
+.fxb i{position:relative;display:block;height:6px;border-radius:3px;background:rgba(220,240,228,.08)}
+.fxb i::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:rgba(220,240,228,.35)}
+.fxb u{position:absolute;top:0;bottom:0;border-radius:3px}
+.fxb b{text-align:right}
+.fwarn{font-style:normal;margin-left:5px;color:#0b1310;background:#eab308;border-radius:50%;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;font:800 10px var(--ui)}
+.pi-a.key{border-color:var(--accent);background:var(--accent-soft)}
+.pi-keyn{font:600 9px var(--ui);color:var(--muted);text-transform:none;letter-spacing:0;margin-left:6px}
 .fxs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .fxc{padding:3px 9px;border-radius:999px;font:600 12px var(--ui);background:rgba(220,240,228,.06);color:var(--muted)}
 .fxc.up{color:var(--accent);background:var(--accent-soft)}
@@ -2011,6 +2043,7 @@ details.rd,.rd{padding:12px 0;border-top:1px solid var(--line)}
   <div id="trophy" class="trophy-pop"><div class="trophy-bg" data-act="trophy-close"></div><div class="trophy-card" id="trophy-body" role="dialog" aria-label="Título conseguido"></div></div>
   <div id="toasts"></div>
 </div>
+<script src="personajes.js"></script>
 <script>
 'use strict';
 /* ===================== utilidades ===================== */
@@ -8386,7 +8419,7 @@ function focusSelectHTML(p,attrs){
 function trainingFocusList(p){
   const keys=focusGroups(p).flatMap(g=>g[1]);
   let list=Array.isArray(p.tfas)?p.tfas.slice():(p.tfa?[p.tfa]:[]);
-  list=list.filter(k=>keys.includes(k)).slice(0,3);
+  list=list.filter(k=>keys.includes(k)).slice(0,2);
   if(!list.length){
     const map=p.pos==='GK'?GK_AREA_FM:AREA_FM;
     if(p.pos==='GK')list=[keys.includes('REF')?'REF':keys[0]];
@@ -8406,8 +8439,8 @@ function focusNames(p){return trainingFocusList(p).map(k=>FM_NAME[k]||k).join(',
 function attrPickerHTML(p){
   const sel=ui.focusSel||trainingFocusList(p),groups=focusGroups(p);
   const at=attrsOf(p);
-  const body=groups.map(([g,keys])=>`<div class="attr-group"><small>${esc(g)}</small><div class="attr-grid">${keys.map(k=>{const on=sel.includes(k),dis=!on&&sel.length>=3,val=at[k];return`<button class="attr-pick${on?' on':''}" data-act="dev-attr-tog" data-k="${k}"${dis?' disabled':''}><span>${esc(FM_NAME[k]||k)}</span><b style="color:${attrColor(val)}">${val==null?'—':val}</b></button>`}).join('')}</div></div>`).join('');
-  return`<div class="dev-sh-head"><div><b>Enfoque de atributos</b><small>Elige hasta 3 atributos para entrenar.</small></div><button class="cc-x" data-act="dev-attrs-close" aria-label="Cerrar">${xIcon}</button></div><p class="attr-count">${sel.length}/3 seleccionados</p>${body}<div class="row-btns"><button class="btn ghost" data-act="dev-attrs-close">Cancelar</button><button class="btn primary" data-act="dev-attrs-save"${sel.length?'':' disabled'}>Guardar</button></div>`;
+  const body=groups.map(([g,keys])=>`<div class="attr-group"><small>${esc(g)}</small><div class="attr-grid">${keys.map(k=>{const on=sel.includes(k),dis=!on&&sel.length>=2,val=at[k];return`<button class="attr-pick${on?' on':''}" data-act="dev-attr-tog" data-k="${k}"${dis?' disabled':''}><span>${esc(FM_NAME[k]||k)}</span><b style="color:${attrColor(val)}">${val==null?'—':val}</b></button>`}).join('')}</div></div>`).join('');
+  return`<div class="dev-sh-head"><div><b>Enfoque de atributos</b><small>Elige hasta 2 atributos para entrenar.</small></div><button class="cc-x" data-act="dev-attrs-close" aria-label="Cerrar">${xIcon}</button></div><p class="attr-count">${sel.length}/2 seleccionados</p>${body}<div class="row-btns"><button class="btn ghost" data-act="dev-attrs-close">Cancelar</button><button class="btn primary" data-act="dev-attrs-save"${sel.length?'':' disabled'}>Guardar</button></div>`;
 }
 /* cambia el GRL y reparte el cambio en los atributos: al subir mejoran sobre todo los de su posición; al bajar caen más los que no usa
    (y en los veteranos, ritmo y físico). Así el motor de partidos ve mejoras coherentes con el puesto. */
@@ -12361,8 +12394,12 @@ function autoBench(t){
   const xi=new Set(t.lineup),pool=t.players.filter(p=>!xi.has(p.id)&&!unav(p)).sort((a,b)=>b.ovr-a.ovr),out=[],bn=benchN();
   const gkCount=bn>=12?2:1;
   let g=0;for(const p of pool){if(g>=gkCount)break;if(p.pos==='GK'){out.push(p.id);g++}}
-  const rest=pool.filter(p=>p.pos!=='GK'&&!out.includes(p.id)).sort((a,b)=>benchOrder(a)-benchOrder(b)||b.ovr-a.ovr);
-  for(const p of rest){if(out.length>=bn)break;out.push(p.id)}
+  /* convocatoria por cobertura: primero un jugador (descansado) que sepa jugar cada puesto clave, luego los mejores */
+  const sc=p=>p.ovr*enFactor(p.en),rest=pool.filter(p=>p.pos!=='GK'&&!out.includes(p.id)).sort((a,b)=>sc(b)-sc(a));
+  const need=[['DFC'],['LI','LD'],['MCD','MC'],['DC'],['ED','EI','MI','MD'],['MCO','MC'],['DFC'],['LD','LI'],['MC','MCD'],['DC','ED','EI']];
+  const fc=(FORMS[t.formation]||[]).map(d=>d[3]),nd=need.filter(r=>r.some(k=>fc.includes(k)));
+  for(const r of (nd.length?nd:need)){if(out.length>=bn)break;const c=rest.find(p=>!out.includes(p.id)&&r.some(k=>knownPositions(p).includes(k)));if(c)out.push(c.id)}
+  for(const p of rest){if(out.length>=bn)break;if(!out.includes(p.id))out.push(p.id)}
   for(const p of pool){if(out.length>=bn)break;if(!out.includes(p.id))out.push(p.id)}
   /* orden de partida: por posición. Después el usuario puede reordenarlo a su gusto */
   const map=new Map(t.players.map(p=>[p.id,p]));
@@ -12441,6 +12478,8 @@ const ATTR_LBL={
   DEF:'Marcaje / Entradas / Colocación',
   FÍS:'Fuerza / Resistencia / Equilibrio'
 };
+/* valor del atributo en un puesto concreto: baja si el jugador no sabe jugar ahí */
+function styleAttrAt(p,key,code){const v=styleAttrValue(p,key);return code?Math.round(v*fitOf(p,code)):v}
 function styleAttrValue(p,key){
   const keys=STYLE_ATTRS[key];
   if(keys){
@@ -12472,15 +12511,17 @@ const STYLES={
 };
 const STYLE_IDS=Object.keys(STYLES);
 /* encaje de un once con un sistema, con el detalle por exigencia */
+/* los objetivos se adaptan al nivel del propio equipo: un once de GRL 30 con 50 de ritmo es rápido para su nivel */
+function styleAdj(t){const xi=xiPlayers(t).filter(Boolean);if(!xi.length)return 0;return clamp(Math.round(xi.reduce((s,p)=>s+p.ovr,0)/xi.length-78),-50,3)}
 function styleFit(t,id){
   const S=STYLES[id];if(!S||!S.req.length)return{fit:50,rows:[]};
-  const sl=FORMS[t.formation],xi=xiPlayers(t);let tot=0,ws=0;const rows=[];
+  const sl=FORMS[t.formation],xi=xiPlayers(t),adj=styleAdj(t);let tot=0,ws=0;const rows=[];
   S.req.forEach(r=>{
     const G=STYLE_GROUPS[r.g],vals=[];
-    xi.forEach((pl,i)=>{if(pl&&G.includes(sl[i][3]))vals.push(styleAttrValue(pl,r.k))});
+    xi.forEach((pl,i)=>{if(pl&&G.includes(sl[i][3]))vals.push(styleAttrAt(pl,r.k,sl[i][3]))});
     if(!vals.length){rows.push(Object.assign({avg:null,sc:null},r));return}
-    const avg=vals.reduce((a,x)=>a+x,0)/vals.length,sc=clamp((avg-(r.t-30))/30,0,1);
-    tot+=sc*r.w;ws+=r.w;rows.push(Object.assign({avg,sc},r));
+    const tt=r.t+adj,avg=vals.reduce((a,x)=>a+x,0)/vals.length,sc=clamp((avg-(tt-30))/30,0,1);
+    tot+=sc*r.w;ws+=r.w;rows.push(Object.assign({avg,sc},r,{t:tt}));
   });
   return{fit:ws?Math.round(tot/ws*100):50,rows};
 }
@@ -12497,9 +12538,9 @@ const STYLE_ZONE={presion:[6,14,88,38],defensivo:[6,58,88,40]};
 const STYLE_KEY={equilibrado:'Sin zonas clave',tiki:'Centro del campo y bandas',contra:'Bandas, delantera y defensa',directo:'Delantero centro y centrales',presion:'Centro del campo y delantera',bandas:'Bandas y delantero centro',defensivo:'Defensa y pivotes'};
 const fitHex=f=>f>=70?'#4ade80':f>=45?'#eab308':'#ef4444';
 /* nota (0-1) de un jugador en un puesto según lo que pide el sistema; null si ese puesto no influye */
-function styleSlotScore(id,pl,code){
-  const S=STYLES[id];if(!S||!pl)return null;let tot=0,n=0;
-  S.req.forEach(r=>{if(!STYLE_GROUPS[r.g].includes(code))return;const v=styleAttrValue(pl,r.k);tot+=clamp((v-(r.t-30))/30,0,1);n++});
+function styleSlotScore(id,pl,code,t){
+  const S=STYLES[id];if(!S||!pl)return null;let tot=0,n=0;const adj=styleAdj(t);
+  S.req.forEach(r=>{if(!STYLE_GROUPS[r.g].includes(code))return;const v=styleAttrAt(pl,r.k,code);tot+=clamp((v-(r.t+adj-30))/30,0,1);n++});
   return n?tot/n:null;
 }
 /* diseño del sistema sobre el campo, con los jugadores de tu once coloreados según lo bien que encajan */
@@ -12507,7 +12548,7 @@ function styleDiagram(t,id){
   const sl=FORMS[t.formation],xi=xiPlayers(t),Y=v=>+(v*1.33).toFixed(1);
   const lines='<g fill="none" stroke="rgba(233,238,233,.16)" stroke-width=".5"><rect x="3" y="3" width="94" height="127" rx="1"/><path d="M3 66.5h94"/><circle cx="50" cy="66.5" r="10"/><rect x="26" y="3" width="48" height="18"/><rect x="26" y="112" width="48" height="18"/><rect x="38" y="3" width="24" height="7"/><rect x="38" y="123" width="24" height="7"/></g>';
   const z=STYLE_ZONE[id],zone=z?`<rect x="${z[0]}" y="${Y(z[1])}" width="${z[2]}" height="${Y(z[3])}" rx="6" style="fill:rgba(159,230,189,.07);stroke:rgba(159,230,189,.45)" stroke-width=".5" stroke-dasharray="2 1.5"/>`:'';
-  const dots=sl.map((d,i)=>{const sc=styleSlotScore(id,xi[i],d[3]);return{x:d[1],y:Y(d[2]),code:d[3],sc}});
+  const dots=sl.map((d,i)=>{const sc=styleSlotScore(id,xi[i],d[3],t);return{x:d[1],y:Y(d[2]),code:d[3],sc}});
   const glow=dots.filter(d=>d.sc!=null).map(d=>`<circle cx="${d.x}" cy="${d.y}" r="10" style="fill:rgba(159,230,189,.10)"/>`).join('');
   const arr=(STYLE_ARROWS[id]||[]).map(a=>`<path d="M${a[0]} ${Y(a[1])}L${a[2]} ${Y(a[3])}" fill="none" style="stroke:rgba(159,230,189,.9)" stroke-width=".9" stroke-linecap="round" marker-end="url(#syah)"/>`).join('');
   const pts=dots.map(d=>{const col=d.sc==null?'rgba(220,240,228,.20)':fitHex(d.sc*100);return`<circle cx="${d.x}" cy="${d.y}" r="4.6" style="fill:${col};stroke:rgba(0,0,0,.45)" stroke-width=".5"/><text x="${d.x}" y="${d.y+1.1}" text-anchor="middle" font-size="3.1" font-weight="700" style="fill:${d.sc==null?'#dfe8e2':'#0b1310'}">${d.code}</text>`}).join('');
@@ -12528,39 +12569,88 @@ function formSheetHTML(){
   const cards=order.map(f=>`<button class="fcard ${f===t.formation?'on':''}" data-act="formation" data-f="${f}"><div class="fcard-pitch">${formationDiagram(f)}</div><b>${f}</b></button>`).join('');
   return`<h3>Formación</h3><p>Elige el sistema de posiciones para tu once.</p><div class="fcards">${cards}</div><div class="row-btns"><button class="btn ghost" data-act="sheet-close">Cerrar</button></div>`;
 }
+/* pros y contras de cada sistema, en lenguaje simple */
+const STYLE_PC={
+  equilibrado:{pro:['Sin riesgos: rinde igual con cualquier plantilla','Buen punto de partida si dudas'],con:['No aprovecha ninguna virtud de tu once','No da ventajas: es un sistema neutro']},
+  tiki:{pro:['Controlas el balón y el ritmo del partido','Menos desgaste físico'],con:['Si fallan los pases, pierdes balones cerca de tu área','Defensa algo más expuesta']},
+  contra:{pro:['Muy peligroso con jugadores rápidos','Ideal contra rivales que atacan mucho'],con:['Cedes el centro del campo y el balón','Sufre si el rival se encierra atrás']},
+  directo:{pro:['Sencillo: no necesita un centro del campo creativo','Aprovecha a un delantero fuerte y rematador'],con:['Dependes mucho del delantero','Se crea poco juego elaborado']},
+  presion:{pro:['Robas arriba y creas ocasiones cerca del área rival','Ahoga a rivales que sacan mal'],con:['Más cansancio: se nota al final del partido','Si te superan la presión, quedan espacios a tu espalda']},
+  bandas:{pro:['Muchos centros y llegadas por los costados','Muy útil con extremos desequilibrantes'],con:['Sin extremos ni rematador de cabeza, el ataque se queda sin peligro','Menos juego por dentro']},
+  defensivo:{pro:['Encajas menos goles','Seguro contra rivales superiores'],con:['Creas pocas ocasiones','Difícil remontar si vas por detrás']}
+};
+/* exigencias del sistema para un puesto, ordenadas de mayor a menor carencia del jugador */
+function styleSlotGaps(id,pl,code,t){
+  const S=STYLES[id],out=[],adj=styleAdj(t);
+  if(S)S.req.forEach(r=>{if(!STYLE_GROUPS[r.g].includes(code))return;const v=styleAttrAt(pl,r.k,code),tt=r.t+adj;out.push({k:r.k,v,t:tt,gap:tt-v})});
+  return out.sort((a,b)=>b.gap-a.gap);
+}
+/* once actual: encaje de cada jugador con el sistema y qué atributo le falta */
+function styleXIHTML(t,id){
+  const sl=FORMS[t.formation],xi=xiPlayers(t);
+  return sl.map((d,i)=>{
+    const pl=xi[i];if(!pl)return'';
+    const sc=styleSlotScore(id,pl,d[3],t),av=`<span class="xav">${avatarHTML(pl)}</span>`;
+    if(sc==null){
+      const at=attrsOf(pl)||{},dflt=(POS_STYLE_DEFAULT[d[3]]||[]).slice(0,3).map(k=>`<em class="dim">${k} ${Math.round(typeof at[k]==='number'?at[k]:pl.ovr)}</em>`).join('');
+      return`<div class="xir off"><b>${d[3]}</b>${av}<span>${esc(pl.n)}</span><div class="xia">${dflt}</div><i></i></div>`;
+    }
+    const col=fitHex(sc*100),seen=new Set(),chips=styleSlotGaps(id,pl,d[3],t).filter(g=>!seen.has(g.k)&&seen.add(g.k)).map(g=>`<em style="color:${g.gap>3?(g.gap>12?'#ef4444':'#eab308'):'#4ade80'}">${g.k} ${Math.round(g.v)}<small>/${g.t}</small></em>`).join('');
+    return`<div class="xir"><b>${d[3]}</b>${av}<span>${esc(pl.n)}</span><div class="xia">${chips}</div><i style="color:${col}">${Math.round(sc*100)}%</i></div>`;
+  }).join('');
+}
+/* consejos para mejorar el encaje: cambio de once o perfil a fichar */
+function styleAdvice(t,id){
+  const S=STYLES[id];if(!S||!S.req.length)return[];
+  const sl=FORMS[t.formation],xi=xiPlayers(t),out=[],used=new Set();
+  const bench=t.players.filter(p=>!t.lineup.includes(p.id)&&!(p.inj>0)&&!(p.sus>0));
+  sl.map((d,i)=>({i,code:d[3],pl:xi[i],sc:xi[i]?styleSlotScore(id,xi[i],d[3],t):null})).filter(s=>s.pl&&s.sc!=null).sort((a,b)=>a.sc-b.sc).slice(0,3).forEach(s=>{
+    if(s.sc>=.7)return;
+    let best=null;
+    bench.forEach(p=>{if(used.has(p.id)||fitOf(p,s.code)<.9)return;const sc=styleSlotScore(id,p,s.code,t);if(sc!=null&&sc>s.sc+.08&&(!best||sc>best.sc))best={p,sc}});
+    if(best){used.add(best.p.id);out.push(`<div class="swap"><span class="sw-p"><span class="xav">${avatarHTML(s.pl)}</span>${esc(s.pl.n)}</span><i class="sw-ar">→</i><span class="sw-p"><span class="xav">${avatarHTML(best.p)}</span>${esc(best.p.n)}</span><small>${s.code} · ${Math.round(s.sc*100)} % → ${Math.round(best.sc*100)} %${fitOf(s.pl,s.code)<.95&&fitOf(best.p,s.code)>fitOf(s.pl,s.code)?' · no es su puesto':''}</small>${LIVE?'':`<button class="sw-ok" data-act="sy-swap" data-i="${s.i}" data-id="${best.p.id}">Aplicar</button>`}</div>`)}
+    else{const g=styleSlotGaps(id,s.pl,s.code,t)[0];if(g&&g.gap>3)out.push(`<p>En ${s.code} te falta <b>${g.k}</b> (${Math.round(g.v)} de ${g.t}): ficha un ${s.code} con ${g.k} ${g.t} o más.</p>`)}
+  });
+  return out;
+}
+/* comparador: encaje del once con todos los sistemas, de mejor a peor */
+function styleCompareHTML(sel,cur,eff,fits){
+  const row=(k,name,fit,txt,col)=>`<button class="cmp${sel===k?' on':''}" data-act="sy-pick" data-s="${k}"><span class="cmp-n">${name}${cur===k?' <i class="sy-now">en uso</i>':''}</span><i class="cmp-bar"><u style="width:${fit}%;background:${col}"></u></i><b style="color:${col}">${txt}</b></button>`;
+  const ord=STYLE_IDS.filter(k=>k!=='equilibrado').sort((a,b)=>fits[b]-fits[a]),best=ord[0];
+  const aut=eff.id==='equilibrado'?row('auto','Automático · Equilibrado',50,'neutro','var(--muted)'):row('auto','Automático · '+STYLES[eff.id].n,eff.fit,eff.fit+'%',fitHex(eff.fit));
+  return aut+ord.map(k=>row(k,STYLES[k].n+(k===best&&fits[k]>=50?' ★':''),fits[k],fits[k]+'%',fitHex(fits[k]))).join('')+row('equilibrado','Equilibrado',50,'neutro','var(--muted)');
+}
 function styleSheetHTML(){
   const t=me(),cur=t.style&&STYLES[t.style]?t.style:'auto',eff=styleEffect(t);
   if(!ui.sy)ui.sy=cur;
   const sel=ui.sy,id=sel==='auto'?eff.id:sel,S=STYLES[id],F=styleFit(t,id),fx=styleFactors(id,F.fit);
   const fits=Object.fromEntries(STYLE_IDS.map(k=>[k,styleFit(t,k).fit]));
-  const bestId=STYLE_IDS.filter(k=>k!=='equilibrado').sort((a,b)=>fits[b]-fits[a])[0];
-  const chip=(k,name,sub,col)=>`<button class="sy-chip${sel===k?' on':''}" data-act="sy-pick" data-s="${k}"><b>${name}${cur===k?' <i class="sy-now">en uso</i>':''}</b><small style="color:${col}">${sub}</small></button>`;
-  const chips=chip('auto','Automático','usa '+STYLES[eff.id].n,'var(--muted)')+STYLE_IDS.map(k=>chip(k,STYLES[k].n+(k===bestId&&fits[k]>=50?' ★':''),k==='equilibrado'?'neutro':fits[k]+'% de encaje',k==='equilibrado'?'var(--muted)':fitHex(fits[k]))).join('');
-  const sl=FORMS[t.formation],posOf=g=>{const c=[...new Set(sl.filter(x=>STYLE_GROUPS[g].includes(x[3])).map(x=>x[3]))];return c.length?c.join(' · '):GROUP_LBL[g]};
-  const active=F.rows.filter(r=>r.avg!=null),off=F.rows.length-active.length;
-  const rows=active.map(r=>`<div class="rqc" style="--sc:${fitHex(r.sc*100)}"><div class="rqc-h"><b>${ATTR_LBL[r.k]}</b><span>${posOf(r.g)}</span></div><div class="rqc-val"><b style="color:${fitHex(r.sc*100)}">${Math.round(r.avg)}</b><small>obj. ${r.t}</small></div><i class="bar"><u style="width:${Math.round(r.sc*100)}%;background:${fitHex(r.sc*100)}"></u></i></div>`).join('');
-  const fxc=z=>{const v=(fx[z]-1)*100,c=Math.abs(v)<.05?'':(v>0?'up':'dn');return`<span class="fxc ${c}">${{att:'Ataque',mid:'Medio',def:'Defensa'}[z]} ${v>0?'+':''}${v.toFixed(1).replace('.',',')} %</span>`};
+  const selName=sel==='auto'?'Automático · '+S.n:S.n,selTxt=id==='equilibrado'?'neutro':F.fit+'%';
   const useBtn=sel===cur?'<button class="btn ghost" disabled>Sistema en uso</button>':`<button class="btn primary" data-act="sy-apply" data-s="${sel}">Usar ${sel==='auto'?'automático':S.n}</button>`;
-  return`<div class="sy-top"><div><h3>Sistemas de juego</h3><p>Elige cómo quiere jugar tu equipo.</p></div><button class="ibtn" data-act="sy-info" aria-label="Información">i</button></div>
-  <div class="sy-tabs" id="sy-tabs">${chips}</div>
-  <div class="sy-body">
+  const adv=id==='equilibrado'?[]:styleAdvice(t,id);
+  return`<div class="res-top"><div class="sy-top"><div><h3>Sistemas de juego</h3><p>Elige cómo quiere jugar tu equipo.</p></div><button class="ibtn" data-act="sy-info" aria-label="Información">i</button></div>
+  <div class="sy-dd"><button class="sy-dd-b${ui.syOpen?' open':''}" data-act="sy-dd" aria-haspopup="listbox"><span>${selName}${cur===sel?' <i class="sy-now">en uso</i>':''}</span><b style="color:${id==='equilibrado'?'var(--muted)':fitHex(F.fit)}">${selTxt}</b><em style="font-style:normal;color:var(--muted)">▾</em></button>${ui.syOpen?`<div class="sy-cmp" id="sy-tabs">${styleCompareHTML(sel,cur,eff,fits)}</div>`:''}</div></div>
+  <div class="res-scroll"><div class="sy-body">
+    <div class="sy-head"><div><h4>${S.n}</h4><p class="sy-sub">${S.d}</p></div></div>
+    ${sel==='auto'?`<p class="sy-note">Automático: el juego elige el sistema que más beneficia a tu once.</p>`:''}
+    ${F.fit<70?`<p class="sy-warn">${stylePenaltyTxt(id,F.fit)}</p>`:''}
+    <div class="sypc"><div class="pcs-c pro"><b>Ventajas</b>${STYLE_PC[id].pro.map(x=>`<p>${x}</p>`).join('')}</div><div class="pcs-c con"><b>Inconvenientes</b>${STYLE_PC[id].con.map(x=>`<p>${x}</p>`).join('')}</div></div>
+    <div class="sy-sec">Tu once con este sistema</div>
+    <p class="sy-note">Cada jugador: atributo que pide su puesto y lo que tiene (sobre lo que se espera de tu equipo).</p>
+    <div class="xirs">${styleXIHTML(t,id)}</div>
+    ${adv.length?`<div class="sy-sec">Cómo mejorarlo</div><div class="adv">${adv.join('')}</div>`:''}
+    <div class="sy-sec">Efecto con tu once actual</div>
+    <div class="fxbs">${['att','mid','def'].map(z=>{const v=(fx[z]-1)*100,w=Math.min(50,Math.abs(v)*5),c=v>.05?'var(--accent)':v<-.05?'var(--bad)':'var(--muted)';return`<div class="fxb"><span>${{att:'Ataque',mid:'Medio',def:'Defensa'}[z]}</span><i><u style="left:${v>=0?50:50-w}%;width:${w}%;background:${c}"></u></i><b style="color:${c}">${v>.05?'▲':v<-.05?'▼':'–'} ${Math.abs(v).toFixed(1).replace('.',',')} %</b></div>`}).join('')}</div>
+    <div class="sy-sec">Zonas del campo</div>
     <div class="sy-pitch">${styleDiagram(t,id)}</div>
     <div class="sy-leg"><span><i style="background:#4ade80"></i>Encaja</span><span><i style="background:#eab308"></i>Regular</span><span><i style="background:#ef4444"></i>No encaja</span><span><i style="background:rgba(220,240,228,.3)"></i>No influye</span></div>
-    <div class="sy-head"><div><h4>${S.n}</h4><p class="sy-sub">${S.d}</p></div>${id==='equilibrado'?'':`<span class="sy-fit" style="color:${fitHex(F.fit)};border-color:${fitHex(F.fit)}44">${F.fit}%</span>`}</div>
-    ${F.fit<70?`<p class="sy-warn">${stylePenaltyTxt(id,F.fit)}</p>`:''}
-    <div class="sy-sec sy-sec-row"><span>Cómo debería ser tu equipo</span>${F.rows.length?'<button class="ibtn" data-act="rq-info" aria-label="Información">i</button>':''}</div>
-    ${rows?`<div class="rqs">${rows}</div>`:'<p class="sy-desc">No exige atributos concretos: rinde igual con cualquier plantilla.</p>'}${off?`<p class="sy-note">${off} requisito${off>1?'s':''} no se aplica${off>1?'n':''} a esta formación.</p>`:''}
-    <div class="sy-sec">Atributos destacados por posición</div>
-    <div class="posreq-grid">${[...new Set(sl.map(x=>x[3]))].map(code=>`<div class="posreq"><b>${code}</b><div>${stylePositionAttrs(t,id,code).map(k=>`<span>${esc(FM_NAME[k]||ATTR_LBL[k]||k)}</span>`).join('')}</div></div>`).join('')}</div>
-    <div class="sy-sec">Efecto con tu once actual</div>
-    <div class="fxs">${['att','mid','def'].map(fxc).join('')}</div>
-  </div>
+  </div></div>
   <div class="row-btns"><button class="btn ghost" data-act="sheet-close">Cerrar</button>${useBtn}</div>`;
 }
 function refreshStyleSheet(){
-  const tabs=$('#sy-tabs'),sl=tabs?tabs.scrollLeft:0,panel=$('#sheet-body'),st=panel?panel.scrollTop:0;
-  $('#sheet-body').innerHTML=styleSheetHTML();
-  const t2=$('#sy-tabs');if(t2)t2.scrollLeft=sl;if(panel)panel.scrollTop=st;
+  const tabs=$('#sy-tabs'),sl=tabs?tabs.scrollLeft:0,panel=$('#sheet-body .res-scroll'),st=panel?panel.scrollTop:0;
+  const bd=$('#sheet-body');bd.classList.add('split');bd.innerHTML=styleSheetHTML();
+  const p2=$('#sheet-body .res-scroll');if(p2)p2.scrollTop=st;
 }
 /* efecto de un sistema según el encaje: fijo + variable (encaje 50 = neutro, 100 = máximo beneficio, 0 = máxima penalización) */
 /* penalización de motor cuando el encaje es bajo: cada sistema tiene su punto débil */
@@ -13958,7 +14048,7 @@ function tacticsView(o){
     return`<div class="pp ${cls}"${style?` style="${style}"`:''}><div class="pp-card"><div class="pp-tl">${pos}<b class="pp-grl" style="background:${ratingColor(p.ovr)}" title="GRL">${Math.round(p.ovr)}</b></div><div class="pp-tr"><span class="pp-st">${st}</span><span class="pp-mor2" title="Moral ${Math.round(morOf(p))}%">${moraleFaceHTML(p)}</span></div><div class="pp-av"><button class="pc" ${attrs} style="--rc:${ratingColor(p.ovr)}" aria-label="${esc(p.n)}">${tokAv(p)}</button></div><button class="pp-name" data-act="pl" data-id="${p.id}" aria-label="Ver ficha de ${esc(p.n)}" title="${esc(p.n)}"><span>${esc(p.n)}</span></button><div class="pp-en2" style="color:${ec}" title="Energía ${en}%">${heart}<b>${en}%</b></div>${o.liveInfo?o.liveInfo(p):''}</div></div>`;
   };
   const sy=styleEffect(t),SY=STYLES[sy.id],chosen=t.style&&STYLES[t.style]?t.style:'auto';
-  const styleDrop=`<div class="fdrop"><button class="fbtn" data-act="${o.styleAct}" aria-haspopup="dialog">Sistema <em>${chosen==='auto'?'Automático':SY.n}</em></button></div>`;
+  const styleDrop=`<div class="fdrop"><button class="fbtn" data-act="${o.styleAct}" aria-haspopup="dialog">Sistema <em>${chosen==='auto'?'Automático':SY.n}</em>${sy.id!=='equilibrado'&&sy.fit<45?'<i class="fwarn" title="Tu once no encaja con este sistema">!</i>':''}</button></div>`;
   const s=strength(o.lineup?{...t,lineup:o.lineup}:t);
   const tk=p=>token(p,ppOf(p)[0],`data-act="${o.act}" data-id="${p.id}"`,`static ${sel===p.id?'sel':''} ${unav(p)?'inj':''} ${o.dim&&o.dim.has(p.id)?'dim':''}`,'');
   const empt=Array.from({length:o.empties||0},()=>'<div class="pp static empty"><div class="pp-card"><button class="pc" data-act="pempty" aria-label="Convocar a un reserva">+</button></div></div>').join('');
@@ -23820,12 +23910,44 @@ function genFaceHTML(seed,nat,age){
 /* ajuste global (persiste entre partidas vía Store): si el usuario desactiva los avatares generados
    para jugadores ficticios, se usa la imagen gris genérica de siempre en vez del motor de caras */
 function avatarMode(){try{return(typeof Store!=='undefined'&&Store.get('mister.avatarMode'))||'gen'}catch(e){return'gen'}}
+/* PFPais: configuración de la cara vectorial (personajes.js) según el origen del jugador.
+   Piel por nacionalidad (mismo mapa que genFaceHTML), pelo y barba por edad y aleatorio determinista. */
+const PF={moodFromMoral:m=>m>=80?'euforico':m>=65?'contento':m>=45?'normal':m>=30?'serio':'triste'};
+const PFPais={cfg(nat,r,o){
+  o=o||{};
+  const seed=String(o.key||'x'),rr=k=>r();
+  const skin=o.piel||AV_SKIN[avSkinIdx(nat,seed)];
+  const curly=(nat&&AV_AFRICA.has(nat))&&rr()<.7;
+  const pelo=curly?'afro':['corto','despeinado','atras','corto','despeinado'][Math.floor(rr()*5)];
+  const old=(o.edad||0)>=34;
+  const peloColor=old&&rr()<.5?'#9a9a9a':AV_HAIRC[Math.floor(rr()*AV_HAIRC.length)];
+  const calvo=old&&rr()<.25;
+  const barbaN=(o.edad||0)>=22?['ninguna','ninguna','barba','bigote','candado','perilla'][Math.floor(rr()*6)]:'ninguna';
+  const ojos=['#182c55','#3a2a1a','#2d4a3a','#5a3d1e','#1f3a5c'][Math.floor(rr()*5)];
+  const c1=o.c1||['#c8312f','#1f4fa3','#f2c230','#ffffff','#111111','#1e8a4c'][Math.floor(rr()*6)];
+  const c2=o.rayas?(o.c2||'#111111'):null;
+  return{piel:skin,pelo:calvo?'calvo':pelo,peloColor,barba:barbaN,barbaColor:null,ojosColor:ojos,cejasColor:null,camiseta:c1,camiseta2:c2,tinte:null,puntas:null,mechaColor:null};
+}};
+/* camiseta de la cara: color principal del club para los de campo, secundario para los porteros
+   (si el secundario se parece al principal, el portero usa verde); sin club, un neutro */
+function avKitColor(p){
+  const c=CLUBBY[p.cid||realClubOf(p)||p._owner||''];
+  if(!c||!/^#[0-9a-f]{6}$/i.test(c.c1||''))return'#555b66';
+  if(p.pos!=='GK')return c.c1;
+  const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));
+  const ok=/^#[0-9a-f]{6}$/i.test(c.c2||'')&&h(c.c1).reduce((a,v,i)=>a+Math.abs(v-h(c.c2)[i]),0)>120;
+  return ok?c.c2:'#1e9a4c';
+}
 function avatarHTML(p){
   if(p.photo)return`<img src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${NOFOTO}'">`;
   /* las caras generadas son solo para jugadores ficticios o creados durante la partida;
      los jugadores reales sin foto real mantienen el marcador genérico */
   if(p.real||avatarMode()==='none')return`<img src="${NOFOTO}" alt="" loading="lazy">`;
-  return genFaceHTML(p.id||p.n,p.nat,p.age);
+  const seed=p.id||p.n;
+  if(typeof PFVPais!=='undefined'){
+    try{return`<span class="pfv-face">${PFVPais.svg({nom:p.n,n:p.n,nac:p.nat||'ES',edad:p.age,moral:morOf(p)},'100%',{rng:rng(hashStr('pfv'+seed)),piel:AV_SKIN[avSkinIdx(p.nat,String(seed))],c1:avKitColor(p),key:'pfv'+seed,bg:null})}</span>`}catch(e){}
+  }
+  return genFaceHTML(seed,p.nat,p.age);
 }
 
 
@@ -24933,7 +25055,7 @@ function trainingPanel(f){
   }else learn=`<button class="ti-learn-action" data-act="pt-open-p" data-id="${p.id}" data-src="profile"><span class="ti-learn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="ti-learn-t"><b>Aprender nueva posición</b><small>Elige un puesto para entrenarlo</small></span><svg class="ti-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>`;
   return`<div class="subh sec-h" style="margin:12px 0 4px"><span>Entrenamiento individual</span></div><div class="ti-block">
   <div class="ti-field"><span class="ti-label">Intensidad</span><div class="ti-seg">${it}</div></div>
-  <div class="ti-field"><span class="ti-label">Enfoque <small>${list.length}/3</small></span>${focus}</div>
+  <div class="ti-field"><span class="ti-label">Enfoque <small>${list.length}/2</small></span>${focus}</div>
   <div class="ti-field">${wfLine}</div>
   <div class="ti-field"><span class="ti-label">Posición</span>${learn}</div></div>`;
 }
@@ -25160,7 +25282,7 @@ function pmInfo(f){
   const row=(l,v)=>`<div><i>${l}</i><b>${v}</b></div>`;
   const ownPos=f.ctx==='mine'||f.ctx==='fam',mainPos=ppOf(p)[0],cardPos=[mainPos].concat(knownPositions(p).filter(x=>x!==mainPos)),posChips=cardPos.map((l,i)=>{const c=posCol(l),st=`color:${c};background:${c}26`;return ownPos?`<button class="pb pb-btn${i?' sec':' main'}" data-act="set-main" data-p="${l}" style="${st}" title="${i?'Toca para hacerla principal':'Principal'}">${esc(l)}</button>`:`<span class="pb${i?' sec':' main'}" style="${st}">${esc(l)}</span>`}).join(' ');
   return`<div class="pi-bigs">${big('GRL',p.ovr)}${big('POT',pot)}</div>
-  <div class="subh">Atributos</div><div class="pi-attrs">${six.map(k=>`<div class="pi-a"><small>${k}</small><b style="color:${ratingColor(lg[k])}">${lg[k]}</b></div>`).join('')}</div>
+  <div class="subh">Atributos<span class="pi-keyn">resaltados: clave en ${esc(mainPos||'')}</span></div><div class="pi-attrs">${six.map(k=>`<div class="pi-a${(POS_STYLE_DEFAULT[mainPos]||[]).includes(k)?' key':''}"><small>${k}</small><b style="color:${ratingColor(lg[k])}">${lg[k]}</b></div>`).join('')}</div>
   <div class="subh">Posiciones</div><div class="pi-pos pi-pos-w">${posChips}</div>
   <div class="subh">Datos</div><div class="pf-grid three">${cell('Edad',p.age+' años')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'))}${cell('Pie',footOf(p))}</div>
   ${pmContract(f,false)}
@@ -25628,7 +25750,7 @@ function devTrainingSheetHTML(p){
   else learn=`<button class="dev-sh-action" data-act="pt-open-p" data-id="${p.id}" data-src="dev"><span class="dev-sh-action-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="dev-sh-action-t"><b>Aprender nueva posición</b><small>Elige un puesto para entrenarlo</small></span><svg class="dev-sh-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>`;
   return`<div class="dev-sh-head"><div class="dev-sh-ava">${avatarHTML(p)}</div><div><b>${esc(cardName(p.n))}</b><small>${ppOf(p)[0]} · ${p.age}a. · <span style="color:${enCol};font-weight:700">${en}% energía</span></small><small class="dev-sh-mor">${moraleFaceHTML(p)} ${p.inj>0?'Lesionado':p.sus>0?'Sancionado':'Disponible'}</small></div><button class="cc-x" data-act="dev-sheet-close" aria-label="Cerrar">${xIcon}</button></div>
   <div class="dev-sh-sec"><div class="dev-sh-lbl">Intensidad</div><div class="ti-pills">${it}</div></div>
-  <div class="dev-sh-sec"><div class="dev-sh-lbl">Atributos <span>${trainingFocusList(p).length}/3</span></div><button class="dev-sh-select" data-act="dev-attrs-open" data-id="${p.id}"><span>${esc(focusNames(p))}</span><svg class="dev-sh-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  <div class="dev-sh-sec"><div class="dev-sh-lbl">Atributos <span>${trainingFocusList(p).length}/2</span></div><button class="dev-sh-select" data-act="dev-attrs-open" data-id="${p.id}"><span>${esc(focusNames(p))}</span><svg class="dev-sh-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
   <div class="dev-sh-sec"><div class="dev-sh-lbl">Pierna mala</div>${wfBtn}</div>
   <div class="dev-sh-sec"><div class="dev-sh-lbl">Posición</div>${learn}</div>
   <button class="btn ghost dev-sh-close" data-act="dev-sheet-close">Cerrar</button>`;
@@ -26675,9 +26797,9 @@ const H={
   crd(t){ui.crd=ui.crd||{};ui.crd[ui.cc]=+t.dataset.i;renderKeepScroll()},
   take(){takeControl()},
   'dev-attrs-open'(t){const p=me().players.find(x=>x.id===t.dataset.id);if(!p)return;ui.focusPid=p.id;ui.focusSel=trainingFocusList(p).slice();openSheet2(attrPickerHTML(p),true)},
-  'dev-attr-tog'(t){const p=me().players.find(x=>x.id===ui.focusPid);if(!p)return;const k=t.dataset.k;ui.focusSel=ui.focusSel||trainingFocusList(p).slice();if(ui.focusSel.includes(k))ui.focusSel=ui.focusSel.filter(x=>x!==k);else if(ui.focusSel.length<3)ui.focusSel.push(k);openSheet2(attrPickerHTML(p),true)},
+  'dev-attr-tog'(t){const p=me().players.find(x=>x.id===ui.focusPid);if(!p)return;const k=t.dataset.k;ui.focusSel=ui.focusSel||trainingFocusList(p).slice();if(ui.focusSel.includes(k))ui.focusSel=ui.focusSel.filter(x=>x!==k);else if(ui.focusSel.length<2)ui.focusSel.push(k);openSheet2(attrPickerHTML(p),true)},
   'dev-attrs-close'(){closeSheet2()},
-  'dev-attrs-save'(){const p=me().players.find(x=>x.id===ui.focusPid);if(!p||!ui.focusSel||!ui.focusSel.length)return;p.tfas=ui.focusSel.slice(0,3);p.tfa=p.tfas[0];saveGame();closeSheet2();if(ui.devPid===p.id)refreshDevSheet();else if(ui.pm)renderPM()},
+  'dev-attrs-save'(){const p=me().players.find(x=>x.id===ui.focusPid);if(!p||!ui.focusSel||!ui.focusSel.length)return;p.tfas=ui.focusSel.slice(0,2);p.tfa=p.tfas[0];saveGame();closeSheet2();if(ui.devPid===p.id)refreshDevSheet();else if(ui.pm)renderPM()},
   'pm-attrs-open'(t){const p=me().players.find(x=>x.id===t.dataset.id);if(!p)return;ui.focusPid=p.id;ui.focusSel=trainingFocusList(p).slice();openSheet2(attrPickerHTML(p),true)},
   'dev-open'(t){const p=(me().players||[]).find(x=>x.id===t.dataset.id);if(!p)return;openPlayer(p.id,state.club,'mgmt')},
   'dev-sheet-int'(t){const p=me().players.find(x=>x.id===t.dataset.id);if(!p)return;p.ti=t.dataset.v;saveGame();refreshDevSheet()},
@@ -26821,7 +26943,7 @@ const H={
     },30);
   },
   'formation-menu'(){ui.styleOpen=false;openSheet(formSheetHTML())},
-  'style-open'(){ui.styleOpen=false;ui.sy=null;openSheet(styleSheetHTML())},
+  'style-open'(){ui.styleOpen=false;ui.syOpen=false;ui.sy=null;openSheet(styleSheetHTML())},
   'sy-info'(){const t=me(),cur=t.style&&STYLES[t.style]?t.style:'auto',eff=styleEffect(t),sel=ui.sy||cur,id=sel==='auto'?eff.id:sel,S=STYLES[id];const autoNote=sel==='auto'?`<p>Automático: el juego elige cada vez el sistema que más beneficia a tu once. Ahora mismo, <b>${STYLES[eff.id].n}</b>.</p>`:'';openInfo('Sistemas de juego',`<p>Cuanto mejor encaje tu once con lo que pide el sistema, más ventaja te da. Si no encaja, te penaliza.</p>${autoNote}<p>${S.d}</p><p><b>Zonas clave:</b> ${STYLE_KEY[id]}. Formación actual: ${t.formation}.</p>`)},
   'rq-info'(){openInfo('Cómo debería ser tu equipo','<p>Se compara la media de tu once en cada zona con el valor objetivo (obj.). Llegar al objetivo da el 100 % de encaje en esa exigencia.</p><p>Debajo del nombre de cada atributo se indican las posiciones de tu formación actual a las que afecta.</p>')},
   'role-info'(){const f=pmFind();if(!f)return;const own=f.ctx==='mine'||f.ctx==='fam';const html=own?'<p>El rol decide el protagonismo que reclama: influye en el once automático, en las ofertas que recibe y en su humor si no juega lo prometido.</p>':`<p>Rol que tiene en ${f.ctx==='loan'?'su club de cesión':'este club'}. Solo puedes gestionarlo en tus jugadores.</p>`;openInfo('Rol en la plantilla',html)},
@@ -26833,7 +26955,15 @@ const H={
     const list=seasons.map(s=>`<p>Temporada ${s}</p>`).join('');
     openInfo(name,`<p>${seasons.length} título${seasons.length>1?'s':''} con ${esc(cname(clubId))}.</p>${list}`);
   },
-  'sy-pick'(t){ui.sy=t.dataset.s;refreshStyleSheet()},
+  'sy-pick'(t){ui.sy=t.dataset.s;ui.syOpen=false;refreshStyleSheet()},
+  'sy-dd'(){ui.syOpen=!ui.syOpen;refreshStyleSheet()},
+  'sy-swap'(t){
+    const m=me(),i=+t.dataset.i,id=t.dataset.id,p=m.players.find(x=>x.id===id);if(!p||unav(p)||!FORMS[m.formation][i])return;
+    const prev=m.lineup[i],bi=(m.bench||[]).indexOf(id),from=m.lineup.indexOf(id);
+    m.xiOpen=true;
+    if(from>=0)m.lineup[from]=prev||null;else if(bi>=0){if(prev)m.bench[bi]=prev;else m.bench.splice(bi,1)}
+    m.lineup[i]=id;saveGame();renderGame();refreshStyleSheet();toast('Cambio aplicado: '+p.n);
+  },
   'sy-apply'(t){const m=me(),v=t.dataset.s;if(v==='auto')delete m.style;else m.style=v;ui.sy=null;if(!LIVE)saveGame();closeSheet();renderGame();if(ui.liveTacOpen)renderLiveTactics();toast(v==='auto'?'Sistema automático: se usa el que mejor encaja con tu once':'Sistema de juego: '+STYLES[v].n)},
   'style-menu'(){ui.styleOpen=!ui.styleOpen;renderGame()},
   'style-pick'(t){ui.styleOpen=false;const m=me(),v=t.dataset.s;if(v==='auto')delete m.style;else m.style=v;saveGame();renderGame();toast(v==='auto'?'Sistema automático: se usa el que mejor encaja con tu once':'Sistema de juego: '+STYLES[v].n)},
