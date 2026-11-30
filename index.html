@@ -4668,6 +4668,7 @@ function rGet(map,key,p){
   return v===undefined?undefined:(realOwnerOk(p)?v:undefined);
 }
 function pfOf(p){
+  if(p.pf&&(p._realPos||p._pfDone))return p.pf;   /* ya resuelto: bestXI/strength lo llaman miles de veces */
   /* REAL_POS va por nombre: si dos jugadores se llaman igual (dos «Rodri»), los datos del otro no valen
      cuando ninguna de sus posiciones naturales pertenece a la línea de este jugador */
   const rpv=rGet(REAL_POS,'POS',p),rpClub=!!(REAL_CLUB_OV[p.n+'@'+realClubOf(p)]&&REAL_CLUB_OV[p.n+'@'+realClubOf(p)].POS);
@@ -4691,6 +4692,7 @@ function pfOf(p){
   }else{
     for(const k in POS_ORD)if(typeof p.pf[k]!=='number')p.pf[k]=baseFam(p,k);
   }
+  p._pfDone=1;
   return p.pf;
 }
 /* si deja de jugar, las posiciones aprendidas pierden familiaridad al final de la temporada */
@@ -14475,7 +14477,9 @@ function genMarket(){
   if(curMode()!=='real')return genMarketGen();
   const r=rng(hashStr('mkr'+state.seed+'_'+state.season+'_'+state.week));
   const clubs=Object.keys(REAL_DB).filter(id=>CLUBBY[id]&&!state.teams[id]&&id!==FAMILY[state.club]&&id!==state.club);
-  const pool=[];clubs.forEach(id=>squadFor(id).forEach(p=>{if(!p.loanIn)pool.push({p,id})}));
+  /* basta una muestra de clubes: generar las plantillas de los ~1000 clubes reales solo para elegir 45 fichas era el mayor coste al crear partida */
+  shuffle(clubs,r);
+  const pool=[];clubs.slice(0,160).forEach(id=>squadFor(id).forEach(p=>{if(!p.loanIn)pool.push({p,id})}));
   shuffle(pool,r);
   const out=[],used=new Set();
   ['GK','DF','MD','FW'].forEach(pos=>{let n=0;for(const x of pool){if(n>=MKT_WANT[pos])break;if(x.p.pos===pos&&!used.has(x.p.id)){mktPick(x,out,used,r);n++}}});
@@ -18493,6 +18497,10 @@ const virt=id=>{const t=previewTeam(id);if(state&&id!==state.club&&t._lw!==state
   if((hasOut||!t.lineup||!t.lineup.length)&&t.players.filter(p=>!unav(p)).length>=need)t.lineup=aiLineup(t);
   t._lw=state.week;
 }return strength(t)};
+/* ordena por fuerza calculándola UNA vez por club (antes se recalculaba en cada comparación del sort) */
+const seedSort=arr=>{/* el sorteo solo necesita un orden aproximado: media de los 11 mejores, sin montar once ni calcular la fuerza completa */
+  const q=id=>{const o=previewTeam(id).players.map(p=>p.ovr).sort((x,y)=>y-x).slice(0,11);return o.length?o.reduce((x,y)=>x+y,0)/o.length:0};
+  const o=new Map(arr.map(id=>[id,q(id)]));return arr.sort((a,b)=>o.get(b)-o.get(a)||cname(a).localeCompare(cname(b)))};
 const SQC={};
 /* registro interno: rehidrata las estadísticas de jugadores de ligas/copas simuladas en modo ligero.
    Esas stats se acumulan en las fichas de competición (state.others[*].sc y state.cups[*].sc, que SÍ se guardan)
@@ -18854,7 +18862,7 @@ function acleLeagueFixtures(idsW,idsE,key,roundsCount){
    cuartos/semis/final a partido único y sorteo abierto entre ambas zonas (sede centralizada) */
 function cupInitAcle(key,name,idsW,idsE,leagueWeeks,koWeeks){
   const region={};idsW.forEach(id=>region[id]='W');idsE.forEach(id=>region[id]='E');
-  const seeds=[...idsW,...idsE].sort((a,b)=>virt(b).ovr-virt(a).ovr||cname(a).localeCompare(cname(b)));
+  const seeds=seedSort([...idsW,...idsE]);
   const fx=acleLeagueFixtures(idsW,idsE,key,leagueWeeks.length);
   const rounds=[
     {n:'Octavos de final',w:koWeeks[0],w2:koWeeks[1],ties:null,done:false},
@@ -18944,7 +18952,7 @@ function uclLeagueFixtures(ids,key,roundsCount){
 /* fase de liga + cuadro eliminatorio, con el mismo formato para Champions y Europa League */
 /* ============ COMPETICIONES EUROPEAS (UCL/UEL/ECL/SCE/IFC) ============ */
 function cupInitLeaguePhase(key,name,ids,leagueWeeks,koWeeks){
-  const seeds=ids.slice().sort((a,b)=>virt(b).ovr-virt(a).ovr||cname(a).localeCompare(cname(b)));
+  const seeds=seedSort(ids.slice());
   const fx=uclLeagueFixtures(seeds,key,leagueWeeks.length);
   const koN=['Dieciseisavos de final','Octavos de final','Cuartos de final','Semifinales'];
   const rounds=koN.map((n,i)=>({n,w:koWeeks[i*2],w2:koWeeks[i*2+1],ties:null,done:false}));
@@ -19059,7 +19067,7 @@ function computeNextTies(cup,ri){
   return pairUpHomeLower(shuffle(teams,rng(hashStr(cup.key+'|'+state.seed+'|'+state.season+'|r'+ri))));
 }
 function cupInit(key,name,ids,weeksOverride){
-  const seeds=ids.slice().sort((a,b)=>virt(b).ovr-virt(a).ovr||cname(a).localeCompare(cname(b)));
+  const seeds=seedSort(ids.slice());
   const n=seeds.length;let S=1;while(S<n)S*=2;
   const byes=S-n,bye=seeds.slice(0,byes),play=seeds.slice(byes);
   const r=rng(hashStr(key+'|'+state.seed+'|'+state.season));
@@ -19232,7 +19240,7 @@ function cupInitKorea(key,name,k1,k2,low){
 /* Coppa Titano (San Marino): 15 equipos (todos menos la academia juvenil). El campeón vigente entra directo a
    cuartos; el resto juega los octavos a doble partido, igual que cuartos y semifinales; la final es a partido único. */
 function cupInitSM(key,name,ids,holder){
-  const sorted=ids.slice().sort((a,b)=>virt(b).ovr-virt(a).ovr||cname(a).localeCompare(cname(b)));
+  const sorted=seedSort(ids.slice());
   const byeId=(holder&&ids.includes(holder))?holder:(sorted[0]||null);
   const play=sorted.filter(id=>id!==byeId);
   const r=rng(hashStr(key+'|'+state.seed+'|'+state.season));
@@ -19290,7 +19298,7 @@ function cupInitOFC(key,name,ids){
    Liga continental de 8 clubes profesionales: fase regular a doble vuelta (14 jornadas, semanas 0-13) y después
    semifinales + final a partido único (semana 18). Banquillo de 12. El campeón va a la Copa Intercontinental. */
 function cupInitOFCProLeague(key,name,ids){
-  const seeds=ids.slice().sort((a,b)=>virt(b).ovr-virt(a).ovr||cname(a).localeCompare(cname(b)));
+  const seeds=seedSort(ids.slice());
   const fx=buildRawFixtures(seeds.slice(),rng(hashStr(key+'|fx|'+state.seed+'|'+state.season)));
   const rounds=[{n:'Semifinales',w:18,ties:null,done:false},{n:'Final',w:18,ties:null,done:false}];
   return{key,name,ids:seeds,bye:[],rounds,champ:null,sc:{},etFromRound:0,semisNeutral:true,
@@ -19306,7 +19314,7 @@ function finishOFCProLeague(cup){
 }
 const OFC_CLUBS=['AUC','CCST','TIGA','VENU','ABMG','LAEC','REWA','TUPA'];
 function cupInitKO2(key,name,ids,weekPairs){
-  const seeds=ids.slice().sort((a,b)=>virt(b).ovr-virt(a).ovr||cname(a).localeCompare(cname(b)));
+  const seeds=seedSort(ids.slice());
   const R=Math.max(1,Math.round(Math.log2(seeds.length))),rounds=[];
   for(let i=0;i<R;i++)rounds.push({n:'Fase '+(i+1),w:weekPairs[i][0],w2:weekPairs[i][1],ties:null,done:false});
   const n0=seeds.length,pairs=[];
@@ -19317,7 +19325,7 @@ function cupInitKO2(key,name,ids,weekPairs){
 /* Igual que cupInitGroups, pero fija 4 grupos de 4 (16 equipos -> 8 clasificados) y arranca el cuadro
    eliminatorio en cuartos de final en vez de octavos (p.ej. la Arab Club Champions Cup). */
 function cupInitGroupsQF(key,name,ids,gweeks,koweeks){
-  const seeds=ids.slice().sort((a,b)=>virt(b).ovr-virt(a).ovr||cname(a).localeCompare(cname(b)));
+  const seeds=seedSort(ids.slice());
   const G=4,groups=Array.from({length:G},()=>[]);
   for(let i=0;i<seeds.length;i++){const pot=Math.floor(i/G),idx=i%G,g=pot%2?G-1-idx:idx;if(groups[g])groups[g].push(seeds[i]);}
   const grp=groups.filter(x=>x.length===4).map((g,gi)=>({ids:g,tb:emptyTable(g),fx:buildRawFixtures(g.slice(),rng(hashStr(key+'|g'+gi+'|'+state.seed+'|'+state.season))).slice(0,3)}));   /* solo ida: las 3 primeras rondas son las 6 parejas únicas; las 3 siguientes son solo el espejo casa/fuera */
@@ -19325,7 +19333,7 @@ function cupInitGroupsQF(key,name,ids,gweeks,koweeks){
   return{key,name,ids:seeds,bye:[],type:'groups',groups:grp,gweeks,gdone:false,rounds,champ:null,sc:{}};
 }
 function cupInitGroups(key,name,ids,gweeks,koweeks){
-  const seeds=ids.slice().sort((a,b)=>virt(b).ovr-virt(a).ovr||cname(a).localeCompare(cname(b)));
+  const seeds=seedSort(ids.slice());
   const G=Math.max(1,Math.floor(seeds.length/4)),groups=Array.from({length:G},()=>[]);
   /* reparto por bombos (serpiente) para que ningún grupo acumule a los mejores */
   for(let i=0;i<seeds.length;i++){const pot=Math.floor(i/G),idx=i%G,g=pot%2?G-1-idx:idx;if(groups[g])groups[g].push(seeds[i]);}
@@ -19590,7 +19598,7 @@ function finishGroupsNZ(cup){
   const pick=(arr,fixedId,n)=>{const rest=arr.filter(id=>id!==fixedId),top=rest.slice(0,n);return arr.includes(fixedId)?[...top,fixedId]:top;};
   const north=ord(cup.groups[0]),central=ord(cup.groups[1]),south=ord(cup.groups[2]);
   const qual=[...pick(north,'AUC2',4),...pick(central,'WPHX',3),...south.slice(0,2)];
-  const seeds=qual.slice().sort((a,b)=>virt(b).ovr-virt(a).ovr||cname(a).localeCompare(cname(b)));
+  const seeds=seedSort(qual.slice());
   const full=buildRawFixtures(seeds.slice(),rng(hashStr('NZ1|final|'+state.seed+'|'+state.season)));
   const single=full.slice(0,full.length/2);
   const lastGW=cup.gweeks[cup.gweeks.length-1]||0;
@@ -19717,7 +19725,7 @@ function finishGroupsRuc(cup){
   news(`Termina la fase de grupos de la ${cup.name}: 8 equipos a la Ruta RPL y los 3.º a la Ruta de las Regiones.`);
 }
 function createRuc(rplIds,regIds){
-  const seeds=rplIds.slice().sort((a,b)=>virt(b).ovr-virt(a).ovr||cname(a).localeCompare(cname(b)));
+  const seeds=seedSort(rplIds.slice());
   const G=4,groups=Array.from({length:G},()=>[]);
   for(let i=0;i<seeds.length;i++){const pot=Math.floor(i/G),idx=i%G,g=pot%2?G-1-idx:idx;if(groups[g])groups[g].push(seeds[i])}
   const grp=groups.filter(x=>x.length===4).map((g,gi)=>({ids:g,tb:emptyTable(g),fx:buildRawFixtures(g.slice(),rng(hashStr('RUC|g'+gi+'|'+state.seed+'|'+state.season))).slice(0,6)}));
