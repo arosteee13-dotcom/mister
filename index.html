@@ -8821,10 +8821,42 @@ function mkPlayer(r,id,pos,ovr,age,co,used,clubId){
 /* p.photo: normalmente REAL_PHOTO[nombre] es directamente la URL; si dos jugadores reales comparten nombre,
    se guarda como {clubId: url, ...} para no mezclar sus fotos (ver colisiones más abajo) */
 /* rid = ID único del jugador (id de su imagen si la tiene, si no uno inventado 'x…'): tiene prioridad sobre el nombre */
+let _ambigPhoto=null;
+/* nombres que aparecen en más de un club de la base (homónimos): su foto por nombre no es fiable */
+let _ambigN=0;
+function ambiguousName(n){
+  /* se rehace si la base crece (al cargar players-db.json después del arranque) para no quedarse con un set vacío */
+  const total=(()=>{try{return Object.keys(REAL_DB||{}).length}catch(e){return 0}})();
+  if(!_ambigPhoto||_ambigN!==total){
+    _ambigN=total;_ambigPhoto=new Set();
+    try{
+      const seen={};
+      Object.keys(REAL_DB||{}).forEach(cid=>{
+        const rows=REAL_DB[cid]||[];
+        for(let i=0;i<rows.length;i++){const r=rows[i];if(!r||!r[0])continue;const nm=r[0];
+          if(seen[nm]==null)seen[nm]=cid;else if(seen[nm]!==cid)_ambigPhoto.add(nm);}
+      });
+    }catch(e){}
+  }
+  return _ambigPhoto.has(n);
+}
+const photoId=u=>{const m=String(u||'').match(/\/(\d+)\.(?:jpg|jpeg|png|webp)/i);return m?m[1]:null};
 function photoFor(n,clubId,rid){
-  if(rid){const w=REAL_PHOTO[rid];if(w)return w;if(/^\d+$/.test(rid))return 'https://cdn.resfu.com/img_data/players/medium/'+rid+'.jpg?size=120x&lossy=1'}
+  const amb=ambiguousName(n),own=/^\d+$/.test(String(rid||''))?String(rid):null;
+  if(rid){
+    const w=REAL_PHOTO[rid];
+    if(w){
+      const val=typeof w==='string'?w:(w[clubId]||null);
+      /* nombre repetido en varios clubes: la foto solo vale si es la de ESTE jugador (mismo id de imagen).
+         Los ids de relleno ('x32z') no identifican a nadie, así que con homónimos no se usan. */
+      if(!amb||(val&&photoId(val)&&photoId(val)===own))return val;
+    }
+    if(own)return 'https://cdn.resfu.com/img_data/players/medium/'+rid+'.jpg?size=120x&lossy=1';
+  }
   const v=REAL_PHOTO[n];if(!v)return null;
-  return typeof v==='string'?v:(v[clubId]||null);
+  if(typeof v!=='string')return v[clubId]||null;
+  if(amb&&photoId(v)!==own)return null;
+  return v;
 }
 Object.entries({'Jordi Pesquer':3441366,'Guillem Víctor':3457078,'Hafiz Gariba':3663594,'Alex Walton':3337593,'Juwensley Onstein':3381367,'Josué Caicedo':3790183,'Juan Hernández':3234340,'Juan Ybarra':3189058,'Pedro Villar':3570909,'Ebrima Tunkara':3441369,'Pedro Rodríguez':3451576,'Orian Goren':3454016,'Adam Argemí':3571035,'Dani Ávila':3246978,'Shane Kluivert':3209145,'Abdul Aziz Issah':3313541,'Ignasi Quer':3184261,'Alex González':3457067,'Samakou Nomoko':3541376,'Nuhu Fofana':3570692,'Joni Hernández':3575466,'Òscar Gistau':3376419,'Ibrahim Diarra':3404558,'Max Bonfill':3246975,'Iker Rodríguez':3363842,'Eder Aller':3367612,'Patricio Pacífico':3256591,'Álex Campos':3471011,'Landry Farré':3337588}).forEach(([n,i])=>{REAL_PHOTO[n]='https://cdn.resfu.com/img_data/players/medium/'+i+'.jpg?size=120x&lossy=1'});
 Object.entries({'Anthony Lopes':120636,'Melvin Zinga':814657,'Oumar Pona':3213685,'Lilian Raolisoa':3374220,'Carlens Arcus':275448,'Marius Louër':3324035,'Ousmane Camara':966529,'Jordan Lefort':211446,'Emmanuel Biumla':3209681,'Joseph Kalulu':3251907,'Haris Belkebla':224156,'Bané Diatta':3600773,'Jim Allevinah':466322,'Harouna Djibirin':3405251,'Branco van den Boomen':198444,'Yassin Belkhdim':883893,'Jules Bouffandeau':3602719,'Amine Sbaï':898737,'Anthony Bermont':3213915,'Louis Mouton':857922,'Amine El Ouazzani':967612,'Usman Simbakoli':953609,'Prosper Peter':3324054,'Lanroy Machine':3216346,'Dan Sinaté':3209210,'Marius Courcoul':3242282,'Mamadou Diop':836946,'Paul Nardi':138908,'Louis Mezerette':3214552,'Lamine Sy':907673,'Marvin Senaya':866051,'Sinaly Diomandé':879199,'Clément Akpa':898794,'Axel Tuanzebe':289789,'Christ Makosso':3393803,'Elikya Legros':3445056,'Telli Siwe':3312979,'Mohamed Coulibaly':3445066,'Alvin Petit Dol':3321683,'Bryan Okoh':868660,'Fredrik Oppegård':807993,'Sékou Fofana':886181,'Arthur Piedfort':3194003,'Assane Dioussé':244645,'Yvan Zaddy':3600651,'Romain Faivre':351696,'Eros Maddy':697182,'Mamoudou Cissokho':3465374,'Naouirou Ahamada':776808,'Kévin Danois':884156,'Pierre Ekwah':829493,'Lamfia Dioubaté':3396258,'Tidiane Devernois':3323744,'Danny Namaso':347418,'Rayan Mandengue':3218303,'Aristide Zossou':3604189,'Cameron Archer':427872,'Rémy Labeau Lascary':3195744,'Wei Xiangxin':3665191,'Ryan Rodin':3215702,'Francisco Sierralta':285610,'Theo Bair':372454,'Théo De Percin':490752,'Josué Casimir':644858,'Lasso Coulibaly':3169839,'Gauthier Gallon':201004,'Paul Argney':3211000,'Lionel Mpasi':226975,'Djibril Ouziad':3637468,'Timothée Pembélé':715875,'Elias Jelert':834774,'Ayumu Seko':362850,'Ahmed Touba':340737,'Vincent Sasso':98227,'Stephan Zagadou':3457648,'Enzo Koffi':3210997,'Junior Mwanga':982860,'Simon Ebonog':3209443,'Amir Richardson':3155382,'Rassoul Ndiaye':789428,'Daren Mosengo':3263113,'Guy Noël Zohouri':3384960,'Kaito Mizuta':868880,'Ismaïl Bouneb':3327643,'Ally Samatta':190892,'Josh Maja':333192,'Sota Nakamura':3582682,'Rayan Fofana':3231341,'Joan Tincres':3211726,'Félix Mambimbi':474825,'Noam Obougou Jacquet':3332435,'Nicolas Kocik':310776,'Ewan Hatfout':789392,'Augustin Delbecque':901472,'Djibril Sidibé':24701,'Lucas Buades':358437,'Noa Boissé':3210962,'Samuel Yohou':243235,'Harold Voyer':316949,'Raúl Torrente':665858,'Théo Eyoum':964301,'Lucas Calodat':874111,'Yasser Larouci':364643,'João Almeida':3371564,'Alexandre Lauray':248231,'Lucas Bretelle':975211,'Edwin Quarshie':348497,'Adil Bourabaa':3214536,'Rayan Bamba':3209562,'Jean Vercruysse':630421,'Daouda Traoré':3210062,'Martin Rossignol':3209799,'Billal Brahimi':432137,'Louis Mafouta':223408,'Dame Gueye':322608,'Antoine Rabillard':201905,'Habib Diallo':224422,'William Harhouz':3312295,'Erwan Colas':465960,'Enzo Vagner':3305368,'Izhak Hammoudi':3233844,'Robin Risser':902981,'Mathieu Gorgelin':97489,'Régis Gurtner':2929,'Ilan Jourdren':3448183,'Saud Abdulhamid':896938,'Ruben Aguilar':220624,'Ismaëlo Ganiou':3212300,'Samson Baidoo':886628,'Jonathan Gradit':206039,'Maik Nawrocki':474299,'Nidal Čelik':3151869,'Souleymane Sagnan':3213925,'Kyllian Antonio':3406255,'Matthieu Udol':239741,'Jhoanner Chávez':893276,'Yacine Titraoui':3175357,'Michaël Cuisance':321020,'Amadou Haidara':295761,'Andrija Bulatović':3266157,'Thorgan Hazard':111301,'Florian Thauvin':98357,'Odsonne Édouard':284337,'Franjo Ivanović':883981,'Florian Sotoca':240282,'Abdallah Sima':938783,'Michał Skóraś':348769,'Junior Kadile':832504,'Hervé Koffi':330096,'Goduine Koyalipou':397868,'Jeremy Agbonifo':3181906,'Gabin Capuano':3214752,'Ilan Ducourtioux':3212495,'Samuel Dié':3212454,'Berke Özer':343331,'Orlando Gill':836278,'Arnaud Bodart':373753,'Tiago Santos':921940,'Loun Srdanovic':3235051,'Nathan Ngoy':886689,'Alexsandro':844134,'Tanguy Nianzou':776374,'Isaac Cossier':3213827,'Romain Perraud':240643,'Calvin Verdonk':266963,'Benjamin André':24643,'Nabil Bentaleb':203551,'Ngal\'ayel Mukau':3232032,'Ethan Mbappé':940630,'Gaëtan Perrin':220151,'Maurits Kjaergaard':707743,'Başar Önal':3194847,'Osame Sahraoui':671433,'Soriba Diaoune':3257468,'Hákon Arnar Haraldsson':850402,'Ayase Ueda':694588,'Olivier Giroud':24691,'Hamza Igamane':3364596,'Tiago Morais':975518,'Rafael Fernandes':901463,'Ignacio Miramón':928292,'Marius Broholm':3163326,'Ousmane Touré':3213374,'Noah Edjouma':3210098,'Yvon Mvogo':115280,'Bingourou Kamara':227810,'Benjamin Leroy':201035,'Alec Georgen':284335,'Montassar Talbi':377000,'Nathaniel Adjei':844101,'Nosa Obaretin':884886,'Isaak Touré':892416,'Formose Mendy':862930,'Arsène Kouassi':3257490,'Srđan Kuzmić':882854,'Noah Mbamba':924438,'Dembo Sylla':448345,'Panos Katseris':978083,'Théo Le Bris':877030,'Noah Cadiou':765702,'Arthur Avom Ebong':3373902,'Bandiougou Fadiga':775897,'Gabin Bernardeau':3240443,'Jean-Victor Makengo':308110,'Daniel Semedo':3444990,'Ibrahima Baldé':907642,'Aiyegun Tosin':371606,'Mamadou Koné':3735722,'Mohamed Bamba':964838,'Isak Jensen':995939,'Souleymane Faye':3238398,'Jérémy Hatchi':3213753,'Enzo Genton':3213755,'Lukáš Hrádecký':231081,'Philipp Köhn':350318,'Jules Stawiecki':3240817,'Vanderson':905859,'Jordan Teze':325846,'Ilane Touré':3211732,'Sadibou Sané':3430870,'Eric Dier':138866,'Christian Mawissa':3211614,'Mohammed Salisu':618153,'Nazinho':886615,'Denis Zakaria':280412,'Pape Cabral':3326682,'Samuel Nibombé':3253668,'Lamine Camara':3294433,'Mamadou Coulibaly':891641,'Anis Soubeir':3408227,'Safouane Benzahra':3629393,'Stanis Idumbo':924439,'Ansu Fati':776260,'Takumi Minamino':206668,'Edan Diop':901811,'Alexandr Golovin':198188,'Matthis Abline':886159,'Paris Brunner':3190721,'Mika Biereth':631183,'Folarin Balogun':427788,'Oumar Konaté':3411662,'Thilo Kehrer':206444,'Yann Lienard':891650,'Lucas Michal':3143461,'Radosław Majecki':290720,'Yehvann Diouf':320025,'Teddy Boulhendi':481812,'Jonathan Clauss':311379,'Hamza Koutoune':3404427,'Mohamed Abdelmonem':717990,'Youssouf Ndayishimiye':369843,'Junior Mandza':3488254,'Antoine Mendy':892979,'Moïse Bombito':3371158,'Ali Abdi':340729,'Axel Witsel':29774,'Everton Pereira':3332259,'Issiaga Camara':3430783,'Salis Abdul Samed':874308,'Nathan Ngoumou':678455,'Djibril Coulibaly':3449212,'Aboulaye Camara':3465484,'Hicham Boudaoui':592911,'Morgan Sanson':183316,'Laurent Abergel':186501,'Gauthier Hein':239749,'Zoumana Diallo':3214736,'Sofiane Diop':617104,'Isak Jansson':796413,'Victor Orakpo':3524894,'Brad Makouango':3215142,'Dominik Greif':286112,'Rémy Descamps':206504,'Lassine Diarra':3340796,'Justin Bengui':892789,'Zachary Athekame':3250336,'Steeve Kango':3231143,'Felix Bacher':669199,'Moussa Niakhaté':240702,'Clinton Mata':229099,'Ruben Kluivert':827608,'Noham Kamara':3445030,'Abner Vinícius':837119,'Nicolás Tagliafico':98017,'Mohamed Ouédraogo':3368221,'Mads Bidstrup':471130,'Tyler Morton':776367,'Tanner Tessmann':859987,'Paul Akouokou':437453,'Ernest Nuamah':3238644,'Julien Duranville':3209215,'Kaïl Boudache':3326691,'Corentin Tolisso':186760,'Noah Nartey':937130,'Keito Nakamura':448584,'Pavel Šulc':666553,'Khalis Merah':3327470,'Loïs Openda':319071,'Rémi Himbert':3449084,'Alejandro Gomes Rodríguez':3383495,'Mahamadou Diawara':3213156,'Enzo Molebe':3215527,'Jeffrey de Lange':290333,'Jelle Van Neck':907018,'Théo Vermot':357434,'Timothy Weah':326663,'Kelyann Bezahaf':3331416,'CJ Egan-Riley':753972,'Nayef Aguerd':327734,'Bamo Meïté':906126,'Derek Cornelius':374127,'Emerson Palmieri':162504,'Ulisses Garcia':219208,'Alexi Koum':3208349,'Pierre-Emile Højbjerg':186395,'Geoffrey Kondogbia':138881,'Tochukwu Nnadi':3253688,'Nouhoum Kamissoko':3452477,'Keyliane Abdallah':3325483,'Amine Harit':320186,'Igor Paixão':834625,'Tadjidine Mmadi':3444432,'Himad Abdelli':430717,'Angel Gomes':347411,'Amine Gouiri':341488,'Faris Pemi Moumbagna':729622,'Neal Maupay':157989,'Kevin Trapp':43019,'Obed Nkambadio':916273,'Adama Camara':499883,'Hamari Traoré':193367,'Diego Coppola':859750,'Moustapha Mbow':713166,'Otávio':905909,'Samir Chergui':345596,'Yoan Koré':3187103,'Nhoa Sangui':3209202,'Thibault De Smet':290218,'Emmanuel Mbemba':3449284,'Pierre Lees-Melou':226551,'Ilan Kebbal':466042,'Jonathan Ikoné':284336,'Maxime Lopez':201889,'Rudy Matondo':3449461,'Patrick Zabi':3649155,'Vincent Marchetti':280959,'Luca Koleosho':3179696,'Moses Simon':183157,'Pablo Pagis':973640,'Lassine Sinayoko':486245,'Jean-Philippe Krasso':344221,'Omar Sissoko':3328669,'E. Raheriniaina':3497090,'Mathieu Patouillet':892768,'Romain Cagnon':241887,'Kenny Lala':128963,'Luck Zogbé':3497561,'Brendan Chardonnet':201025,'Raphaël Le Guen':3323987,'Gautier Lloris':311746,'Bradley Locko':969586,'Justin Bourgault':3248973,'Joris Chotard':796466,'Hugo Magnetti':352312,'Lucas Tousart':243423,'Mamady Diambou':1023097,'Giovani Versini':3178850,'Ibrahim Kanté':3323992,'Joseph Nonge':904561,'Pathé Mboup':3289058,'Kamory Doumbia':3173547,'Ludovic Ajorque':195060,'Mathis Lainé':3342333,'Mama Baldé':199081,'Hamidou Makalou':3488222,'Brice Samba':186500,'Nicolas Lemaître':229069,'Przemysław Frankowski':184058,'Bryan Reynolds':363393,'Charlie Cresswell':839490,'Anthony Rouault':798746,'Abdelhamid Aït Boudlal':3404440,'Gonçalo Oliveira':3305706,'Alidu Seidu':918121,'Quentin Merlin':893795,'Mahamadou Nagida':3444440,'Valentin Rongier':221987,'Ludovic Blas':240230,'Arnaud Nordin':337225,'Elías Legendre Quiñonez':3358937,'Sebastian Szymański':307596,'Adrien Thomasson':136451,'Mahdi Camara':337216,'Djaoui Cissé':3198523,'Mousa Al Tamari':369124,'Issa Soumaré':893282,'Henrick Do Marcolino':3213463,'Ayanda Sishuba':3210053,'Estéban Lepaul':644854,'Eliezer Mayenda':3213866,'Boulaye Dia':425151,'Mathys Silistrie':3210377,'Nordan Mukiele':3213449,'Lucas Rosier':3323846,'Filip Jörgensen':892467,'Miłosz Piekutowski':3218581,'Genesis Antwi':3307166,'Jeyland Mitchell':1025893,'Ismaël Doukouré':966528,'Lucas Høgsberg':973415,'Karim Coulibaly':3363208,'Hermann Malonga':3238867,'Oso':993083,'Mateo Del Blanco':3140117,'Diogo Sousa':937481,'Dário Essugo':907006,'Gessime Yassine':3248843,'Samuel Amo-Ameyaw':3187576,'Yaya Diémé':3404270,'Samir El Mourabet':3312982,'Pape Demba Diop':3219904,'Maxi Oyedele':3131173,'Tyrese Noubissie':3533981,'Martial Godo':3196113,'Benjamin Brantlind':3402766,'Sebastian Nanasi':432796,'Giovanni Reyna':863045,'Omari Kellyman':3178016,'Jacobo Ortega':940539,'Conrad Harder':3181197,'Sékou Mara':874459,'Deivid Washington':987368,'Jean-Baptiste Bosey':3465621,'Joaquín Panichelli':3157079,'Fábio Baldé':3246375,'Andrew Omobamidele':789698,'Saïdou Sow':921763,'Mathis Amougou':3214737,'Rayane Messi':3327623,'Idrissa Sabaly':3351663,'Guillaume Restes':3177648,'Mathys Niflore':3210086,'Naïme Saïd Mchindra':3210032,'Théo Collin':3208358,'Ismaïl Diallo':3248859,'Niko Sigur':3307934,'Rafik Messali':3199374,'Thibaud Garondo':3210379,'Mark McKenzie':370652,'Rasmus Nicolaisen':290769,'Seny Koumbassa':3331468,'David Odogu':3189542,'Frédéric Efuele Ngoyala':3210041,'Gaëtan Bakhouche':3210048,'Christ Tapé':3565540,'Cristian Cásseres Jr':365341,'Alexis Vossah':3448965,'Aron Dønnum':285009,'Niklas Schmidt':295693,'Thomas Jørgensen':986919,'Abu Francis':867200,'Adam El Ouali':3517620,'Sion Oppong':3340454,'Darris Zema':3331455,'Jacen Russell-Rowe':863135,'Julián Vignolo':3529115,'Casper Tengstedt':697342,'Santiago Hidalgo':3274017,'Ilyas Azizi':3361976,'Wassim Dardake':3448971,'Mathis Saka':3210063,'Ylies Aradj':3177656,'Patrick Beach':3240061,'Hillel Konaté':239982,'Zacharie Boucher':192242,'Lucas Maronnier':426910,'Yvann Titi':3213236,'Noah Donkor':3651506,'Adrien Monfray':200161,'Junior Diaz':3209776,'Paolo Gozzi':427062,'Anis Ouzenadji':3214912,'Ismaël Boura':430529,'Alexandre Phliponeau':477143,'Merwan Ifnaoui':972396,'Kandet Diawara':641559,'Mouhamed Diop':3187530,'Antoine Mille':753588,'Iron Gomis':869626,'Roman Murcy':3338596,'Hugo Picard':3198509,'Ibrahim Traoré':3231251,'Dermane Karim':3225087,'Amadou Diakité':3213862,'Renaud Ripart':201014,'Timothé Nkada':344780,'Jérémy Le Douaron':612638,'Yacouba Koné':3801584,'Christ Batola':3614254,'Elijah Odede':3665495,'Thomas Strakosha':191151,'Alberto Brignoli':149480,'Marios Balamotis':3324408,'Lazaros Rota':664579,'Spyridon Christakopoulos':3447972,'Harold Moukoudi':242716,'Filipe Relvas':871763,'Domagoj Vida':26897,'Martin Georgiev':3187739,'Christos Alexiou':3240957,'Stavros Pilios':827817,'Charalampos Lykogiannis':138714,'Kervin Arriaga':348097,'Hakim Sahabo':3213715,'Oleksandr Zubkov':194500,'Dimitrios Kaloskamis':3168920,'Răzvan Marin':189051,'Milán Vitális':796265,'Kaan Kairinen':276922,'Petros Mantalos':162166,'Aboubakary Koita':384562,'Mijat Gaćinović':185508,'Dereck Kutesa':289989,'Lovro Majer':330927,'Luka Jović':222134,'Barnabás Varga':342824,'Zine':893309,'Zois Karargyris':3454828,'Paolo Fernandes':285667,'Niclas Eliasson':211920,'James Penrice':312201,'Robert Ljubicic':658871,'Angelos Angelopoulos':901950,'Vasilis Kontonikos':3207903,'Yann Sommer':110862,'Nordin Jackers':228845,'Argus Vanden Driessche':3321734,'Axl De Corte':3246295,'Kyriani Sabbe':928161,'Lee Han Beom':893218,'Brandon Mechele':192022,'Jorne Spileers':922920,'Samba Coulibaly':3238872,'Joel Ordoñez':887676,'Joaquin Seys':3213101,'Matteo Dams':860493,'Freddie Potts':874414,'Lynnt Audoor':879257,'Gianluca Okon-Engstler':3454196,'Hugo Siquet':852867,'Carlos Forbs':893763,'Hugo Vetlesen':370822,'Cheveyo Tsawa':3205734,'Mamadou Diakhon':3312753,'Wisdom Mike':3406821,'Félix Lemaréchal':886176,'Tian Nai Koren':3474401,'Hans Vanaken':146667,'Nicolò Tresoldi':897425,'Romeo Vermant':886716,'Andrej Vasović':3273371,'Jan Virgili':3337752,'Ederson':148785,'Tarık Çetin':607128,'Mert Günok':27583,'Nélson Semedo':198493,'Mert Müldür':320393,'Ognjen Mimović':3191871,'Milan Škriniar':187303,'Nathan Aké':160034,'Yiğit Efe Demir':902017,'Jayden Oosterwolde':712074,'Kojo Peprah Oppong':3386009,'Archie Brown':667055,'Levent Mercan':476595,'Mattéo Guendouzi':344218,'N\'Golo Kanté':149353,'İsmail Yüksek':770279,'Bartuğ Elmaz':879273,'Mason Greenwood':427813,'Dorgeles Nene':1023095,'İrfan Can Kahveci':234523,'Oğuz Aydın':877942,'Kerem Aktürkoğlu':363568,'Amara Diouf':3404271,'Marco Asensio':190403,'Vedat Muriqi':173479,'Romelu Lukaku':37669,'Rodrigo Becão':337636,'Çağrı Fedai':3266198,'Yiğit Fidan':3365328,'Tjark Ernst':622694,'Florian Kastenmeier':419655,'Liam Bossin':254213,'Mannou Berger':974484,'Givairo Read':3255198,'Mats Deijl':352157,'Bart Nieuwkoop':281313,'Tsuyoshi Watanabe':734133,'Jeremiah St. Juste':277409,'Mika Mármol':776255,'Thomas Beelen':860363,'Tijme Wessels':3454727,'Javi López':745973,'Gijs Smal':431765,'Jordan Bos':890742,'Charles Vanhoutte':640471,'Oussama Targhalline':901763,'Thijs Kraaijeveld':3272525,'Gjivai Zechiël':902076,'Luciano Valente':860403,'Jakub Moder':320908,'Sem Steijn':712535,'Anis Hadj Moussa':3195746,'Gonçalo Borges':653053,'Reiss Nelson':284640,'Jerayno Schaken':3660871,'Nacho Ferri':1000314,'Shaqueel van Persie':3266235,'Gaoussou Diarra':3593260,'Tobias van den Elshout':3368333,'Jivayno Zinhagel':3454136,'Jaden Slory':904681,'Jan Plug':3194046,'Aymen Sliti':3209119,'Nikita Haikin':490427,'Julian Faye Lund':281267,'Isak Sjong':3376928,'Fredrik Sjøvold':3230994,'Villads Nielsen':979858,'Odin Luraas Bjørtuft':383917,'Haitam Aleesami':213644,'Jostein Gundersen':277098,'Fredrik Bjørkan':327051,'Patrick Berg':276383,'Joshua Kitolano':331639,'Håkon Evjen':368618,'Joel Mvuka':934773,'Sondre Auklend':886023,'Sondre Fet':232601,'Ulrik Saltnes':232846,'Ole Didrik Blomberg':857335,'Isak Dybvik Määttä':902928,'Magnus Riisnæs':916119,'Andreas Helmersen':215782,'Ola Brynhildsen':326822,'Jens Petter Hauge':323189,'August Mikkelsen':767103,'Syver Skeide':922938,'Samuel Burakovsky':3189434,'Gift Sunday':3591264,'Uğurcan Çakır':246142,'Jankat Yılmaz':907017,'Günay Güvenç':206085,'Enes Emre Büyük':3383470,'Roland Sallai':240733,'Davinson Sánchez':213081,'Abdülkerim Bardakcı':205612,'El Chadaille Bitshiabu':893912,'Wilfried Singo':848685,'Arda Ünyay':3306201,'Evren Eren Elmalı':831126,'Ismail Jakobs':451231,'Kazımcan Karataş':892304,'Lucas Torreira':241280,'Lesley Ugochukwu':887605,'Kaan Ayhan':183334,'Mario Lemina':182504,'Eyüp Aydın':886048,'Leroy Sané':206443,'Gabriel Sara':475410,'İlkay Gündoğan':44874,'Renato Nhaga':3442027,'Barış Alper Yılmaz':445226,'Yunus Akgün':343318,'Aleksey Batrakov':3175824,'Can Armando Güner':3430207,'Victor Osimhen':295520,'Deniz Gül':3214732,'Ada Yüzgeç':3513573,'Rafael Leão':325795,'Berat Luş':3503290,'Halil İbrahim Dervişoğlu':444914,'Ahmed Kutucu':447196,'Metehan Baltacı':776638,'Yalın Dilek':3310980,'Lukas Jungwirth':890684,'Tobias Schützenauer':243623,'Fabian Schillinger':3147082,'Andrés Andrade':281152,'Xavier Mbuyamba':819166,'João Tornich':913732,'Daniel Elfadli':726099,'Miguel Freckleton':3265835,'Manoël Verhaeghe':3623332,'Cheikne Kebe':3661148,'George Bello':593588,'Yvan Dibango':3133440,'Melayro Bogarde':754977,'Art Smakaj':3216244,'Kasper Jørgensen':483704,'Florian Flecker':287659,'Sascha Horvath':210797,'Robert Ljubicic':658871,'Alessandro Schöpf':191266,'Kryštof Daněk':877185,'Christoph Lang':835687,'Nael Kane':3661147,'Moses Usor':3265509,'Samuel Adeniran':833400,'Saša Kalajdžić':346363,'Ramiz Harakate':3178684,'Adetunji Adeshina':3388187,'Emmanuel Michael':3404367,'Diogo Costa':291893,'Cláudio Ramos':148490,'João Costa':251043,'João Afonso':3438785,'Alberto Costa':1021958,'Martim Fernandes':3175684,'Jan Bednarek':221493,'Jakub Kiwior':348766,'Nehuén Pérez':365495,'Dominik Prpić':3163005,'Zaidu Sanusi':462985,'Francisco Moura':490465,'Souza':3294754,'Alan Varela':902920,'Pablo Rosario':283076,'Victor Froholdt':974463,'Gabri Veiga':874645,'Seko Fofana':206981,'Hwang In Beom':294234,'Bernardo Lima':3338334,'Tiago Silva':3340937,'Oskar Pietuszewski':3344135,'Vasco Sousa':886613,'Gabriel Mec':3441482,'William Gomes':3266847,'Pepê':322728,'André Silva':148126,'Santiago Giménez':407160,'Samu':950544,'Mame Alassane Niang':3543117,'Borja Sainz':804647,'Matěj Kovář':637644,'Nick Olij':185480,'Tijn Smolenaars':902461,'Sergiño Dest':429346,'Kiliann Sildillia':893772,'Lutsharel Geertruida':343329,'Armando Obispo':341316,'Yarek':1031063,'Ryan Flamingo':712055,'Adamo Nagalo':998936,'Fabian Merién':3406768,'Jerdy Schouten':333274,'Mauro Júnior':390943,'Filip Kostić':139116,'Kodai Sano':3356896,'Guus Til':331670,'Paul Wanner':3180530,'Sven Mijnans':740763,'Noah Fernandez':3383518,'Ayoni Santos':3344869,'Shuryjano Cornecion':3532615,'Dennis Man':302277,'Esmir Bajraktarević':3260741,'Sami Ouaissa':984286,'Ricardo Pepi':853974,'Sam Lammers':281881,'Mikkel Bro Hansen':3266210,'Alassane Pléa':138887,'Ivan Perišić':21182,'Ruben van Bommel':902021,'Amir Bouhamdi':3419710,'Isaac Babadi':976417,'Niek Schiks':902014,'Stas Pokatilov':192287,'Amin Ramazanov':901975,'Ravan Mirzammadov':3420563,'Rauf Ayyubov':3532299,'Tymoteusz Puchacz':320902,'Steve Solvet':353412,'Akim Zedadka':266922,'Rahman Dashdamirov':3300895,'Aden McCarthy':969811,'Tellur Mütallimov':292126,'Júnior Almeida':912894,'J. Dungus':3757532,'Godfred Boakye':3631335,'Ivan Lepinjica':539097,'Umarali Rakhmonaliev':3174886,'Aleksey Isayev':291437,'Du Queiroz':854463,'Abdulakh Khaybulayev':858705,'Rauf Rustamli':888366,'Zinédine Ould Khaled':824169,'Rodrigo Fernandes':484360,'S. Ibrahimov':3625455,'Veljko Simic':205064,'Joy-Lance Mickels':200002,'Kaheem Parris':593429,'Orphé Mbina':898710,'Khayal Aliyev':3160050,'Xander Severina':3142866,'Christian Nwachukwu':3389031,'Carlos Eduardo':928473,'Younes Lachaab':3214818,'Abdulla Rzayev':3197914,'Andrey Souza':3509732,'Dmytro Riznyk':728605,'Kiril Fesiun':895332,'Denys Tvardovskyi':3165606,'Vinícius Tobías':904940,'Oleksandr Karavaiev':217738,'Valeriy Bondar':320254,'Mykola Matviienko':194488,'Marlon':217032,'Alan Matturro':907094,'Alaa Ghram':854302,'Pedro Henrique':913908,'Irakli Azarov':850720,'Denys Smetana':3312226,'Pedrinho':359429,'Yehor Nazaryna':334094,'Dmytro Kryskiv':427257,'Marlon Gomes':885985,'Viktor Tsukanov':3307970,'Eguinaldo':3240038,'Isaque':3431880,'Oleg Ocheretko':879424,'Alisson':3199259,'Prosper Obah':3306534,'Lucas Ferreira':3431965,'Gabriel Carvalho':3374298,'Bruninho':3485750,'Kauã Elias':3312970,'Lassina Traoré':395521,'Luca Meirelles':3230663,'Newerton':3161627,'Ryan Roberto':3471596,'Gleiker Mendoza':3286463,'Artem Bondarenko':427259,'Danylo Udod':879410,'Anton Hlushchenko':887188,'Giorgi Gocholeishvili':954503,'Khusrav Toirov':972553,'Kyrylo Siheiev':3190198,'Marian Faryna':3190195,'Roman Savchenko':3190202,'Mykola Oharkov':3307958,'Luka Latsabidze':3259047,'Diego Arroyo':3370233,'Jakub Markovič':459651,'Nazar Domchak':3440355,'Ondřej Kolář':237379,'Elias Pitak':3162822,'Tomáš Holeš':172996,'David Zima':372253,'Mikuláš Konečný':3215961,'Igoh Ogbu':628962,'Tomáš Vlček':459653,'Štěpán Chaloupek':3175208,'Denis Halinský':989865,'Ange Caumenan N\'Guessan':969553,'David Jurásek':622363,'Jakub Kolisek':3356264,'Hamidou Kante':3666115,'Michal Sadílek':309781,'Samuel Isife':3658898,'Wiktor Nowak':3288410,'Mubarak Suleiman':3724036,'David Moses':3336248,'Toumani Diakité':3667073,'Ivan Schranz':174769,'Oskar Kubiak':3585027,'Lukáš Provod':317296,'Pavel Kačor':3258242,'Adonija Ouanda':3435767,'Mojmír Chytil':645363,'Tomáš Chorý':206363,'Emmanuel Ayaosi':3224183,'Danijel Šturm':460927,'Youssoupha Sanyang':3598359,'Jindřich Staněk':184688,'Vasil Kušej':359039,'Dominik Javorček':810970,'Neil Glossoa':3214742,'Sahmkou Camara':3261826,'Tomáš Jelínek':3304681,'Gibril Sosseh':3514262,'Youssoupha Mbodji':3706087}).forEach(([n,i])=>{REAL_PHOTO[n]='https://cdn.resfu.com/img_data/players/medium/'+i+'.jpg?size=120x&lossy=1'});
@@ -14749,30 +14781,6 @@ function liveRest(){
   LIVE.auto=true;LIVE.paused=false;if(LIVE.timer){clearInterval(LIVE.timer);LIVE.timer=null}
   let guard=0;while(LIVE&&!LIVE.finished&&guard++<200)liveMinute();
 }
-function addSimReportSubs(m,H,A){
-  if(!m||!m.rp||!m.rp.rt)return;
-  [['h',H,m.hg,m.ag],['a',A,m.ag,m.hg]].forEach(([side,T,gf,ga])=>{
-    if(!T||!T.players)return;
-    const rt=m.rp.rt[side];if(!rt||rt.some(x=>(x.on||0)>0))return;
-    if(!T.bench||!T.bench.length){try{T.bench=autoBench(T)}catch(e){}}
-    const bench=(T.bench||[]).map(id=>T.players.find(p=>p.id===id)).filter(p=>p&&!unav(p));
-    const starters=rt.filter(x=>(x.on||0)===0).filter(x=>x.p!=='POR');
-    if(!bench.length||!starters.length)return;
-    const out=starters.slice().sort((a,b)=>a.r-b.r)[0];
-    const inP=bench.slice().sort((a,b)=>slotScore(b,out.p)-slotScore(a,out.p))[0];
-    if(!out||!inP)return;
-    const min=62+Math.floor(Math.random()*20);
-    const rr=matchRating({pos:inP.pos,ovr:inP.ovr,gd:gf-ga,g:0,a:0,ga,sv:0,yc:0,rc:0});
-    out.off=min;
-    rt.push({id:inP.id,n:shortName(inP.n),p:ppOf(inP)[0],r:+rr.toFixed(1),g:0,a:0,yc:0,rc:0,on:min,off:90});
-    const slot=T.lineup.indexOf(out.id);
-    if(slot>=0){
-      T.lineup[slot]=inP.id;
-      T.bench=T.bench.filter(id=>id!==inP.id);
-      if(!T.bench.includes(out.id))T.bench.push(out.id);
-    }
-  });
-}
 function simMatch(m){
   if(m._live){
     const hg=m.hg,ag=m.ag;delete m._live;
@@ -14794,6 +14802,40 @@ function simMatch(m){
   if(mine)m.rp=matchReportData(sh,sa,1,xh,xa,m.hg,m.ag,rH,rA,m.poss);
   tally(m.h,m.hg,m.ag);tally(m.a,m.ag,m.hg);wear(H,m.h);wear(A,m.a);
   if(mine)addSimReportSubs(m,H,A);
+}
+function addSimReportSubs(m,H,A){
+  if(!m||!m.rp||!m.rp.rt)return;
+  [['h',H,m.hg,m.ag],['a',A,m.ag,m.hg]].forEach(([side,T,gf,ga])=>{
+    if(!T||!T.players)return;
+    const rt=m.rp.rt[side];if(!rt||rt.some(x=>(x.on||0)>0))return;   /* ya hay cambios (partido jugado en directo) */
+    if(!T.bench||!T.bench.length){try{T.bench=autoBench(T)}catch(e){}}
+    const bench=(T.bench||[]).map(id=>T.players.find(p=>p.id===id)).filter(p=>p&&!unav(p));
+    let starters=rt.filter(x=>(x.on||0)===0&&x.p!=='POR');
+    if(!bench.length||!starters.length)return;
+    /* un partido normal gasta 3-5 cambios: más si va perdiendo y alguno de rotación al final */
+    const losing=gf<ga;
+    let n=2+(Math.random()<.8?1:0)+(Math.random()<.45?1:0)+(losing&&Math.random()<.35?1:0);
+    n=Math.min(n,5,bench.length,Math.max(0,starters.length-1));
+    if(n<=0)return;
+    const lineup0=T.lineup.slice(),bench0=(T.bench||[]).slice();
+    const used=new Set();
+    for(let i=0;i<n;i++){
+      const out=starters.slice().sort((a,b)=>a.r-b.r)[0];if(!out)break;
+      const cand=bench.filter(p=>!used.has(p.id)&&!unav(p)&&p.pos!=='GK').sort((a,b)=>slotScore(b,out.p)-slotScore(a,out.p))[0];
+      if(!cand)break;
+      used.add(cand.id);
+      /* minutos repartidos entre el 55 y el 85, en orden */
+      const min=Math.min(86,Math.round(55+i*(30/Math.max(1,n-1))+Math.random()*4));
+      const rr=matchRating({pos:cand.pos,ovr:cand.ovr,gd:gf-ga,g:0,a:0,ga,sv:0,yc:0,rc:0});
+      out.off=min;
+      rt.push({id:cand.id,n:shortName(cand.n),p:ppOf(cand)[0],r:+rr.toFixed(1),g:0,a:0,yc:0,rc:0,on:min,off:90});
+      const slot=T.lineup.indexOf(out.id);
+      if(slot>=0)T.lineup[slot]=cand.id;
+      starters=starters.filter(x=>x!==out);
+    }
+    /* los cambios son solo para el informe: el once y el banquillo vuelven a como estaban */
+    T.lineup=lineup0;T.bench=bench0;
+  });
 }
 /* alias públicos del motor: mantienen el mismo bucle que usa la interfaz y permiten probar la simulación por separado */
 function simularMinuto(){return liveMinute()}
@@ -17047,7 +17089,7 @@ function releasePlayer(id){
   if(p.loanIn)return'No puedes liberar a un jugador cedido.';
   if(src.length<=(isFirst?16:12))return`Necesitas al menos ${isFirst?16:12} jugadores${L.where==='fam'?` en ${cname(L.fam.id)}`:''}.`;
   if(p.pos==='GK'&&src.filter(x=>x.pos==='GK').length<=(isFirst?2:1))return`Necesitas al menos ${isFirst?2:1} portero${isFirst?'s':''}.`;
-  const cost=r1(p.val*.1);
+  const cost=Math.max(.001,Math.round((p.val||0)*100)/1000);
   if(t.budget<cost)return`No tienes presupuesto para la indemnización (${fmtM(cost)}).`;
   t.budget=r1(t.budget-cost);ensureFinTotal().transferOut+=cost;
   src.splice(src.indexOf(p),1);
@@ -20866,7 +20908,7 @@ function recordHonors(final){
         const w=aw[k];if(!w||!w.p||!w.p.id)return;
         trophiesOf(w.p).push({s:state.season,k,club:w.clubId,indiv:true});
         state.indivLog=state.indivLog||[];
-        if(!state.indivLog.some(e=>e.s===state.season&&e.k===k))state.indivLog.push({s:state.season,k,pid:w.p.id,n:w.p.n,club:w.clubId});
+        if(!state.indivLog.some(e=>e.s===state.season&&e.k===k))state.indivLog.push({s:state.season,k,pid:w.p.id,n:w.p.n,club:w.clubId,g:w.p.g||0,as:w.p.as||0,ap:w.p.ap||0,sv:w.p.sv||0,ge:w.p.ge||0,rt:w.p.rt||0,ph:w.p.photo||null});
       }catch(e){try{console.error('award log',k,e)}catch(_){}}
     });
   }
@@ -25902,7 +25944,7 @@ function pmActions(f){
     return back+`<div class="subh" style="margin-top:6px">Ceder a otro club</div><p class="pm-note">Se marcha hasta final de temporada y vuelve después. El club receptor asume su sueldo. Estos clubes lo quieren para jugar.</p>`+(ui.pm.cands||[]).map(x=>`<button class="act-b" data-act="pm-loan-to" data-to="${x.club.id}"><span class="act-c">${crestHTML(x.club,30)}<span>${esc(x.club.name)}<small>${esc(divName(x.club.co,x.club.div))}</small><small>Le prometen: ${roleChip(x.role)}</small></span></span></button>`).join('');
   }
   if(ui.pm.sub==='release'){
-    const cost=r1(p.val*.1);
+    const cost=Math.max(.001,Math.round((p.val||0)*100)/1000);
     return back+`<div class="subh" style="margin-top:6px">Liberar jugador</div>
     <p class="pm-note">¿Seguro que quieres liberar a <b>${esc(p.n)}</b>? Saldrá de tu plantilla y quedará como <b>agente libre</b>. Para rescindir su contrato debes pagarle una indemnización de <b>${fmtM(cost)}</b> (10 % de su valor de mercado).</p>
     <div class="row-btns"><button class="btn ghost" data-act="pm-back">Cancelar</button><button class="btn danger" data-act="pm-rel-go">Sí, liberar y pagar ${fmtM(cost)}</button></div>`;
@@ -25933,7 +25975,7 @@ function pmActions(f){
     acts.push(actIco('pm-renew',ICO_ACT_RENEW,'Renovar contrato',`Contrato: ${contractTxt(p)}${contractDue(p)?' · ¡expira al terminar la temporada!':''}. Ofrécele un sueldo y una duración (1-5 años).`,null,contractDue(p)));
   }
   if((f.ctx==='mine'||f.ctx==='fam')&&!p.loanIn){
-    acts.push(actIco('pm-rel',ICO_ACT_RELEASE,'Liberar',`Rescindes su contrato y queda como agente libre. Pagas una indemnización del 10 % de su valor (${fmtM(r1(p.val*.1))}).`));
+    acts.push(actIco('pm-rel',ICO_ACT_RELEASE,'Liberar',`Rescindes su contrato y queda como agente libre. Pagas una indemnización del 10 % de su valor (${fmtM(Math.max(.001,Math.round((p.val||0)*100)/1000))}).`));
   }
   if(f.ctx==='mine'&&p.loanIn)h+=`<p class="pm-note">Cedido por ${esc(cname(p.loanIn.from))} hasta final de temporada. No se puede vender ni ceder.</p>`;
   if(f.ctx==='loan')acts.push(actIco('pm-recall',ICO_ACT_RECALL,'Recuperar de la cesión','Vuelve ahora a su plantilla'));
@@ -26866,14 +26908,18 @@ function seasonAwards(){
   INDIV_AWARDS.forEach(([k])=>{
     const e=logged.find(x=>x.k===k);
     if(e){
-      const r=m.get(e.pid);
-      out[k]={p:(r&&r.p)||{id:e.pid,n:e.n,pos:'MD',ovr:0,ap:0},clubId:(r&&r.club)||e.club,score:0};
+      const r=m.get(e.pid),base=(r&&r.p)||{id:e.pid,n:e.n,pos:'MD',ovr:0};
+      /* si el registro trae las estadísticas de aquella temporada se usan esas: el jugador vivo ya puede
+         tener los contadores a cero (la plantilla se regenera al empezar la temporada siguiente) */
+      const snap=e.ap!=null?{g:e.g||0,as:e.as||0,ap:e.ap||0,sv:e.sv||0,ge:e.ge||0,rt:e.rt||0}:{};
+      if(!base.photo&&e.ph)snap.photo=e.ph;
+      out[k]={p:Object.assign({},base,snap),clubId:(r&&r.club)||e.club,score:0};
     }else if(calc[k])out[k]=calc[k];
   });
   if(state.indivLog)INDIV_AWARDS.forEach(([k])=>{
     const w=out[k];if(!w||!w.p||!w.p.id)return;
     if(state.indivLog.some(x=>x.s===s&&x.k===k))return;
-    state.indivLog.push({s,k,pid:w.p.id,n:w.p.n,club:w.clubId});
+    state.indivLog.push({s,k,pid:w.p.id,n:w.p.n,club:w.clubId,g:w.p.g||0,as:w.p.as||0,ap:w.p.ap||0,sv:w.p.sv||0,ge:w.p.ge||0,rt:w.p.rt||0,ph:w.p.photo||null});
     try{const tr=trophiesOf(w.p);if(!tr.some(x=>x.s===s&&x.k===k))tr.push({s,k,club:w.clubId,indiv:true})}catch(e){}
   });
   return out;
