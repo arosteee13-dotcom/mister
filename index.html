@@ -1695,6 +1695,12 @@ button.pos-row{cursor:pointer}
 .mkt-bud-r{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mkt-bud-r span{color:var(--muted);font-size:13px}
 .mkt-bud-r b{font:600 15px var(--display)}
+.mkt-win{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:11px 14px;border-radius:14px;background:var(--surface2);border:1px solid var(--line)}
+.mkt-win b{font:600 13px var(--display);color:var(--muted)}
+.mkt-win span{font-size:13px;color:var(--muted)}
+.mkt-win.open{background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:var(--accent-line)}
+.mkt-win.open b{color:var(--accent)}
+.mkt-win.open span{color:var(--text)}
 .mkt-q{margin-top:10px}
 .mkt-q input{width:100%;height:42px;padding:0 12px 0 38px;border-radius:12px;background:var(--surface2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fe6bd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center/18px;color:var(--text);border:1px solid var(--line2);font:500 16px var(--ui);outline:none}
 .mkt-q input:focus{border-color:var(--accent-line)}
@@ -14919,11 +14925,12 @@ function playLeagueStage(){
   if(!state||state.phase!=='play')return null;
   ensureUserSquad();
   ensureFinBase();
+  if(mktOpen())resolveOutDeals();   /* ventana abierta: se ejecutan las salidas acordadas */
   if(state.country==='UA'&&state.div===2&&!state.split&&state.week>=14)ua2EnsureSplit(state);
   const r=state.week,round=state.fixtures[r],before=posOf(state.club),t=me();
   const hadInj=new Set(t.players.filter(p=>p.inj>0).map(p=>p.id));
   {const um=round.find(x=>x.h===state.club||x.a===state.club);if(um&&um._liveInj){um._liveInj.forEach(id=>hadInj.delete(id));delete um._liveInj}}
-  round.forEach(simMatch);if(state.country==='AR'){const t=arTourOf(r);if(t)arTally(round,t)}else if(state.country==='MX'){const t=mxTourOf(r);if(t)mxTally(round,t)}finance(round);updateMood();progressTick(r);positionTick();if(r===20){runAiWindow('winter')}else if(Math.random()<.6){aiWeeklyMarket()}
+  round.forEach(simMatch);if(state.country==='AR'){const t=arTourOf(r);if(t)arTally(round,t)}else if(state.country==='MX'){const t=mxTourOf(r);if(t)mxTally(round,t)}finance(round);updateMood();progressTick(r);positionTick();if(r===mktWins()[1].a){runAiWindow('winter')}else if(Math.random()<.6){aiWeeklyMarket()}
   famInteract();
   /* el resto del mundo se simula en segundo plano, por trozos, para que el resultado de tu partido salga al instante */
   const cups=[];
@@ -16748,6 +16755,7 @@ function newSeason(){
   Object.keys(state.teams).forEach(id=>{if(id===state.club||famIdSet.has(id))return;const T=state.teams[id],base=budgetFor(CLUBBY[id]);T.budget=r1(Math.min(base*1.8,T.budget+Math.max(3,base*.45)))});
   runAiWindow('summer');
   state.market=genMarket();
+  resolveOutDeals();   /* empieza la ventana de verano: se ejecutan las salidas pendientes */
   initWorld();
   news(champs);
   news(`Empieza la temporada ${state.season}. Los jugadores han cambiado con el tiempo.`);
@@ -17040,6 +17048,25 @@ function injurySheet(list,after){
   };
   openSheet(`<div class="res-top"><h3>Parte médico</h3><p style="margin-bottom:8px">${list.length===1?'Un jugador de tu plantilla se ha lesionado':list.length+' jugadores de tu plantilla se han lesionado'} en el partido.</p></div><div class="res-scroll"><div class="hcards">${list.map(card).join('')}</div></div><div class="row-btns"><button class="btn primary" data-act="inj-ok">Vale</button></div>`);
   ui.injAfter=after||null;
+}
+/* pop-up de los jugadores que se marchan traspasados o cedidos al abrirse el mercado */
+function departureSheet(list,after){
+  if(!list||!list.length){if(after)after();return}
+  const card=r=>{
+    const p=r.p,c=CLUBBY[r.to],nat=natOf(p,state.club);
+    return`<div class="pcard" style="cursor:default">
+      <div class="pc-av"><div class="pc-photo">${avatarHTML(p)}</div></div>
+      <div class="pc-main"><div class="pc-name">${esc(p.n)}</div>
+        <div class="pc-meta"><span class="pc-age">${p.age}a.</span><span class="pc-pos main">${ppOf(p)[0]}</span></div>
+        <div class="pc-fin"><span>→ ${esc(c?c.name:r.to)}</span></div></div>
+      <div class="pc-right">
+        <div class="pc-role"><span class="tag off">${r.kind==='loan'?'Cedido':'Traspasado'}</span></div>
+        ${r.kind==='sale'?`<div class="pc-num"><div><b>${fmtM(r.amt)}</b><small>Traspaso</small></div></div>`:`<div class="pc-num"><div><b>${Math.round((r.share==null?1:r.share)*100)}%</b><small>Sueldo</small></div></div>`}
+        <div class="pc-nat">${flagHTML(nat)} <span>${esc(NATNAME[nat]||'')}</span></div></div>
+    </div>`;
+  };
+  openSheet(`<div class="res-top"><h3>Salidas del mercado</h3><p style="margin-bottom:8px">${list.length===1?'Un jugador deja':'Varios jugadores dejan'} tu plantilla.</p></div><div class="res-scroll"><div class="hcards">${list.map(card).join('')}</div></div><div class="row-btns"><button class="btn primary" data-act="dep-ok">Vale</button></div>`);
+  ui.depAfter=after||null;
 }
 /* pop-up de jugadores de tu club que quedan libres al empezar la temporada (contrato expirado sin renovar) */
 function freedSheet(list){
@@ -18335,22 +18362,74 @@ function toggleList(pid){
   const L=locate(pid);if(!L||(L.where!=='mine'&&L.where!=='fam')||L.p.loanIn)return'No se puede poner en venta a este jugador.';
   L.p.list=!L.p.list;if(!L.p.list)L.p.offers=[];
   news(L.p.list?`Ofreces a ${L.p.n}${L.where==='fam'?` (${cname(L.fam.id)})`:''} a otros clubes.`:`Retiras a ${L.p.n} del mercado de traspasos.`);
-  if(L.p.list){genOfferFor(L.p,true);genOfferFor(L.p,true)}
+  if(L.p.list){if(mktOpen()){genOfferFor(L.p,true);genOfferFor(L.p,true)}
+    else news('El mercado está cerrado: las ofertas por '+L.p.n+' llegarán cuando se abra la ventana'+mktNext().label+'.')}
   saveGame();return null;
 }
 function offerFind(pid,oid){const L=locate(pid);if(!L||(L.where!=='mine'&&L.where!=='fam'))return null;const o=(L.p.offers||[]).find(x=>x.id===oid);return o?{p:L.p,o,where:L.where,fam:L.fam}:null}
 function acceptOffer(pid,oid){
   const f=offerFind(pid,oid);if(!f)return'La oferta ya no está disponible.';
   const L=locate(pid);if(!L)return'La oferta ya no está disponible.';
-  const t=me(),src=L.where==='fam'?L.fam.players:t.players,isFirst=L.where==='mine'&&!isB(state.club);
-  const err=canLeaveTeam(src,f.p,isFirst);if(err)return err;
-  src.splice(src.indexOf(f.p),1);t.budget=r1(t.budget+f.o.amt);
-  if(L.where==='fam'){syncFamTeam(L.fam);invalidateSquads([L.fam.id])}else fixLineup(t);
-  ensureFinTotal().transferIn+=f.o.amt;
-  const fromClub=L.where==='fam'?L.fam.id:state.club;
-  (f.p.career=f.p.career||[]).push({s:state.season,ev:'out',from:fromClub,to:f.o.from,fee:f.o.amt});
-  receiveTransfer(f.p,f.o.from,f.o.amt);
-  news(`Vendes a ${f.p.n}${L.where==='fam'?` del ${cname(fromClub)}`:''} al ${cname(f.o.from)} por ${fmtM(f.o.amt)}.`);saveGame();return null;
+  const d={kind:'sale',to:f.o.from,amt:f.o.amt};
+  if(!mktOpen()){
+    /* mercado cerrado: se cierra el acuerdo pero el jugador no se mueve hasta que se abra la ventana */
+    const src=L.where==='fam'?L.fam.players:me().players;
+    const err=canLeaveTeam(src,f.p,L.where==='mine'&&!isB(state.club));if(err)return err;
+    f.p.outDeal=Object.assign({},d,{season:state.season,week:state.week,at:mktNext()});
+    f.p.offers=[];f.p.loanOffers=[];f.p.list=false;f.p.loanList=false;
+    news('Acuerdo con '+cname(d.to)+' por '+f.p.n+' ('+fmtM(d.amt)+'): se marchará cuando abra el mercado'+mktNext().label+'.');
+    saveGame();return null;
+  }
+  const r=completeExit(f.p,L.where,L.fam,d);
+  if(r&&r.err)return r.err;
+  news(`Vendes a ${f.p.n}${L.where==='fam'?` del ${cname(L.fam.id)}`:''} al ${cname(d.to)} por ${fmtM(d.amt)}.`);saveGame();return null;
+}
+/* ejecuta una salida ya acordada (venta o cesión): saca al jugador de tu plantilla o del filial, cobra el
+   traspaso si lo hay y lo deja en su nuevo club. Devuelve {p,to,kind,amt|share,role} o {err}. */
+function completeExit(p,where,fam,d){
+  const t=me(),src=where==='fam'?fam.players:t.players,isFirst=where==='mine'&&!isB(state.club);
+  if(src.indexOf(p)<0)return{err:'El jugador ya no está en la plantilla.'};
+  const fromClub=where==='fam'?fam.id:state.club;
+  if(d.kind==='loan'){
+    const err=where==='fam'?(p.pos==='GK'&&src.filter(x=>x.pos==='GK').length<=1?'El filial necesita al menos un portero.':null):canLeaveTeam(src,p,isFirst);
+    if(err)return{err};
+    const sh=d.share==null?1:d.share,rl=d.role||roleAt(p,d.to);
+    src.splice(src.indexOf(p),1);
+    if(where==='fam'){syncFamTeam(fam);invalidateSquads([fam.id])}else fixLineup(t);
+    p.list=false;p.offers=[];p.loanList=false;p.loanOffers=[];delete p.outDeal;
+    p.loanIn={from:fromClub,season:state.season,share:sh};
+    (p.career=p.career||[]).push({s:state.season,ev:'loan_out',from:fromClub,to:d.to});
+    state.loansOut=state.loansOut||[];
+    state.loansOut.push({p,to:d.to,season:state.season,share:sh,role:rl,from:fromClub});
+    if(state.teams[d.to]){const T=state.teams[d.to];if(!T.players.some(x=>x.id===p.id))T.players.push(p);T.lineup=bestXI(T,T.formation);if(T.bench)T.bench=autoBench(T)}
+    invalidateSquads([d.to]);
+    return{p,to:d.to,kind:'loan',share:sh,role:rl};
+  }
+  const err=canLeaveTeam(src,p,isFirst);if(err)return{err};
+  src.splice(src.indexOf(p),1);t.budget=r1(t.budget+d.amt);
+  if(where==='fam'){syncFamTeam(fam);invalidateSquads([fam.id])}else fixLineup(t);
+  ensureFinTotal().transferIn+=d.amt;
+  (p.career=p.career||[]).push({s:state.season,ev:'out',from:fromClub,to:d.to,fee:d.amt});
+  delete p.outDeal;
+  receiveTransfer(p,d.to,d.amt);
+  return{p,to:d.to,kind:'sale',amt:d.amt};
+}
+/* salidas acordadas con el mercado cerrado: se ejecutan en cuanto la ventana vuelve a abrirse */
+function resolveOutDeals(){
+  if(!state)return [];
+  const all=[];me().players.forEach(p=>all.push({p,where:'mine'}));
+  famList().forEach(f=>f.players.forEach(p=>all.push({p,where:'fam',fam:f})));
+  const done=[];
+  all.forEach(({p,where,fam})=>{
+    const d=p.outDeal;if(!d)return;
+    if(!CLUBBY[d.to]){delete p.outDeal;return}
+    const r=completeExit(p,where,fam,d);
+    if(r&&r.err){delete p.outDeal;news('No se pudo cerrar la salida de '+p.n+': '+r.err);return}
+    done.push(r);
+    news(r.kind==='loan'?p.n+' se marcha cedido al '+cname(r.to)+(r.share<1?' (pagan el '+Math.round(r.share*100)+'% de su sueldo)':'')+'.':p.n+' se marcha traspasado al '+cname(r.to)+' por '+fmtM(r.amt)+'.');
+  });
+  if(done.length)ui.depPending=(ui.depPending||[]).concat(done);
+  return done;
 }
 /* el jugador que vendes pasa a la plantilla del club que lo ficha: si está en tu liga, a su equipo; si no, se guarda para que aparezca en su plantilla */
 function receiveTransfer(p,toId,amt){
@@ -18494,6 +18573,7 @@ function updateMood(){
       }
     }else if(p.mor>=50&&p.morWarn)p.morWarn=0;
   });
+  try{checkPromises()}catch(e){}
 }
 /* la moral también se mueve con el resultado del partido que acabas de jugar */
 function moodAfterMatch(res){
@@ -18609,17 +18689,53 @@ function applyTalk(k){
   if(then){try{H[then]()}catch(e){console.error(e)}}
   closeTalkPage();
 }
+/* ============ VENTANAS DE MERCADO ============
+   El mercado no está abierto todo el año: hay una ventana de verano al empezar la temporada y otra de
+   invierno hacia la mitad. El tamaño se adapta a las jornadas de la liga (en una liga de 38, las jornadas
+   1-4 y 20-23). Las ofertas por tus jugadores llegan solo con el mercado abierto. Si aceptas una con el
+   mercado cerrado (solo pasa si has puesto al jugador en venta o cedible), el acuerdo queda cerrado y el
+   jugador se marcha en cuanto se abre la siguiente ventana. */
+function mktWins(){
+  const n=(state&&state.fixtures&&state.fixtures.length)||38;
+  const len=Math.max(1,Math.min(4,Math.round(n*.09)));
+  const mid=Math.max(len+2,Math.round(n*.48));
+  return [{k:'verano',a:0,b:len},{k:'invierno',a:mid,b:Math.min(n-1,mid+len)}];
+}
+/* ventana abierta ahora mismo (o null) */
+function mktOpen(){
+  if(!state||state.phase!=='play')return null;
+  const w=state.week||0;
+  for(const v of mktWins())if(w>=v.a&&w<=v.b)return v;
+  return null;
+}
+/* próxima apertura del mercado: {season,week,k,label} */
+function mktNext(){
+  const w=state?state.week:0;
+  for(const v of mktWins())if(w<v.a)return{season:state.season,week:v.a,k:v.k,label:' en la jornada '+(v.a+1)};
+  return{season:state.season+1,week:0,k:'verano',label:' al empezar la próxima temporada'};
+}
+/* aviso de estado del mercado (pestaña Mercado) */
+function mktStatusHTML(){
+  const o=mktOpen();
+  if(o)return '<div class="mkt-win open"><b>Mercado abierto</b><span>Ventana de '+o.k+' · cierra tras la jornada '+(o.b+1)+'</span></div>';
+  const x=mktNext();
+  return '<div class="mkt-win"><b>Mercado cerrado</b><span>Se abre'+x.label+'</span></div>';
+}
 function genOffers(){me().players.concat(...famList().map(f=>f.players)).forEach(p=>genOfferFor(p))}
 /* probabilidad semanal de que un club llame a tu puerta por un jugador que NO has puesto transferible */
 const surpriseOfferChance=p=>.05+clamp((p.ovr-56)/34,0,1)*.12;
 const surpriseLoanChance=p=>.006+clamp((p.ovr-56)/34,0,1)*.014;
 function genOfferFor(p,force){
   {
-    if(p.loanIn)return;
+    if(p.loanIn||p.outDeal)return;
+    const win=!!mktOpen();
     p.offers=(p.offers||[]).filter(o=>o.exp>state.week);
     if(p.list){
-      if(p.offers.length>=2||(!force&&Math.random()>=(p.role&&isLowRole(p.role)?.75:.5)))return;
+      /* con el mercado cerrado solo llega alguna oferta suelta (y el jugador se iría al abrir la ventana) */
+      if(p.offers.length>=2||(!force&&Math.random()>=(win?(p.role&&isLowRole(p.role)?.75:.5):.10)))return;
     }else{
+      /* las ofertas por sorpresa solo llegan con el mercado abierto */
+      if(!win)return;
       /* aunque no lo pongas transferible, de vez en cuando llega una oferta real por un jugador que interesa */
       if(p.offers.length>=(p.ovr>=68?3:2)||(!force&&Math.random()>=surpriseOfferChance(p)))return;
     }
@@ -18639,17 +18755,20 @@ function toggleLoanList(pid){
   const L=locate(pid);if(!L||(L.where!=='mine'&&L.where!=='fam')||L.p.loanIn)return'No se puede poner como cedible a este jugador.';
   L.p.loanList=!L.p.loanList;if(!L.p.loanList)L.p.loanOffers=[];
   news(L.p.loanList?`Ofreces a ${L.p.n} en cesión.`:`Retiras a ${L.p.n} del mercado de cesiones.`);
-  if(L.p.loanList){genLoanOfferFor(L.p,true);genLoanOfferFor(L.p,true)}
+  if(L.p.loanList){if(mktOpen()){genLoanOfferFor(L.p,true);genLoanOfferFor(L.p,true)}
+    else news('El mercado está cerrado: las propuestas de cesión por '+L.p.n+' llegarán cuando se abra la ventana'+mktNext().label+'.')}
   saveGame();return null;
 }
 function genLoanOffers(){me().players.concat(...famList().map(f=>f.players)).forEach(p=>genLoanOfferFor(p))}
 function genLoanOfferFor(p,force){
   {
-    if(p.loanIn)return;
+    if(p.loanIn||p.outDeal)return;
+    const win=!!mktOpen();
     p.loanOffers=(p.loanOffers||[]).filter(o=>o.exp>state.week);
     if(p.loanList){
-      if(p.loanOffers.length>=2||(!force&&Math.random()>=(p.role&&isLowRole(p.role)?.75:.5)))return;
+      if(p.loanOffers.length>=2||(!force&&Math.random()>=(win?(p.role&&isLowRole(p.role)?.75:.5):.08)))return;
     }else{
+      if(!win)return;
       /* propuestas de cesión espontáneas: solo por jugadores de rotación/banquillo (a un titular no lo ceden) */
       const rr=roleAt(p,state.club);
       if(p.loanOffers.length>=1||p.age>=26||!isLowRole(rr)||(!force&&Math.random()>=surpriseLoanChance(p)))return;
@@ -18673,7 +18792,17 @@ function acceptLoanOffer(pid,oid,pct){
     }
     o.share=want;
   }
-  return loanOut(pid,o.to,o.share,o.role);
+  if(!mktOpen()){
+    const src=L.where==='fam'?L.fam.players:me().players;
+    const err=canLeaveTeam(src,L.p,L.where==='mine'&&!isB(state.club));if(err)return err;
+    L.p.outDeal={kind:'loan',to:o.to,share:o.share,role:o.role,season:state.season,week:state.week,at:mktNext()};
+    L.p.offers=[];L.p.loanOffers=[];L.p.list=false;L.p.loanList=false;
+    news('Cesión acordada con '+cname(o.to)+': '+L.p.n+' se marchará cuando abra el mercado'+mktNext().label+'.');saveGame();return null;
+  }
+  const r=completeExit(L.p,L.where,L.fam,{kind:'loan',to:o.to,share:o.share,role:o.role});
+  if(r&&r.err)return r.err;
+  news(`Cedes a ${L.p.n} al ${cname(o.to)} hasta final de temporada: le prometen ser ${String(o.role||'').toLowerCase()}${o.share<1?'. Ellos pagan el '+Math.round(o.share*100)+'% de su sueldo':''}.`);
+  saveGame();return null;
 }
 function rejectLoanOffer(pid,oid){const L=locate(pid);if(!L||(L.where!=='mine'&&L.where!=='fam'))return;L.p.loanOffers=(L.p.loanOffers||[]).filter(x=>x.id!==oid);saveGame()}
 const wageBill=()=>wageK(me().players)+(state.loansOut||[]).reduce((s,l)=>s+l.p.wage*(1-(l.share==null?1:l.share)),0);
@@ -18692,7 +18821,7 @@ function loanOfferHTML(p,o){
   return`<div class="offer"><button class="offer-h" data-act="club-view" data-club="${c.id}" aria-label="Ver ${esc(c.name)}">${crestHTML(c,36)}<div><b>${esc(c.name)}</b><small>${esc(divName(c.co,c.div))}, caduca en ${left} jornada${left>1?'s':''}</small><small>Le prometen: ${roleChip(o.role)}</small>${o.reb?'<small style="color:var(--accent)">Le gustó su rendimiento en su cesión</small>':''}</div><span class="offer-amt" style="font-size:17px" id="lo-t-${o.id}">${100-mine}%</span></button>
   <div class="neg-row" style="margin-top:12px"><label>Reparto del sueldo <b id="lo-l-${o.id}">${lsText(p,mine)}</b></label><input type="range" data-lsl="${o.id}" min="0" max="100" step="5" value="${mine}"></div>
   <p class="pm-note" style="margin:6px 0 0">Mueve la barra para elegir cuánto pagas tú. Cuanto menos pagues, más difícil es que el club acepte. Vuelve al final de la temporada.</p>
-  <div class="offer-b"><button class="btn primary sm" data-act="lo-acc" data-p="${p.id}" data-o="${o.id}">Aceptar</button><button class="btn danger sm" data-act="lo-rej" data-p="${p.id}" data-o="${o.id}">Rechazar</button></div></div>`;
+  <div class="offer-b"><button class="btn ghost sm" data-act="ptalk-loan" data-p="${p.id}" data-o="${o.id}">¿Qué piensa?</button><button class="btn primary sm" data-act="lo-acc" data-p="${p.id}" data-o="${o.id}">Aceptar</button><button class="btn danger sm" data-act="lo-rej" data-p="${p.id}" data-o="${o.id}">Rechazar</button></div></div>`;
 }
 const lsText=(p,mine)=>`Tú ${mine}% (${fmtW(Math.round(p.wage*mine)/100)}) · Ellos ${100-mine}% (${fmtW(Math.round(p.wage*(100-mine))/100)})`;
 /* ¿jugaría? compara su GRL con los jugadores de su posición en ese club */
@@ -18750,6 +18879,7 @@ function negotiateBuy(id,fee,sal,promised){
   if(p&&!p.from&&!p.free){p.free=1;p.price=0}
   if(!p)return{msgs:['El jugador ya no está disponible.'],end:true};
   if(p.loanIn)return{msgs:['Está cedido hasta el final de la temporada: no se puede fichar.'],end:true};
+  if(!p.free&&!mktOpen())return{msgs:['El mercado está cerrado: los fichajes se cierran'+mktNext().label+'. Los agentes libres sí puedes firmarlos cuando quieras.'],end:true};
   {const sb=signBlock(p);if(sb)return{msgs:[sb],block:true}}
   if(t.players.length>=30)return{msgs:['La plantilla está completa (máximo 30).']};
   if(p.free){
@@ -18793,6 +18923,7 @@ function negotiateLoan(id,share,promised){
   if(p&&!p.from&&!p.free){p.free=1;p.price=0}
   if(!p)return{msgs:['El jugador ya no está disponible.'],end:true};
   if(p.loanIn)return{msgs:['Está cedido hasta el final de la temporada: no se puede negociar.'],end:true};
+  if(!p.free&&!mktOpen())return{msgs:['El mercado está cerrado: las cesiones se cierran'+mktNext().label+'.'],end:true};
   {const sb=signBlock(p);if(sb)return{msgs:[sb],block:true}}
   if(t.players.length>=30)return{msgs:['La plantilla está completa (máximo 30).']};
   const block=loanBlock(p,promised);if(block)return{msgs:[block],block:true};
@@ -25550,7 +25681,7 @@ const bandageIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const redCardIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>';
 const injuryBadge=p=>`<span class="inj-badge" title="Lesión: ${p.inj} semana${p.inj>1?'s':''}">${bandageIcon}${p.inj}S</span>`;
 const suspensionBadge=p=>`<span class="susp-badge" title="Sancionado: ${p.sus} partido${p.sus>1?'s':''}">${redCardIcon}${p.sus}P</span>`;
-const tagsHTML=p=>(morOf(p)<35?' <span class="tag bad">Baja moral</span>':'')+(p.fm!=null&&p.fm>=7.3?' <span class="tag off">En racha</span>':'')+(p.fm!=null&&p.fm<=5.3?' <span class="tag sell">Apagado</span>':'')+(p.disc>=3?' <span class="tag bad">Descontento</span>':'')+(p.inj>0?` <span class="tag bad">${injuryBadge(p)}</span>`:'')+(p.sus>0?` <span class="tag bad">Sancionado ${p.sus}j</span>`:'')+(p.list?' <span class="tag sell">En venta</span>':'')+((p.offers||[]).length?` <span class="tag off">${p.offers.length} oferta${p.offers.length>1?'s':''}</span>`:'')+(p.loanList?' <span class="tag sell">Cedible</span>':'')+((p.loanOffers||[]).length?` <span class="tag off">${p.loanOffers.length} cesión${p.loanOffers.length>1?'es':''}</span>`:'')+(p.loanIn&&!p.famDown&&state&&affiliationWith(p.loanIn.from)?' <span class="tag off" title="Cesión por afiliación, sin coste de sueldo">🤝 Afiliado</span>':'');
+const tagsHTML=p=>(morOf(p)<35?' <span class="tag bad">Baja moral</span>':'')+(p.fm!=null&&p.fm>=7.3?' <span class="tag off">En racha</span>':'')+(p.fm!=null&&p.fm<=5.3?' <span class="tag sell">Apagado</span>':'')+(p.disc>=3?' <span class="tag bad">Descontento</span>':'')+(p.inj>0?` <span class="tag bad">${injuryBadge(p)}</span>`:'')+(p.sus>0?` <span class="tag bad">Sancionado ${p.sus}j</span>`:'')+(p.list?' <span class="tag sell">En venta</span>':'')+(p.outDeal?` <span class="tag off">${p.outDeal.kind==='loan'?'Cedido':'Vendido'} · sale en J${(p.outDeal.at?p.outDeal.at.week:p.outDeal.week||0)+1}</span>`:'')+((p.offers||[]).length?` <span class="tag off">${p.offers.length} oferta${p.offers.length>1?'s':''}</span>`:'')+(p.loanList?' <span class="tag sell">Cedible</span>':'')+((p.loanOffers||[]).length?` <span class="tag off">${p.loanOffers.length} cesión${p.loanOffers.length>1?'es':''}</span>`:'')+(p.loanIn&&!p.famDown&&state&&affiliationWith(p.loanIn.from)?' <span class="tag off" title="Cesión por afiliación, sin coste de sueldo">🤝 Afiliado</span>':'');
 const ratOf=p=>p.ap?((p.rt||0)/p.ap).toFixed(2).replace('.',','):'—';
 function loanView(lo,li,stats){
   lo=lo.slice().sort((a,b)=>byPos(a.p,b.p));li=li.slice().sort(byPos);
@@ -25879,7 +26010,7 @@ function pmMgmt(f){
   tr.forEach(t=>{const name=trophyName(CLUBBY[t.club],t.k),key=t.k+'|'+name;(groups[key]=groups[key]||{k:t.k,name,items:[]}).items.push(t)});
   const list=Object.values(groups).sort((a,b)=>b.items.length-a.items.length);
   const vit=`<div class="subh">Vitrina de trofeos</div>${list.length?`<div class="palgrid sm">${list.map(g=>`<div class="pal"><i>${trophyIcon(CLUBBY[g.items[0].club],g.k)}</i><b>${g.items.length}</b><span>${esc(g.name)}</span></div>`).join('')}</div>`:'<p class="pm-note" style="margin:4px 0 0">Todavía no ha ganado ningún título.</p>'}`;
-  const manage='';
+  const manage='';   /* el boton de hablar vive en Acciones, no en la vitrina */
   return`<div class="pm-mgmt">${manage}${vit}</div>`;
 }
 function loanSeasonLabel(p){
@@ -25922,13 +26053,135 @@ function roleChips(f){
   return`<div class="subh sec-h" style="margin:16px 0 8px"><span>Rol en la plantilla</span><button class="ibtn" data-act="role-info" aria-label="Información">i</button></div><div class="rchips">${chips}${auto}</div>`;
 }
 function pmSeason(f){const own=f.ctx!=='market'&&f.ctx!=='academy';return pmStats(f)+(own?roleChips(f)+posTrainManager(f)+focusManager(f):'')}
+
+/* ============ HABLAR CON EL JUGADOR, PROMESAS Y REUNIONES ============ */
+const ICO_TALK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.4 9 9 0 0 1-3.6-.8L3 21l1.9-5A8.3 8.3 0 0 1 4 11.5 8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/></svg>';
+const ICO_ACT_TALK_MIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/></svg>';
+const ICO_ACT_TALK_MONEY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c4 0 7 1.2 7 3s-3 3-7 3-7-1.2-7-3 3-3 7-3z"/><path d="M5 9v6c0 1.8 3 3 7 3s7-1.2 7-3V9"/></svg>';
+const ICO_ACT_TALK_PROJ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>';
+const ICO_ACT_TALK_OUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4v16h-4"/><path d="M10 12h8"/><path d="M6 20V4l6-2v20z"/></svg>';
+const PROMISE_PCT=r=>r==='Jugador clave'?.7:r==='Titular'?.5:.25;
+const wkAbs=()=>state.season*1000+state.week;
+const promiseTxt=p=>{const q=p&&p.promise;if(!q)return'';return `${q.role} hasta la jornada ${q.until%1000}`;};
+const talkNeed=p=>{const q=p.promise;if(!q)return 0;const span=Math.max(1,wkAbs()-q.w0);return Math.ceil(PROMISE_PCT(q.role)*span);};
+function setPromise(p,role){p.promise={role,w0:wkAbs(),ap0:p.ap||0,until:wkAbs()+7,tries:(p.talkTries||0),warn:0};}
+const squadMood=()=>{const s=me().players;return s.length?Math.round(s.reduce((a,x)=>a+morOf(x),0)/s.length):60};
+const isLeader=p=>{try{const s=me().players.slice().sort((a,b)=>(b.ovr+((b.age||25)>=27?3:0))-(a.ovr+((a.age||25)>=27?3:0)));return s.slice(0,3).some(x=>x.id===p.id)||(p.role==='Jugador clave'&&(p.age||25)>=27)}catch(e){return false}};
+const ICO_ACT_TALK_ROOM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.5"/><path d="M3.5 19c.6-3 2.9-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><path d="M16 14.5c2.2.2 3.9 1.6 4.4 4"/></svg>';
+function talkCtx(p){
+  const xi=new Set((me().lineup||[])),starter=xi.has(p.id),ap=p.ap||0,role=p.role||roleIn(p,me().players)||'Rotación';
+  const mor=Math.round(morOf(p)),goal=(()=>{try{return objective(state.club)}catch(e){return'la permanencia'}})();
+  return{starter,ap,role,mor,goal};
+}
+function talkSheetHTML(p){
+  const c=talkCtx(p),tr=(p.offers||[]).length,ln=(p.loanOffers||[]).length,off=tr+ln+(state.talks||[]).filter(t=>t.pid===p.id).length;
+  const chip=(t,st='')=>`<span class="pill" style="font-size:11px;padding:4px 9px;${st}">${t}</span>`;
+  const row=(k,icn,t,d)=>`<button class="pm-action" data-act="ptalk-topic" data-k="${k}"><span class="pm-action-ic">${icn}</span><span class="pm-action-t"><b>${t}</b><small>${d}</small></span><svg class="pm-action-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>`;
+  const minD=c.starter?`Está jugando.${p.promise?' Le prometiste ser '+p.promise.role.toLowerCase()+'.':' Sin promesas de por medio.'}`:`Lleva ${c.ap} partidos y no es titular habitual.`;
+  const moneyD=p.cy!=null?`Le queda${p.cy===1?' 1 temporada':`n ${p.cy} temporadas`} a ${fmtW(p.wage)}.`:'Sin contrato profesional.';
+  const outD=off?[tr?`${tr} oferta${tr===1?'':'s'} de traspaso`:'',ln?`${ln} cesi${ln===1?'ón':'ones'}`:'',(state.talks||[]).some(t=>t.pid===p.id)?'quiere hablar contigo':''].filter(Boolean).join(' · '):'Ahora mismo no hay ofertas ni cesiones.';
+  return `<h3>Hablar con ${esc(cardName(p.n))}</h3>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px">${chip('Moral '+c.mor+' %',c.mor>=65?'color:#9fe6bd':c.mor<40?'color:#f08c7c':'')}${chip(c.role)}${p.promise?chip('Promesa: '+p.promise.role,'color:#f0c14b'):''}</div>
+  <p class="pm-note" style="margin:0 0 8px">¿Qué quieres tratar con él?</p>
+  ${row('min',ICO_ACT_TALK_MIN,'Minutos',minD)}
+  ${row('money',ICO_ACT_TALK_MONEY,'Contrato y dinero',moneyD)}
+  ${row('proj',ICO_ACT_TALK_PROJ,'El proyecto','Objetivo del club: '+esc(c.goal)+'.')}
+  ${row('out',ICO_ACT_TALK_OUT,'Su salida',outD)}
+  ${isLeader(p)?row('room',ICO_ACT_TALK_ROOM,'El vestuario','Ambiente del grupo: '+squadMood()+' %. Te escuchan.'):''}
+  <div class="row-btns" style="margin-top:10px"><button class="btn ghost" data-act="sheet-close">Cerrar</button></div>`;
+}
+function talkTopicHTML(p,k){
+  const c=talkCtx(p),chip=(t,st='')=>`<span class="pill" style="font-size:11px;padding:4px 9px;${st}">${t}</span>`;
+  const quote=t=>`<div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px"><p style="margin:0;line-height:1.55">«${t}»</p></div>`;
+  const btn=(act,label,cls='primary',extra='')=>`<button class="btn ${cls}" data-act="${act}" ${extra} style="width:100%;margin-top:8px">${label}</button>`;
+  let body='',extra='';
+  if(k==='min'){
+    if(c.mor>=65&&c.starter){body=quote('Estoy cómodo y jugando, míster. Solo quiero que siga así.')+extra+btn('sheet-close','Me alegro','ghost');}
+    else if(c.starter){body=quote('Juego, pero no me siento valorado. Quiero saber que cuento de verdad.')+extra+btn('ptalk-promise','Prometerle ser titular','primary','data-k="Titular"')+btn('ptalk-calm','Tranquilizarle','ghost');}
+    else{body=quote('No estoy jugando y no me lo esperaba. Si no cuento aquí, prefiero salir.')+extra+btn('ptalk-promise','Prometerle ser titular','primary','data-k="Titular"')+(p.ovr>=76?btn('ptalk-promise','Prometerle ser jugador clave','primary','data-k="Jugador clave"'):'')+btn('ptalk-leave','Dejarlo estar','ghost');}
+  }else if(k==='money'){
+    body=quote(p.cy!=null&&p.cy<=1?'Me queda un año y nadie me ha dicho nada. No quiero llegar a junio sin saber nada.':'Cobro lo que firmé, pero si el club cree en mí, quiero hablarlo.')
+      +btn('ptalk-calm','Tranquilizarle: se hablará','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
+  }else if(k==='room'){
+    const sm=squadMood();
+    body=quote('El grupo está '+(sm>=65?'bien, con confianza':'un poco bajo')+'. Si me pides que les apriete, lo hago; si prefieres calma, también.')
+      +btn('ptalk-room-lead','Pedirle que lidere el grupo','primary')+btn('ptalk-room-strict','Apretar al grupo','ghost');
+  }else if(k==='proj'){
+    body=quote('El objetivo es '+c.goal.toLowerCase()+'. Yo quiero pelear por algo más, pero mientras esté aquí, a muerte.');
+    body+=btn('ptalk-harsh','Exigirle compromiso total','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
+  }else{
+    const offs=(p.offers||[]),loffs=(p.loanOffers||[]);
+    if(!offs.length&&!loffs.length)body=quote('No hay ofertas, míster. Yo a lo mío.');
+    else if(!offs.length){
+      body=quote(c.starter?'Me han ofrecido una cesión, sí. Yo prefiero quedarme y pelear, salvo que el club quiera que salga.':'Una cesión me viene bien, míster. Necesito jugar y aquí no lo estoy haciendo.')
+        +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">'+chip('Le atrae: minutos','color:#9fe6bd')+chip('Le frena: '+(c.starter?'salir de aquí':'nada, quiere jugar'))+'</div>'
+        +btn('ptalk-stay','Pedirle que se quede','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
+    }
+    else{
+      body=quote(c.starter?'Me han llamado, sí. Si aquí cuento, me quedo; si no, prefiero escuchar.':'Quiero jugar. Si allí voy a ser titular, me voy; si es para el banquillo, me quedo y peleo.');
+      body+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">${chip('Le atrae: minutos',c.starter?'':'color:#9fe6bd')}${chip('Le frena: '+(c.starter?'cambiar de aires':'el banquillo'))}</div>`;
+      body+=btn('ptalk-stay','Pedirle que se quede','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
+    }
+  }
+  return `<h3>${k==='min'?'Minutos':k==='money'?'Contrato y dinero':k==='proj'?'El proyecto':'Su salida'}</h3>${body}
+  <div class="row-btns" style="margin-top:10px"><button class="btn ghost" data-act="ptalk-back">Volver</button></div>`;
+}
+function talkClaimHTML(p,t){
+  const need=t.need||0,got=t.got||0;
+  return `<h3>${esc(cardName(p.n))} quiere hablar contigo</h3>
+  <div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px"><p style="margin:0;line-height:1.55">«Me prometiste ser ${esc((t.role||'titular').toLowerCase())} y he jugado ${got} de ${need} partidos. No me parece justo.»</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><span class="pill" style="font-size:11px;padding:4px 9px;color:#f08c7c;border-color:rgba(240,140,124,.4)">Moral −8</span><span class="pill" style="font-size:11px;padding:4px 9px;color:#f0c14b;border-color:rgba(240,193,75,.4)">Riesgo de pedir salida +20 %</span></div>
+  <button class="btn primary" data-act="ptalk-resolve" data-k="accept" style="width:100%">Cumplir: le prometo minutos de verdad</button>
+  <button class="btn ghost" data-act="ptalk-resolve" data-k="patience" style="width:100%;margin-top:8px">Pedirle paciencia (3-4 jornadas)</button>
+  <button class="btn danger" data-act="ptalk-resolve" data-k="no" style="width:100%;margin-top:8px">Decirle que no cuenta</button>
+  <p class="muted-s" style="margin:10px 0 0">Si vuelve a incumplirse, no aceptará otra promesa.</p>`;
+}
+function talksBanner(){
+  const list=(state.talks||[]).filter(t=>{const p=me().players.find(x=>x.id===t.pid);return !!p});
+  if(!list.length)return'';
+  return list.slice(0,2).map(t=>{const p=me().players.find(x=>x.id===t.pid);
+    return `<div class="card" style="border-color:rgba(240,193,75,.35);margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px"><span style="flex:none;color:#f0c14b">${ICO_TALK}</span><div style="flex:1;min-width:0"><b>${esc(cardName(p.n))} quiere hablar contigo</b><div class="muted-s">Prometiste ser ${esc((t.role||'titular').toLowerCase())} y no está jugando.</div></div><button class="btn primary sm" data-act="ptalk-claim" data-id="${p.id}">Hablar</button></div></div>`}).join('');
+}
+function loanTalkHTML(p,o){
+  const c=talkCtx(p),dest=CLUBBY[o.to];
+  return `<h3>¿Qué piensa ${esc(cardName(p.n))} de la cesión?</h3>
+  <p class="pm-note" style="margin:0 0 8px">${esc(dest?dest.name:'Otro club')} · cesión hasta final de temporada · ${esc(divName(dest?dest.co:'ES',dest?dest.div:1))}</p>
+  <div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px"><p style="margin:0;line-height:1.55">«${c.starter?'Si me quedo, juego aquí. Pero si el club prefiere que salga para tener minutos, lo entiendo.':'Necesito jugar. Una cesión me viene bien: aquí no estoy teniendo minutos.'}»</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><span class="pill" style="font-size:11px;padding:4px 9px;color:#9fe6bd">Le atrae: minutos</span><span class="pill" style="font-size:11px;padding:4px 9px">Le frena: ${c.starter?'salir de aquí':'nada'}</span></div></div>
+  <div class="row-btns"><button class="btn ghost" data-act="sheet-close">Cerrar</button></div>`;
+}
+function offerTalkHTML(p,o){
+  const c=talkCtx(p),dest=CLUBBY[o.from];
+  return `<h3>¿Qué piensa ${esc(cardName(p.n))}?</h3>
+  <p class="pm-note" style="margin:0 0 8px">Oferta de ${esc(dest?dest.name:'otro club')}: ${fmtM(o.amt)}</p>
+  <div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px"><p style="margin:0;line-height:1.55">«${c.starter?'Si cuento aquí, me quedo. Pero si el club me vende, quiero que sea a un sitio donde juegue.':'Quiero jugar. Si allí voy a ser titular, me voy; si es para el banquillo, prefiero quedarme y pelear.'}»</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><span class="pill" style="font-size:11px;padding:4px 9px;color:#9fe6bd">Le atrae: minutos</span><span class="pill" style="font-size:11px;padding:4px 9px">Le frena: ${c.starter?'cambiar de aires':'el banquillo'}</span></div></div>
+  <div class="row-btns"><button class="btn ghost" data-act="sheet-close">Cerrar</button></div>`;
+}
+/* comprobación semanal: promesas incumplidas → reunión pendiente */
+function checkPromises(){
+  const t=me();if(!t)return;
+  state.talks=state.talks||[];
+  const wk=wkAbs();
+  t.players.forEach(p=>{
+    const q=p.promise;if(!q)return;
+    const span=Math.max(1,wk-q.w0),need=Math.ceil(PROMISE_PCT(q.role)*span),got=(p.ap||0)-q.ap0;
+    if(wk>=q.until){
+      if(got>=need-1){p.mor=clamp(morOf(p)+5,0,100);news(`${p.n} está contento: has cumplido lo que le prometiste.`);}
+      else if(!state.talks.some(x=>x.pid===p.id)){state.talks.push({pid:p.id,role:q.role,got,need,s:state.season});news(`${p.n} quiere hablar contigo: le prometiste ser ${q.role.toLowerCase()} y no está jugando.`);p.mor=clamp(morOf(p)-8,0,100);}
+      delete p.promise;
+    }else if(!q.warn&&wk>=q.w0+3&&got+2<need){q.warn=1;p.mor=clamp(morOf(p)-3,0,100);news(`${p.n} empieza a estar incómodo: no está jugando lo que le prometiste.`);}
+  });
+  state.talks=state.talks.filter(x=>me().players.some(p=>p.id===x.pid));
+}
+
 function offerHTML(p,o){
   const c=CLUBBY[o.from],left=Math.max(1,o.exp-state.week),open=ui.pm.cnt===o.id;
   const head=`<button class="offer-h" data-act="club-view" data-club="${c.id}" aria-label="Ver ${esc(c.name)}">${crestHTML(c,36)}<div><b>${esc(c.name)}</b><small>${esc(divName(c.co,c.div))}, caduca en ${left} jornada${left>1?'s':''}</small>${o.role?`<small>Lo quieren como: ${roleChip(o.role)}</small>`:''}${o.reb?'<small style="color:var(--accent)">Le gustó su rendimiento en su cesión</small>':''}</div><span class="offer-amt">${fmtM(o.amt)}</span></button>`;
   if(open)return`<div class="offer">${head}<p class="pm-note" style="margin:12px 0 0">Elige tu contraoferta. El club puede rechazarla o subir un poco su oferta.</p>
     <div class="ctr">${[.1,.2,.3].map(k=>`<button data-act="of-ctr-go" data-p="${p.id}" data-o="${o.id}" data-pct="${k}"><b>${fmtM(r1(o.amt*(1+k)))}</b><small>+${Math.round(k*100)}%</small></button>`).join('')}</div>
     <div class="offer-b"><button class="btn ghost sm" data-act="of-ctr-x">Cancelar</button></div></div>`;
-  return`<div class="offer">${head}<div class="offer-b"><button class="btn primary sm" data-act="of-acc" data-p="${p.id}" data-o="${o.id}">Aceptar</button><button class="btn danger sm" data-act="of-rej" data-p="${p.id}" data-o="${o.id}">Rechazar</button>${o.final?'':`<button class="btn ghost sm" data-act="of-ctr" data-p="${p.id}" data-o="${o.id}">Contraoferta</button>`}</div>${o.final?'<p class="pm-note" style="margin:10px 0 0">Oferta final: solo puedes aceptarla o rechazarla.</p>':''}</div>`;
+  return`<div class="offer">${head}${mktOpen()?'':'<p class="pm-note" style="margin:10px 0 0">Mercado cerrado: si aceptas, se irá cuando se abra la ventana.</p>'}<div class="offer-b"><button class="btn ghost sm" data-act="ptalk-offer" data-p="${p.id}" data-o="${o.id}">¿Qué piensa?</button><button class="btn primary sm" data-act="of-acc" data-p="${p.id}" data-o="${o.id}">Aceptar</button><button class="btn danger sm" data-act="of-rej" data-p="${p.id}" data-o="${o.id}">Rechazar</button>${o.final?'':`<button class="btn ghost sm" data-act="of-ctr" data-p="${p.id}" data-o="${o.id}">Contraoferta</button>`}</div>${o.final?'<p class="pm-note" style="margin:10px 0 0">Oferta final: solo puedes aceptarla o rechazarla.</p>':''}</div>`;
 }
 const ICO_ACT_TRANSFER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13M13 4l4 4-4 4"/><path d="M20 16H7M11 20l-4-4 4-4"/></svg>';
 const ICO_ACT_LOAN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg>';
@@ -25987,9 +26240,15 @@ function pmActions(f){
   if(f.ctx==='mine'&&!p.loanIn&&famList().length){
     famList().forEach(fm=>{acts.push(actIco('pm-move',ICO_ACT_DOWN,`Bajar a ${cname(fm.id)}`,`Pasa a la plantilla de ${cname(fm.id)}. Entre equipos vinculados no hay compra ni venta.`,`data-fam="${fm.id}"`))});
   }
+  if(f.ctx==='mine'||f.ctx==='fam')acts.push(actIco('ptalk-open',ICO_TALK,'Hablar con el jugador',p.promise?'Le prometiste ser '+p.promise.role.toLowerCase()+' hasta la jornada '+(p.promise.until%1000)+'.':'Pregúntale por sus minutos, su contrato, el proyecto o una oferta.'));
   if(acts.length)h+=`<div class="pm-action-list">${acts.join('')}</div>`;
   if((f.ctx==='mine'||f.ctx==='fam')&&!p.loanIn){
     const offs=p.offers||[];
+    if(p.outDeal){
+      const d=p.outDeal,dc=CLUBBY[d.to],when=d.at?'en la jornada '+(d.at.week+1):'al abrirse el mercado';
+      h+=`<div class="subh">Salida acordada</div><div class="offer"><div class="offer-h" style="cursor:default">${dc?crestHTML(dc,36):''}<div><b>${esc(dc?dc.name:d.to)}</b><small>${d.kind==='loan'?'Cesión':'Traspaso'} · se marchará ${when}</small></div><span class="offer-amt">${d.kind==='sale'?fmtM(d.amt):Math.round((d.share==null?1:d.share)*100)+'%'}</span></div></div>`;
+    }
+    if(!mktOpen())h+=`<p class="pm-note">El mercado está cerrado (se abre${mktNext().label}). Si aceptas una oferta ahora, el jugador se irá en cuanto se abra.</p>`;
     h+=`<div class="subh">Ofertas recibidas</div>`;
     h+=offs.length?offs.map(o=>offerHTML(p,o)).join(''):!p.list?'<p class="pm-note">Pulsa «Ofrecer traspaso» para recibir ofertas.</p>':'<p class="pm-note">Todavía no hay ofertas. Irán llegando al terminar cada jornada.</p>';
   }
@@ -26552,7 +26811,7 @@ squad(){
   const ld=(t,p,v)=>`<div><i>${t}</i>${p?`<em>${v}</em><b>${esc(cardName(p.n))}</b>`:'<em>—</em><b>&nbsp;</b>'}</div>`;
   const leaders=st&&list.length?`<div class="lead3">${ld('Goleador',gS,gS&&gS.g)}${ld('Asistente',aS,aS&&aS.as)}${ld('Mejor nota',nS,nS&&ratOf(nS))}</div>`:'';
   const body=list.length?(st?`${leaders}<div class="card list">${th}${rows}</div>`:rows):empty;
-  return`<div class="sec-h"><h2>Plantilla</h2><span>GRL medio ${avg}, edad media ${age}</span></div>${seg}${head}${vseg}${sortBar}${body}${note}`;
+  return`<div class="sec-h"><h2>Plantilla</h2><span>GRL medio ${avg}, edad media ${age}</span></div>${seg}${S.mine?talksBanner():''}${head}${vseg}${sortBar}${body}${note}`;
 },
 tactics(){
   const t=me();if(!t.bench)t.bench=autoBench(t);
@@ -26598,6 +26857,7 @@ market(){
   if(!ui.mkt||typeof ui.mkt!=='object')ui.mkt=mktDefault();
   const f=ui.mkt;
   return`<div class="sec-h"><h2>Mercado</h2></div>
+  ${mktStatusHTML()}
   <div class="mkt-bud"><div class="mkt-bud-r"><span>Presupuesto para fichajes</span><b>${fmtM(t.budget)}</b></div><div class="mkt-bud-r"><span>Gasto en salarios</span><b>${fmtK(wageBill())} por semana</b></div></div>
   <div class="mkt-q"><input type="search" data-mktq="1" value="${esc(f.q||'')}" placeholder="Buscar jugador por nombre" aria-label="Buscar jugador por nombre" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" onkeydown="if(event.key==='Enter')this.blur()"></div>
   <div id="mkt-res">${mktResHTML()}</div>`;
@@ -27496,8 +27756,26 @@ const H={
   'pm-act'(){ui.pm.view='act';ui.pm.sub=null;ui.pm.cnt=null;renderPM()},
   'pm-back'(){ui.pm.view='info';ui.pm.sub=null;ui.pm.cnt=null;renderPM()},
   'pm-list'(){const e=toggleList(ui.pm.id);if(e)toast(e);renderPM();renderGame()},
+  'ptalk-open'(){const f=pmFind();if(!f)return;openSheet(talkSheetHTML(f.p))},
+  'ptalk-topic'(t){const f=pmFind();if(!f)return;openSheet(talkTopicHTML(f.p,t.dataset.k))},
+  'ptalk-back'(){const f=pmFind();if(!f)return;openSheet(talkSheetHTML(f.p))},
+  'ptalk-promise'(t){const f=pmFind();if(!f)return;const p=f.p;setPromise(p,t.dataset.k);p.mor=clamp(morOf(p)+8,0,100);news(`${p.n} queda tranquilo: le prometes que será ${t.dataset.k.toLowerCase()}.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-room-lead'(){const f=pmFind();if(!f)return;const p=f.p;me().players.forEach(x=>{x.mor=clamp(morOf(x)+2,0,100)});p.mor=clamp(morOf(p)+4,0,100);news(`${p.n} toma el mando del vestuario: el grupo sube de moral.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-room-strict'(){const f=pmFind();if(!f)return;const p=f.p;me().players.forEach(x=>{x.mor=clamp(morOf(x)-2,0,100)});p.mor=clamp(morOf(p)+6,0,100);news(`Exiges más al grupo a través de ${p.n}: tensión en el vestuario.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-calm'(){const f=pmFind();if(!f)return;const p=f.p;p.mor=clamp(morOf(p)+5,0,100);news(`${p.n} agradece la charla.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-harsh'(){const f=pmFind();if(!f)return;const p=f.p;if(isStarterRole(p.role||'')){p.mor=clamp(morOf(p)+3,0,100);news(`${p.n} acepta la exigencia.`)}else{p.mor=clamp(morOf(p)-6,0,100);news(`${p.n} no encaja bien la exigencia.`)}openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-stay'(){const f=pmFind();if(!f)return;const p=f.p;p.mor=clamp(morOf(p)+5,0,100);news(`${p.n} agradece que cuentes con él.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-leave'(){const f=pmFind();if(!f)return;const p=f.p;p.mor=clamp(morOf(p)-4,0,100);news(`${p.n} se queda con la duda tras la charla.`);closeSheet();renderPM();renderGame()},
+  'ptalk-claim'(t){const p=me().players.find(x=>x.id===t.dataset.id);const talk=(state.talks||[]).find(x=>x.pid===t.dataset.id);if(!p||!talk){closeSheet();renderGame();return}ui.talkPid=p.id;openSheet(talkClaimHTML(p,talk))},
+  'ptalk-resolve'(t){const id=ui.talkPid||(ui.pm&&ui.pm.id);const p=me().players.find(x=>x.id===id);const talk=(state.talks||[]).find(x=>x.pid===id);const k=t.dataset.k;if(!p||!talk){closeSheet();renderGame();return}
+    if(k==='accept'){setPromise(p,talk.role);p.promise.until=wkAbs()+5;p.mor=clamp(morOf(p)+6,0,100);news(`Le prometes minutos a ${p.n} y esta vez lo cumples.`)}
+    else if(k==='patience'){if(p.talkTries>=1){toast('Ya le pediste paciencia una vez: no cuela.');return}p.talkTries=1;p.promise={role:talk.role,w0:wkAbs(),ap0:p.ap||0,until:wkAbs()+4,tries:1,warn:0};p.mor=clamp(morOf(p)-6,0,100);news(`${p.n} te da otras cuatro jornadas.`)}
+    else{p.mor=clamp(morOf(p)-18,0,100);p.disc=(p.disc||0)+3;if(isStarterRole(talk.role))p.disc+=2;news(`${p.n} se queda muy tocado tras la charla.`)}
+    state.talks=(state.talks||[]).filter(x=>x.pid!==id);ui.talkPid=null;closeSheet();renderPM();renderGame()},
+  'ptalk-loan'(t){const p=me().players.find(x=>x.id===t.dataset.p)||squadFor(state.club).find(x=>x.id===t.dataset.p);const o=p&&(p.loanOffers||[]).find(x=>String(x.id)===String(t.dataset.o));if(!p||!o)return;ui.talkPid=p.id;openSheet(loanTalkHTML(p,o))},
+  'ptalk-offer'(t){const p=me().players.find(x=>x.id===t.dataset.p)||(squadFor(state.club).find(x=>x.id===t.dataset.p));const o=p&&(p.offers||[]).find(x=>String(x.id)===String(t.dataset.o));if(!p||!o)return;ui.talkPid=p.id;openSheet(offerTalkHTML(p,o))},
   'pm-cedible'(){const e=toggleLoanList(ui.pm.id);if(e)toast(e);renderPM();renderGame()},
-  'lo-acc'(t){const o=t.dataset.o,v=ui.pm.ls&&ui.pm.ls[o],e=acceptLoanOffer(t.dataset.p,o,v==null?null:100-v);if(e){toast(e);renderPM();return}toast('Cesión completada');closePlayer();renderGame()},
+  'lo-acc'(t){const o=t.dataset.o,v=ui.pm.ls&&ui.pm.ls[o],_pp=me().players.find(x=>x.id===t.dataset.p),_starter=_pp&&new Set(me().lineup||[]).has(_pp.id);const e=acceptLoanOffer(t.dataset.p,o,v==null?null:100-v);if(e){toast(e);renderPM();return}if(_pp){_pp.mor=clamp(morOf(_pp)+(_starter?-4:8),0,100);news(_starter?`${_pp.n} se marcha cedido: no le hace mucha gracia dejar el equipo.`:`${_pp.n} se marcha cedido para tener minutos.`)}toast('Cesión completada');closePlayer();renderGame()},
   'lo-rej'(t){rejectLoanOffer(t.dataset.p,t.dataset.o);renderPM();renderGame()},
   'pm-loan'(){ui.pm.sub='loan';ui.pm.cands=loanCandidates(ui.pm.id);renderPM()},
   'pm-rel'(){ui.pm.sub='release';renderPM()},
@@ -27507,6 +27785,7 @@ const H={
   'pm-rel-go'(){const e=releasePlayer(ui.pm.id);if(e){toast(e);return}toast('Jugador liberado');closePlayer();renderGame()},
   'pm-offer-other'(t){
     const f=pmFind();if(!f||!canOfferOther(f))return;
+    if(!mktOpen()){toast('El mercado está cerrado: se abre'+mktNext().label);return}
     const from=f.club,q=squadFor(from).find(x=>x.id===f.p.id)||f.p;
     if(q.loanIn){toast('Está cedido hasta el final de la temporada: no se puede fichar.');return}
     if(q.blk!=null&&q.blk<=mktWk()){delete q.blk;delete q.tries}
@@ -27515,7 +27794,7 @@ const H={
     ui.pm={id:q.id,club:null,view:'neg',sub:null,cnt:null,kind:t.dataset.k,fee:q.price,sal:q.wage,share:(t.dataset.k==='loan'&&affiliationWith(from)&&affiliationWith(from).loanFree)?0:100,res:null,prole:null};
     renderPM();
   },
-  'pm-neg'(t){const f=pmFind();if(!f)return;ui.pm.view='neg';ui.pm.kind=t.dataset.k;ui.pm.fee=f.p.price;ui.pm.sal=f.p.wage;ui.pm.share=(t.dataset.k==='loan'&&f.p.from&&affiliationWith(f.p.from)&&affiliationWith(f.p.from).loanFree)?0:100;ui.pm.res=null;ui.pm.prole=null;renderPM()},
+  'pm-neg'(t){const f=pmFind();if(!f)return;if(!f.p.free&&!mktOpen()){toast('El mercado está cerrado: se abre'+mktNext().label);return}ui.pm.view='neg';ui.pm.kind=t.dataset.k;ui.pm.fee=f.p.price;ui.pm.sal=f.p.wage;ui.pm.share=(t.dataset.k==='loan'&&f.p.from&&affiliationWith(f.p.from)&&affiliationWith(f.p.from).loanFree)?0:100;ui.pm.res=null;ui.pm.prole=null;renderPM()},
   'neg-role'(t){ui.pm.prole=t.dataset.r;ui.pm.res=null;renderPM()},
   'neg-accept'(){const r=ui.pm.res&&ui.pm.res.ctr;if(!r)return;if(r.fee!=null)ui.pm.fee=r.fee;if(r.sal!=null)ui.pm.sal=r.sal;if(r.share!=null)ui.pm.share=Math.round(r.share*100);H['neg-send']()},
   'set-main'(t){
@@ -27552,7 +27831,7 @@ const H={
     if(r.end){toast('Las negociaciones se han roto');closePlayer();renderGame();return}
     ui.pm.res=r;renderPM();renderGame();
   },
-  'pm-loan-to'(t){const e=loanOut(ui.pm.id,t.dataset.to);if(e){toast(e);return}toast('Cesión completada');closePlayer();renderGame()},
+  'pm-loan-to'(t){if(!mktOpen()){toast('El mercado está cerrado: se abre'+mktNext().label);return}const e=loanOut(ui.pm.id,t.dataset.to);if(e){toast(e);return}toast('Cesión completada');closePlayer();renderGame()},
   'pm-recall'(){const e=recallLoan(ui.pm.id);if(e){toast(e);return}toast('Jugador recuperado');closePlayer();renderGame()},
   'pm-move'(t){const e=moveFamily(ui.pm.id,t.dataset.fam);if(e){toast(e);return}toast('Movimiento realizado');renderPM();renderGame()},
   'of-acc'(t){const e=acceptOffer(t.dataset.p,t.dataset.o);if(e){toast(e);renderPM();return}toast('Traspaso completado');closePlayer();renderGame()},
@@ -27678,13 +27957,16 @@ const H={
     closeSheet();closeResPage();
     const tp=ui.trophyPending;ui.trophyPending=null;
     const inj=ui.injPending;ui.injPending=null;
+    const dep=ui.depPending;ui.depPending=null;
     const after=()=>{if(state.phase==='end')setTimeout(seasonStartSequence,350)};
-    const afterInj=()=>{if(tp)setTimeout(()=>openTrophyPop(tp.k,tp.name,after),350);else after()};
+    const afterDep=()=>{if(tp)setTimeout(()=>openTrophyPop(tp.k,tp.name,after),350);else after()};
+    const afterInj=()=>{if(dep&&dep.length)setTimeout(()=>departureSheet(dep,afterDep),350);else afterDep()};
     const cont=()=>{if(inj&&inj.length)setTimeout(()=>injurySheet(inj,afterInj),350);else afterInj()};
     if(famQueue.length){famAfter=cont;setTimeout(()=>famMoveSheet(famQueue.splice(0,famQueue.length)),350)}else cont();
   },
   'fam-ok'(){closeSheet();const f=famAfter;famAfter=null;if(f)setTimeout(f,200)},
   'inj-ok'(){closeSheet();const f=ui.injAfter;ui.injAfter=null;if(f)setTimeout(f,200)},
+  'dep-ok'(){closeSheet();const f=ui.depAfter;ui.depAfter=null;if(f)setTimeout(f,200)},
   'trophy-close'(){closeTrophyPop()},
   'season-summary'(){seasonSheet()},
   'ss-tab'(t){ui.ssTab=t.dataset.k;seasonSheet()},
@@ -27713,7 +27995,9 @@ const H={
       toast('Nueva temporada: '+state.season+(d?` · Prestigio ${repOf(state.club)-d}→${repOf(state.club)} (${d>0?'+':''}${d})`:''));
       genJobOffers();
       if(sl)sl.classList.remove('show');
-      setTimeout(offersSheet,350);
+      {const dep=ui.depPending;ui.depPending=null;
+       if(dep&&dep.length)setTimeout(()=>departureSheet(dep,offersSheet),350);
+       else setTimeout(offersSheet,350);}
     },30);
   },
   'formation-menu'(){ui.styleOpen=false;openSheet(formSheetHTML())},
