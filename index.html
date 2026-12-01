@@ -444,7 +444,8 @@ button.posc:hover{transform:translateY(-1px)}
 .pcs-c{padding:4px 6px;border-radius:9px;background:rgba(220,240,228,.07);font:500 11px var(--ui);color:var(--muted);white-space:nowrap}
 .pcs-c b{font:700 13px var(--display);color:var(--text,#e8f2ec)}.pcs-c.nt{background:rgba(240,190,70,.14);color:#f0be46}.pcs-c.nt b{color:#f0be46}
 .pc-right{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:8px;align-self:stretch;text-align:right}
-.pc-num{display:flex;gap:13px}
+.pc-num{display:flex;gap:22px}
+.pc-num>div{text-align:center;min-width:36px}.pc-num>div:last-child{padding-right:14px}   /* hueco para el +10 del POT, que crece hacia la derecha */
 .pc-num div{text-align:center;min-width:36px}
 .pc-num b{display:inline-block;font:800 27px/1 var(--display);letter-spacing:-.035em;color:var(--accent);text-shadow:0 0 14px rgba(159,230,189,.35)}
 .pc-num small{display:block;font-size:9px;color:var(--muted);margin-top:1px;letter-spacing:.06em}
@@ -696,7 +697,7 @@ button.foc.sel{opacity:1;background:var(--accent-soft);color:var(--accent);box-s
 .pm-nums small{display:block;font-size:12.5px;color:var(--muted);margin-bottom:2px}
 .pm-nums b{display:block;font:700 40px/1.05 var(--display);letter-spacing:-.03em;margin-bottom:8px}
 .pm-nums b.hi{color:var(--accent)}
-.dl{font:700 .42em var(--display);font-style:normal;letter-spacing:0;margin-left:5px;vertical-align:middle}
+.dl{font:700 .42em var(--display);font-style:normal;letter-spacing:0;margin-left:5px;vertical-align:middle;display:inline-block;min-width:3ch;text-align:left;font-variant-numeric:tabular-nums}
 .pc-quality{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .pc-quality>div{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
 .pc-quality small{font:600 8px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -707,10 +708,10 @@ button.foc.sel{opacity:1;background:var(--accent-soft);color:var(--accent);box-s
 /* el +1/−1 va como SUPERÍNDICE en la esquina superior derecha del propio número:
    posición absoluta respecto al número (inline-block), así no mueve nada */
 .pi-big b,.pi-a b,.pc-num b,.stc-r b{position:relative}
-.pi-big b .dl{position:absolute;top:-1px;right:-12px;margin:0;font-size:12px;line-height:1;letter-spacing:0}
-.pi-a b .dl{position:absolute;top:-1px;right:-10px;margin:0;font-size:9px;line-height:1;letter-spacing:0}
-.pc-num b .dl{position:absolute;top:-4px;right:-11px;margin:0;font-size:10px;line-height:1;letter-spacing:0}
-.stc-r b .dl{position:absolute;top:-3px;right:-10px;margin:0;font-size:9px;line-height:1;letter-spacing:0}
+.pi-big b .dl{position:absolute;top:-1px;left:100%;margin:0 0 0 2px;font-size:12px;line-height:1;letter-spacing:0;min-width:0}
+.pi-a b .dl{position:absolute;top:-1px;left:100%;margin:0 0 0 2px;font-size:9px;line-height:1;letter-spacing:0;min-width:0}
+.pc-num b .dl{position:absolute;top:-4px;left:100%;margin:0 0 0 2px;font-size:10px;line-height:1;letter-spacing:0;min-width:0}
+.stc-r b .dl{position:absolute;top:-3px;left:100%;margin:0 0 0 2px;font-size:9px;line-height:1;letter-spacing:0;min-width:0}
 .fmgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;margin:2px 0 8px}
 .fma{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 2px;border-bottom:1px solid var(--line);font-size:13px;min-width:0}
 .fma span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -797,7 +798,7 @@ button.foc.sel{opacity:1;background:var(--accent-soft);color:var(--accent);box-s
 .sortbar{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:4px}.sortbar button{flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font:600 12px var(--ui);color:var(--muted)}.sortbar button.on{background:var(--accent);color:#0c1a12;border-color:var(--accent)}
 .stcs{display:grid;gap:8px}.stc{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:rgba(220,240,228,.04)}
 .stc-h{display:flex;align-items:center;gap:10px}.stc-av{flex:0 0 42px;width:42px;height:42px;border-radius:11px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,var(--pc1,#1d2a24),var(--pc2,#0b1210));border:1px solid var(--line2)}.stc-av img,.stc-av svg,.stc-av .pfv-face{width:100%;height:100%;object-fit:cover;display:block}
-.stc-n{min-width:0;flex:1 1 auto}.stc-r{display:flex;gap:12px;margin-left:auto;flex:none}.stc-r>span{text-align:center}.stc-r b{display:inline-block;font:800 22px/1 var(--display);color:var(--accent)}.stc-r small{display:block;font:500 9.5px var(--ui);letter-spacing:.06em;color:var(--muted);margin-top:2px}
+.stc-n{min-width:0;flex:1 1 auto}.stc-r{display:flex;gap:22px;margin-left:auto;flex:none}.stc-r>span:last-child{padding-right:13px}.stc-r>span{text-align:center}.stc-r b{display:inline-block;font:800 22px/1 var(--display);color:var(--accent)}.stc-r small{display:block;font:500 9.5px var(--ui);letter-spacing:.06em;color:var(--muted);margin-top:2px}
 .stc-n{min-width:0}.stc-n b{display:block;font:700 15px var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stc-n small{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden}
 .stc-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 4px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
 .stc-g small{display:block;font:500 10.5px var(--ui);color:var(--dim)}.stc-g b{display:block;font:700 15px var(--display);margin-top:1px}
@@ -14800,7 +14801,7 @@ function simularPartidoRapido(m){return simMatch(m)}
 /* taquilla de un partido en casa: junta lo que antes eran TV+comercial+taquilla en un único concepto, para que
    las finanzas sean fáciles de seguir: solo entra dinero cuando juegas en casa (liga o copa), según tu reputación
    y el tamaño real de tu club; nada de TV ni "comercial" por separado ni mantenimiento semanal. */
-const gateIncome=id=>{const c=CLUBBY[id];const base=Math.min(70,.00056*Math.pow(1.12,repOf(id))+budgetFor(c)*.07);return base*(1+(zoneLevel(id)-1)*.05)};
+const gateIncome=id=>{const c=CLUBBY[id];const base=Math.min(70,.00056*Math.pow(1.12,repOf(id))+budgetFor(c)*.07);return base*(1+(zoneLevel(id)-1)*.06)};
 /* finanzas semanales de un club de tu liga: taquilla (solo en casa) menos nómina. Nada más: así la economía
    es fácil de seguir y solo se mueve por partidos en casa, fichajes/ventas y premios. */
 function weekFinance(id,home){
@@ -17249,10 +17250,15 @@ function trainBonus(id,a,r){
   const fb=(trainLevel(id)-1)/14;
   return a<=24?Math.floor(r()*(1+fb*2)):a<=29?(r()<fb*.5?1:0):(a>=31&&r()<fb*.35?1:0);
 }
-const facCostBase=L=>L<10?r1(1.25+.14*L*L):r1(2.5+L*L*.28),facWeeksBase=L=>10+Math.round(L);
+/* El coste va en "años de presupuesto", no en millones absolutos: un club de Ligue 3 no puede pagar 1,4 M€
+   por subir un nivel (su presupuesto es de 0,4), y un grande pagaba lo mismo por algo que le renta 20 veces más.
+   facScale() lo ajusta a la caja del club (raíz del presupuesto) y la curva es exponencial suave: antes había
+   un salto de 12,6 a 30,5 M€ al pasar del nivel 9 al 10. */
+const facScale=id=>{const c=CLUBBY[id]||{id,rep:repOf(id),div:1};return clamp(Math.sqrt(budgetFor(c)/16),.15,3)};
+const facCostBase=L=>r1(.9*Math.pow(1.30,L)),facWeeksBase=L=>9+Math.round(L*.9);
 /* la zona del club sale más barata y rápida que entrenamiento/cantera, sobre todo en los primeros niveles */
-const facCostZone=L=>r1(.6+L*L*.15),facWeeksZone=L=>6+Math.round(L*.8);
-const facCost=(k,L)=>k==='zone'?facCostZone(L):facCostBase(L);
+const facCostZone=L=>r1(.45*Math.pow(1.26,L)),facWeeksZone=L=>6+Math.round(L*.8);
+const facCost=(k,L)=>r1((k==='zone'?facCostZone(L):facCostBase(L))*facScale(state.club));
 const facWeeks=(k,L)=>k==='zone'?facWeeksZone(L):facWeeksBase(L);
 /* ============ INSTALACIONES ============ */
 function initFacilities(){
@@ -17736,7 +17742,7 @@ function progressTick(r){
     if(p.pot0==null)p.pot0=pot;
     const perf=played?rt/ap-((p.pos==='GK'?5.8:6.2)+(p.ovr-70)*.012):0;
     const fb=(trainLevel(tid)-1)/14;
-    let up=AGE_UP(a)+(a<=24?fb*.10:a<=29?fb*.03:0),dn=AGE_DN(a);
+    let up=AGE_UP(a)+(a<=24?fb*.10:a<=29?fb*.03:0),dn=AGE_DN(a)*(1-fb*.35);   /* mejor instalación = menos desgaste en veteranos */
     if(a<=24){if(p.ovr>=pot)up*=.35;else if(pot-p.ovr>=4)up*=1.3}
     else if(p.ovr>=pot&&a<=27)up*=.35;
     if(!played)up*=.6;
@@ -27423,7 +27429,7 @@ const H={
   'fac-sel'(t){ui.facSel=t.dataset.k;renderGame()},
   'fac-info'(t){
     const k=t.dataset.k,L=state.fac[k];
-    const eff=k==='train'?`Desarrollo: los jóvenes crecen más y los veteranos pierden nivel más despacio (+${Math.round((L-1)/14*100)} % de efecto).`:k==='zone'?`Sube un 5 % la taquilla de cada partido en casa por cada nivel por encima del 1 (ahora +${(L-1)*5}%).`:`Cada ${ACAD_EVERY} jornadas llegan ${2+Math.floor(L/5)} juveniles. Cuanto más nivel, mejores GRL y potenciales.`;
+    const eff=k==='train'?`Desarrollo: los jóvenes progresan más rápido y los veteranos pierden nivel más despacio (+${Math.round((L-1)/14*100)} % de efecto). Con el nivel 15 un juvenil sube de GRL unas 5 veces más que con el 1.`:k==='zone'?`Sube un 6 % la taquilla de cada partido en casa por cada nivel por encima del 1 (ahora +${(L-1)*6}%).`:`Cada ${ACAD_EVERY} jornadas llega una hornada de 2 juveniles. Cuanto más nivel, mejor sale la hornada: suben tanto el GRL de salida como el potencial.`;
     openInfo(FAC_NAME[k],`<p>${eff}</p>`);
   },
   'pt-info'(){openInfo('Aprender posiciones','<p>Con más nivel de instalaciones hay más plazas y se tarda menos. Mientras aprende, el jugador entrena los atributos de esa posición.</p>')},
