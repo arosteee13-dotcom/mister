@@ -2881,7 +2881,7 @@ const PLAYABLE=['ES','EN','IT','DE','FR','PT','NL','BE','AT','DK','NO','PL','IE'
 function captureLeagueConfig(){
   const cfg={};
   PLAYABLE.forEach(co=>{
-    const ds=[...new Set(CLUBS.filter(c=>c.co===co).map(c=>c.div||1))].sort((a,b)=>a-b);
+    const ds=[...new Set(CLUBS.filter(c=>c.co===co&&(c.div||1)<90).map(c=>c.div||1))].sort((a,b)=>a-b);
     if(ds.length)cfg[co]=ds;
   });
   return cfg;
@@ -2938,6 +2938,9 @@ function gamePlayable(){
 }
 function isLeagueEnabled(co,d){
   d=d||1;
+  /* divisiones 90+ = clubes históricos que solo existen para el palmarés (p. ej. ACAJ/CRET de la Ligue 3):
+     no son ligas ni deben colarse en la lista de divisiones jugables de un país. */
+  if(d>=90)return false;
   /* Liga II de Rumanía: existen clubes con esta división (filiales, cedidos, históricos del palmarés),
      pero no es una liga simulada todavía, así que no debe poder elegirse ni aparecer como jugable. */
   if(co==='RO'&&d===2)return false;
@@ -2945,6 +2948,8 @@ function isLeagueEnabled(co,d){
   if(co==='CZ'&&d===2)return false;
   /* Série B se usa como destino de descenso, pero todavía no se simula: no debe crear una liga vacía. */
   if(co==='BR'&&d===2)return false;
+  /* National 1 (cuarta división francesa): existe como pool de ascenso de la Ligue 3, pero no se simula. */
+  if(co==='FR'&&d===4)return false;
   /* National League de Inglaterra (5a división): clubes y escudos ya cargados para el mapa/catálogo,
      pero todavía sin motor de competición (calendario, tabla, ascensos) -> no jugable por ahora. */
   if(!state||!state.leagueConfig)return true;
@@ -2983,7 +2988,7 @@ const COUNTRIES={
   NL:{name:'Países Bajos',league:'Eredivisie',divs:['Eredivisie','Keuken Kampioen Divisie'],pin:[5.3,52.1],polys:[NETHERLANDS]},
    TR:{name:'Turquía',league:'Süper Lig',divs:['Süper Lig','1. Lig'],pin:[32.9,39.9],polys:[TURKEY]},
    PT:{name:'Portugal',league:'Liga Portugal',divs:['Liga Portugal','Liga Portugal 2'],pin:[-8,39.6],polys:[PORTUGAL],inset:MADEIRA_AZORES},
-   FR:{name:'Francia',league:'Ligue 1',divs:['Ligue 1','Ligue 2'],pin:[2.4,46.8],polys:[FRANCE,CORSICA]},
+   FR:{name:'Francia',league:'Ligue 1',divs:['Ligue 1','Ligue 2','Ligue 3'],pin:[2.4,46.8],polys:[FRANCE,CORSICA]},
    RU:{name:'Rusia',league:'Premier Liga',divs:['Premier Liga','1. Division'],pin:[40,54],polys:[RUSSIA_EU,KALININGRAD,RUSSIA_SAKHALIN,RUSSIA_NOVAYA1,RUSSIA_NOVAYA2,RUSSIA_SEVERNAYA,RUSSIA_NEWSIB]},
    AR:{name:'Argentina',league:'Liga Profesional de Fútbol',divs:['Liga Profesional de Fútbol'],pin:[-64,-38],polys:[ARGENTINA,ARGENTINA_TDF]},
    MX:{name:'México',league:'Liga MX',divs:['Liga MX'],pin:[-102,23.6],polys:[MEXICO]},
@@ -3025,7 +3030,7 @@ Object.assign(COUNTRIES,{
   CN:{name:'China',league:'Chinese Super League',divs:['Chinese Super League'],pin:[104,35],polys:[CHINA,HAINAN]},
   IN:{name:'India',league:'Indian Super League',divs:['Indian Super League'],pin:[79,22],polys:[INDIA]}
 });
-function divName(co,d){if(fictOn())return fictLeague(co,d);if(co==='FO'&&d===2)return'1. deild';if(co==='IS'&&d===2)return'1. deild karla';if(co==='BR'&&d===2)return'Brasileirão Série B';if(co==='LV'&&d===2)return'Pirma Liga';if(co==='LV'&&d===3)return'Otra Liga';const C=COUNTRIES[co];const groups=DIV_GROUPS[co]||[];for(const grp of groups){const s=grp.subs.find(x=>x[0]===d);if(s)return grp.label+' ('+s[1]+')'}if(d===2)return{AD:'Segona Divisió',FR:'Ligue 2',AT:'2. Liga',BE:'Challenger Pro League',DK:'NordicBet Liga',NO:'OBOS-ligaen',PL:'Betclic 1 Liga',GR:'Super League 2'}[co]||(C&&C.divs[1])||'Categoría inferior';return (C&&C.divs[(d||1)-1])||'Categoría inferior'}
+function divName(co,d){if(fictOn())return fictLeague(co,d);if(co==='FO'&&d===2)return'1. deild';if(co==='IS'&&d===2)return'1. deild karla';if(co==='BR'&&d===2)return'Brasileirão Série B';if(co==='LV'&&d===2)return'Pirma Liga';if(co==='LV'&&d===3)return'Otra Liga';if(co==='FR'&&d===4)return'National 1';const C=COUNTRIES[co];const groups=DIV_GROUPS[co]||[];for(const grp of groups){const s=grp.subs.find(x=>x[0]===d);if(s)return grp.label+' ('+s[1]+')'}if(d===2)return{AD:'Segona Divisió',FR:'Ligue 2',AT:'2. Liga',BE:'Challenger Pro League',DK:'NordicBet Liga',NO:'OBOS-ligaen',PL:'Betclic 1 Liga',GR:'Super League 2'}[co]||(C&&C.divs[1])||'Categoría inferior';return (C&&C.divs[(d||1)-1])||'Categoría inferior'}
 function leagueClubs(co,d){d=d||1;if(!isLeagueEnabled(co,d))return [];const k=co+d;const frozen=state&&state.leagueTeams&&state.leagueTeams[k];
   let r=CLUBS.filter(c=>c.co===co&&c.div===d&&(!frozen||frozen.includes(c.id)));
   /* el club del usuario siempre pertenece a la división en la que compite (aunque ascienda o descienda de categoría) */
@@ -5493,6 +5498,8 @@ const REAL_LOANS=[
  ['Goduine Koyalipou','LEN','KVK',1,'Rotación'],
  ['Gabin Capuano','LEN','QRM',1,'Rotación'],
  ['Ilan Ducourtioux','LEN','LPE',1,'Rotación'],
+ ['Salif Lebouath','VALE','LPE',1,'Rotación',['Salif Lebouath','DF',2001,'FR',45,null,0.101,null,'LD']],
+ ['Julien Jacquat','LPE','ANDZ',1,'Rotación'],
  ['Samuel Dié','LEN','CAN',1,'Rotación'],
  ['Rafael Fernandes','LIL','MAR',1,'Rotación'],
  ['Ignacio Miramón','LIL','GIM',1,'Rotación'],
@@ -5504,6 +5511,12 @@ const REAL_LOANS=[
  ['Isak Jensen','AZA','LOR',1,'Rotación',['Isak Jensen','FW',2004,'DK',72,81,5.5,11,'EI/ED/MI/MD']],
  ['Jérémy Hatchi','LOR','MTPL',1,'Rotación'],
  ['Enzo Genton','LOR','AMS',1,'Rotación'],
+ ['Marvin Adélaïde','AMS','P13',1,'Rotación'],
+ ['Peterson Paul','AMS','FUR',1,'Rotación',['Peterson Paul','FW',2006,'FR',51,null,0.047,null,'EI/DC']],
+ ['Nabil Homssa','MTPL','CON',1,'Rotación'],
+ ['Lucas Rosier','REN','CON',1,'Rotación'],
+ ['Mathéo Ntumi','CON','DINL',1,'Rotación'],
+
  ['Thilo Kehrer','ASM','AJA',1,'Rotación'],
  ['Yann Lienard','ASM','CBR',1,'Rotación'],
  ['Lucas Michal','ASM','CBR',1,'Rotación'],
@@ -5516,9 +5529,16 @@ const REAL_LOANS=[
   ['E. Bruchez','LSNE','YVER',1,'Rotación',['E. Bruchez','MD',2008,'CH',43,46,0.222,0.7,'MC/MCD']],
  ['E. Raheriniaina','PFC','NANC',1,'Rotación'],
  ['Hamidou Makalou','SBR','BAS',1,'Rotación'],
+ ['Théo De Percin','AUX','BAS',1,'Rotación'],
+ ['Cléo Mélières','METZ','BAS',1,'Rotación',['Cléo Mélières','LD',2005,'FR',42,null,0.07,null,'LD/MD']],
+ ['Exauce Boula','BOUL','BGP',1,'Rotación',['Exauce Boula','FW',2002,'CD',53,null,0.511,null,'EI/DC']],
+ ['Samuel Dié','LEN','CAN',1,'Rotación'],
  ['Charlie Cresswell','TOU','REN',1,'Rotación',['Charlie Cresswell','DF',2003,'EN',78,83,19.5,22,'DFC']],
  ['Alidu Seidu','REN','NCE',1,'Rotación'],
  ['Mathys Silistrie','REN','QRM',1,'Rotación'],
+ ['Enzo Montet','LAVA','THI',1,'Rotación',['Enzo Montet','MD',2003,'FR',55,null,0.269,null,'MCD/MC']],
+ ['Junior Ndiaye Billong','MTPL','VALE',1,'Rotación',['Junior Ndiaye Billong','FW',2005,'AE',59,null,0.607,null,'DC/EI']],
+ ['Maedine Makhloufi','DNKQ','VILF',1,'Rotación'],
  ['Nordan Mukiele','REN','MTPL',1,'Rotación'],
  ['Lucas Rosier','REN','CON',1,'Rotación'],
  ['Conrad Harder','RBL','STR',1,'Rotación'],
@@ -5532,6 +5552,9 @@ const REAL_LOANS=[
  ['Idrissa Sabaly','STR','REDS',1,'Rotación'],
  ['Mathis Saka','TOU','RODZ',1,'Rotación'],
  ['Ylies Aradj','TOU','AUB',1,'Rotación'],
+ ['Ibrahima Diakite','GUIN','AUB',1,'Rotación',['Ibrahima Diakite','MD',2007,'FR',46,null,0.125,null,'MCD/MI']],
+ ['Zaid Seha','DNKQ','AUB',1,'Rotación',['Zaid Seha','FW',2007,'FR',45,null,0.113,null,'ED/DC']],
+ ['Julien Vetro','SOCH','AUB',1,'Rotación'],
  ['Gustaf Nilsson','BRU','BSC',1,'Rotación'],
  ['Rodrigo Becão','FEN','RODM',1,'Rotación'],
  ['Çağrı Fedai','FENR','KUT',1,'Rotación'],
@@ -8947,8 +8970,95 @@ const budgetFor=c=>{
   const base=BASE_BUDGET(c),factor=Math.pow(1.1,repOf(c.id)-c.rep);
   return clamp(Math.round(base*factor*1000)/1000,.04,300);
 };
+/* ===================== fuerza real del club y objetivos con sentido ===================== */
+/* La fuerza se mide con la media de GRL del mejor once (no con la reputación): así el dominador de una liga
+   y su perseguidor no reciben el mismo objetivo si les separan muchos puntos de nivel. */
+let STRV=0,_STRC={v:-1,map:{}};
+function squadStrength(id){
+  if(_STRC.v!==STRV||_STRC.s!==(state&&state.season))_STRC={v:STRV,s:state&&state.season,map:{}};
+  if(_STRC.map[id]!=null)return _STRC.map[id];
+  let v=null,t=state&&state.teams&&state.teams[id];
+  if(t&&t.players&&t.players.length>=11)v=t.players.map(p=>p.ovr||40).sort((a,b)=>b-a).slice(0,11).reduce((s,x)=>s+x,0)/11;
+  else{const rows=REAL_DB&&REAL_DB[id];
+    if(rows&&rows.length>=11)v=rows.map(r=>r[4]||40).sort((a,b)=>b-a).slice(0,11).reduce((s,x)=>s+x,0)/11;}
+  if(v==null)v=Math.round(28+repOf(id)*.65);   /* club generado: estimación desde su reputación */
+  _STRC.map[id]=v;return v;
+}
+function divNow(id){return(state&&state.divs&&state.divs[id]!=null)?state.divs[id]:(CLUBBY[id]?CLUBBY[id].div:1)}
+/* cierra la temporada: guarda el puesto final de cada club y cuenta años seguidos en la misma división */
+function captureSeasonEnd(){
+  if(!state)return;
+  const fin={},put=L=>{try{if(!L||!L.tb)return;sortTable(L.tb).forEach((r,i)=>{if(r&&r.id)fin[r.id]=i+1})}catch(e){}};
+  gamePlayable().forEach(co=>{for(let d=1;d<=8;d++)put(leagueData(co+d))});
+  try{Object.keys(state.leagueTeams||{}).forEach(k=>put(state.leagueTeams[k]))}catch(e){}
+  if(state.table&&state.club){try{sortTable(state.table).forEach((r,i)=>{if(r&&r.id)fin[r.id]=i+1})}catch(e){}}
+  state.finishPrev=state.finish||{};state.finish=fin;
+  const dy=state.divYears=state.divYears||{},od=state.objDivs||{};
+  CLUBS.forEach(c=>{const d=divNow(c.id);if(d<1||d>8)return;const old=od[c.id]!=null?od[c.id]:d;dy[c.id]=(d===old)?((dy[c.id]||8)+1):1});
+}
+/* fija los objetivos de todos los clubes al arrancar la temporada: no cambian a mitad de año */
+function buildObjectives(){
+  if(!state)return;
+  state.objSnap={s:state.season,map:{}};   /* se rellena al consultar cada club: fijo durante la temporada y barato de guardar */
+  state.objDivs={};CLUBS.forEach(c=>{const d=divNow(c.id);if(d>=1&&d<=8)state.objDivs[c.id]=d});
+}
+function objectiveRank(id){
+  const c=CLUBBY[id]||{},d=divNow(id);
+  const list=CLUBS.filter(x=>x.co===c.co&&divNow(x.id)===d&&d>=1&&d<=8);   /* solo ligas de verdad (nada de div 99/pools) */
+  const n=list.length||1;
+  const arr=list.map(x=>({id:x.id,s:squadStrength(x.id)})).sort((a,b)=>b.s-a.s);
+  if(!list.length)return {rank:1,n:1,tier:null,fresh:false,gap:0};   /* sin liga jugable */
+  const i=arr.findIndex(x=>x.id===id),posRank=i>=0?i+1:n;
+  const sMax=arr.length?arr[0].s:55,sMin=arr.length?arr[arr.length-1].s:40;
+  const sy=i>=0?arr[i].s:sMin,gap=sMax-sy;
+  /* dos clubes con menos de 0,4 GRL de diferencia cuentan como el mismo puesto: así el objetivo no cambia
+     por un decimal de la media del once */
+  let rank=posRank;
+  if(i>=0){const lim=sy+.4;let k=0;for(const a of arr)if(a.s>lim)k++;rank=k+1}
+  const rankT=rank;
+  /* ambición por distancia en puntos de GRL al mejor y por puesto: el dominador claro pide título, el que
+     está a un paso pide luchar por él, y el resto baja de Europa a zona media y a salvación. */
+  let st;
+  if(rankT===1)st=0;                                        /* solo el mejor de la liga tiene que ganarla */
+  else if((rankT<=3&&gap<=12)||(gap<=5&&rankT<=5))st=1;
+  else if(rankT<=Math.min(7,Math.max(4,Math.ceil(n*.4)))||gap<=8)st=2;
+  else if(gap<=21)st=3;
+  else st=4;
+  if(posRank>=n-2)st=4;else if(posRank>=n-5)st=Math.max(st,3);   /* los de abajo, a salvarse */
+  const lp=(state&&state.finish&&state.finish[id])||0,lp2=(state&&state.finishPrev&&state.finishPrev[id])||0;
+  let ht=st;
+  if(lp){const avg=lp*.7+(lp2||lp)*.3;
+    ht=avg<=3?0:avg<=6?1:avg<=Math.ceil(n*.55)?2:avg<=Math.max(4,n-4)?3:4;}
+  let tier=Math.round(st*.7+ht*.3);
+  /* el historial reciente manda: tras dos años en la parte baja no se pide Europa ni el título */
+  if(ht>=4)tier=4;else if(ht>=3)tier=Math.max(tier,3);
+  const dy=(state&&state.divYears&&state.divYears[id])||8,od=state&&state.objDivs&&state.objDivs[id];
+  const fresh=od!=null&&d<od;
+  if(fresh)tier=4;else if(dy===1)tier=4;else if(dy===2)tier=Math.max(tier,3);
+  return {rank:posRank,n,tier,fresh,gap};   /* las tablas de cada liga usan el puesto real, no el tolerante */
+}
 function objective(id){
-  const c=CLUBBY[id],list=CLUBS.filter(x=>gameClub(x)&&x.co===c.co&&x.div===c.div).sort((a,b)=>repOf(b.id)-repOf(a.id)),n=list.length||1,rank=list.findIndex(x=>x.id===id)+1||n;
+  const snap=state&&state.objSnap;
+  if(snap&&snap.s===state.season){if(snap.map[id])return snap.map[id];const v=computeObjective(id);snap.map[id]=v;return v;}
+  return computeObjective(id);
+}
+function computeObjective(id){
+  const c=CLUBBY[id];
+  const ob=objectiveRank(id),n=ob.n,rank=ob.rank;
+  if(ob.tier==null){   /* club sin liga jugable (histórico, div 99): criterio por reputación de siempre */
+    const L=CLUBS.filter(x=>x.co===c.co&&x.div===c.div).sort((a,b)=>repOf(b.id)-repOf(a.id));
+    return L.length&&L[0].id===id?'Ganar la Liga':'Permanencia';
+  }
+  if(divNow(id)===1){
+    if(ob.tier===0)return'Ganar la Liga';
+    if(ob.tier===1)return'Luchar por el título y jugar la Champions';
+    if(ob.tier===2)return'Clasificar para competición europea';
+    if(ob.tier===3)return'Terminar en la zona media de la tabla';
+    return'Evitar el descenso';
+  }
+  if(ob.fresh)return'Evitar el descenso';
+  if(ob.tier>=4)return'Evitar el descenso';   /* temporada de sufrimiento: no se le pide más */
+  if(ob.tier>=3)return'Permanencia';          /* ni ascensos ni playoff si no está para eso */
   if(c.co==='PL'&&c.div===2)return rank<=2?'Ascenso directo':rank<=6?'Clasificar al playoff de ascenso':rank<=15?'Permanencia':'Evitar el descenso';
   if(c.co==='PL'&&c.div===3)return rank<=2?'Ascenso directo':rank<=6?'Clasificar al playoff de ascenso':rank<=12?'Permanencia':'Evitar el descenso';
   if(c.co==='PL'&&c.div>=4&&c.div<=7)return rank<=1?'Ascender a la Betclic 2 Liga':rank<=2?'Clasificar al playoff de ascenso':'Permanencia';
@@ -8975,6 +9085,8 @@ function objective(id){
   if(c.co==='BY'&&c.div===2)return rank<=2?'Ascenso directo a la Vysheyshaya':rank===3?'Playoff de ascenso':rank<=16?'Permanencia':'Evitar el descenso';
   if(c.co==='QA'&&c.div===2)return rank<=1?'Ascenso directo a la Qatar Stars League':rank<=2?'Playoff de ascenso':'Permanencia (sin descenso)';
   if(c.co==='QA')return rank<=1?'Ganar la Liga':rank<=2?'Clasificar a la AFC Champions League Two':rank<=4?'Clasificar a la Qatar Cup':'Permanencia (sin descenso)';
+  if(c.co==='FR'&&c.div===3)return rank<=2?'Ascenso directo a la Ligue 2':rank<=6?'Clasificar al playoff de ascenso':rank<=15?'Permanencia':'Evitar el descenso';
+  if(c.co==='FR'&&c.div===2)return rank<=2?'Ascenso directo a la Ligue 1':rank<=Math.ceil(n*.4)?'Clasificar a Playoffs de Ascenso':rank<=16?'Permanencia':'Evitar el descenso';
   if(c.div===2)return rank<=2?'Ascenso directo':rank<=Math.ceil(n*.4)?'Clasificar a Playoffs de Ascenso':'Terminar en la zona media de la tabla';
   if(c.co==='EN'&&c.div===3)return rank<=2?'Ascenso directo':rank<=6?'Clasificar al playoff de ascenso':rank<=20?'Permanencia':'Evitar el descenso';
   if(c.co==='EN'&&c.div===4)return rank<=3?'Ascenso directo':rank<=7?'Clasificar al playoff de ascenso':rank<=22?'Permanencia':'Evitar el descenso';
@@ -8999,6 +9111,7 @@ function boardTarget(id){
   const n=(typeof leagueClubs==='function'?leagueClubs(c.co,c.div).length:0)||CLUBS.filter(x=>gameClub(x)&&x.co===c.co&&x.div===c.div).length||1;
   const txt=objective(id),cap=v=>Math.max(1,Math.min(n,v));
   if(/^Ganar/.test(txt))return 1;
+  if(/^Luchar por el título/.test(txt))return cap(2);
   if(/^Ascenso directo|^Ascender/.test(txt))return 2;
   if(/Evitar el play-off de descenso|Playoff de permanencia/.test(txt))return cap(n-5);
   if(/Evitar el descenso/.test(txt))return cap(n-4);
@@ -15018,6 +15131,9 @@ function* newGameGen(slot,clubId){
   if(arInit)arInitState(arInit);
   if(mxInit)mxInitState(mxInit);
   seedRealAffiliations();
+  state.finish={};state.finishPrev={};state.objSnap=null;
+  state.divYears={};state.objDivs={};
+  CLUBS.forEach(c=>{state.divYears[c.id]=8;state.objDivs[c.id]=divNow(c.id)});
   news(`La directiva de ${club.name} te presenta como nuevo míster. Objetivo: ${objective(clubId)}.`);
   for(const f of initWorldGen())yield {p:.15+.6*f,t:'Creando competiciones…'};
   initFam();initFacilities();
@@ -15029,6 +15145,7 @@ function* newGameGen(slot,clubId){
   state.market=genMarket();
   seedRealFreeAgents();
   archiveSquads();
+  buildObjectives();   /* objetivos definitivos, ya con las plantillas y el mercado de arranque */
   GEN_LIVE=true;
   yield {p:1,t:'Listo'};
 }
@@ -15192,6 +15309,25 @@ function planPlayoffs(){
       let up=l2&&l2.tb?sortTable(l2.tb).map(r=>r.id).filter(id=>!isB(id)&&!down.includes(id)).slice(0,2):[];
       if(up.length<2){const pool=CLUBS.filter(c=>c.co==='IS'&&c.div===2&&!isB(c.id)&&!down.includes(c.id)).sort((a,b)=>(b.rep||0)-(a.rep||0)||a.id.localeCompare(b.id));up=pool.slice(0,2).map(c=>c.id)}
       po.dir.IS={up,down};
+      return;
+    }
+    if(co==='FR'){
+      /* Ligue 1, Ligue 2 y Ligue 3. L1: bajan los 2 últimos y el 16º juega la promoción a doble partido
+         contra el 3º de la Ligue 2. L2: bajan los 2 últimos y el 16º se la juega contra el ganador del
+         playoff de la Ligue 3. L3: suben los 2 primeros y el playoff 3º-6º (semifinales y final a partido
+         único, en casa del mejor clasificado); su ganador disputa la promoción a doble partido contra el
+         16º de la Ligue 2. Los 3 últimos de la Ligue 3 bajan al National 1 (pool de clubes, no simulado). */
+      const s1=poOrder(co,1),s2=poOrder(co,2),s3=poOrder(co,3);
+      const e2=s2.filter(id=>!isB(id)),e3=s3.filter(id=>!isB(id));
+      po.dir.FR={up:e2.slice(0,2),down:s1.slice(-2)};
+      if(s1[15]&&e2[2])po.items.push({co:'FR1PO',kind:'rel',seeds:[s1[15],e2[2]],alive:[s1[15],e2[2]],rounds:[],winner:null});
+      const seeds=e3.slice(2,6);
+      po.fr2={up:e3.slice(0,2),down:s2.slice(-2),d16:s2[15]};
+      po.fr3={up:[],down:s3.slice(-3)};
+      if(seeds.length===4){
+        po.items.push({co:'FR3PO',kind:'promo',seeds,alive:seeds.slice(),rounds:[],winner:null,single:true,homeBetter:true,pens:true});
+        po.items.push({co:'FR3FPO',kind:'rel',seeds:[],alive:[],rounds:[],winner:null,pending:true});
+      }
       return;
     }
     const s1=poOrder(co,1),s2=poOrder(co,2),elig=s2.filter(id=>!isB(id)),n1=s1.length,n2=s2.length;
@@ -15644,6 +15780,12 @@ function poFinish(){
       po.items.filter(x=>x.co==='UA').forEach(x=>{if(x.winner===x.seeds[1]){up.push(x.seeds[1]);down.push(x.seeds[0])}});
       po.res[co]={up,down};return;
     }
+    if(co==='FR'){
+      const up=d.up.slice(),down=d.down.slice();
+      const it1=po.items.find(x=>x.co==='FR1PO');
+      if(it1&&it1.winner&&it1.seeds&&it1.winner!==it1.seeds[0]){up.push(it1.winner);down.push(it1.seeds[0])}
+      balanceUpDown(up,down);po.res.FR={up,down};return;
+    }
     if(it){
       if(it.kind==='promo'||it.kind==='plpo'||it.kind==='trpo'){if(it.winner)up.push(it.winner)}
       else if(it.winner!==it.seeds[0]){up.push(it.winner);down.push(it.seeds[0])}
@@ -15651,6 +15793,22 @@ function poFinish(){
     balanceUpDown(up,down);
     po.res[co]={up,down};
   });
+  /* Francia: Ligue 2 ↔ Ligue 3 (2 ascensos directos + el ganador del playoff 3º-6º, que se juega la última
+     plaza contra el 16º de la Ligue 2) y Ligue 3 ↔ National 1 (los 3 últimos bajan y el pool de aspirantes
+     sube tantas plazas como plazas pierde la Ligue 3 hacia arriba). */
+  const fr2=po.fr2;
+  if(fr2){
+    const up=fr2.up.slice(),down=fr2.down.slice();
+    const f=po.items.find(x=>x.co==='FR3FPO');
+    if(f&&f.winner&&f.seeds&&f.winner!==f.seeds[0]){up.push(f.winner);down.push(fr2.d16)}
+    balanceUpDown(up,down);
+    fr2.up=up;fr2.down=down;
+    const fr3=po.fr3||{up:[],down:[]};
+    const pool=CLUBS.filter(c=>c.co==='FR'&&c.div===4&&!isB(c.id)&&!fr3.down.includes(c.id))
+      .sort((a,b)=>(b.rep||0)-(a.rep||0)||a.id.localeCompare(b.id));
+    fr3.up=pool.slice(0,fr3.down.length).map(c=>c.id);
+    po.fr3=fr3;
+  }
   const lv2=po.lv2;
   if(lv2){
     const it=po.items.find(x=>x.co==='LV2PO'),up=lv2.up.slice(),down=lv2.down.slice();
@@ -15800,7 +15958,7 @@ function poAdvance(){
     if(it.single){
       if(R.done)return;
       R.ties.forEach(t=>{poSimLeg(t,0,it.homeBetter);if(t.a===me||t.b===me)mine.push({it,R,t,leg:0})});
-      R.ties.forEach(t=>{const L=t.l[0];t.w=L.hg>L.ag?t.b:(L.ag>L.hg?t.a:(it.betterOnDraw?t.a:(Math.random()<.5?t.a:t.b)))});
+      R.ties.forEach(t=>{const L=t.l[0];t.w=L.hg>L.ag?t.b:(L.ag>L.hg?t.a:(it.betterOnDraw?t.a:(it.pens?(Math.random()<.5+(virt(t.a).ovr-virt(t.b).ovr)*.004?t.a:t.b):(Math.random()<.5?t.a:t.b))))});
       R.done=true;
       const ws=new Set(R.ties.map(t=>t.w).concat(R.byes));it.alive=it.seeds.filter(id=>ws.has(id));
       if(it.alive.length===1)it.winner=it.alive[0];
@@ -15835,6 +15993,12 @@ function poAdvance(){
     }
     po.leg=0;po.round++;
   }else po.leg=1;
+  /* Francia: cuando el playoff de ascenso de la Ligue 3 tiene ganador se rellenan los asientos (vacíos
+     hasta ahora) de la promoción contra el 16º de la Ligue 2. */
+  if(po.fr2){
+    const promo=po.items.find(x=>x.co==='FR3PO'),fin=po.items.find(x=>x.co==='FR3FPO');
+    if(promo&&promo.winner&&fin&&fin.pending){fin.pending=false;fin.seeds=[po.fr2.d16,promo.winner];fin.alive=fin.seeds.slice();}
+  }
   /* República de Corea: cuando el playoff de ascenso de la K League 2 tiene ganador, se montan los asientos (vacíos
      hasta ahora) de la promoción contra el 11º de la K League 1. */
   if(po.kr){
@@ -15938,6 +16102,12 @@ function movesHTML(){
   const en34HTML=en34?`
     <div class="mv-row"><span class="mv-arrow up">▲</span><div class="mv-col"><b class="mv-div up">Ascienden a ${esc(divName('EN',3))}</b>${teamsHTML(en34.up)}</div></div>
     <div class="mv-row"><span class="mv-arrow down">▼</span><div class="mv-col"><b class="mv-div down">Descienden a ${esc(divName('EN',4))}</b>${teamsHTML(en34.down)}</div></div>`:'';
+  const fr2=po.fr2,fr3=po.fr3;
+  const frHTML=(fr2?`
+    <div class="mv-row"><span class="mv-arrow up">▲</span><div class="mv-col"><b class="mv-div up">Ascienden a ${esc(divName('FR',2))}</b>${teamsHTML(fr2.up)}</div></div>
+    <div class="mv-row"><span class="mv-arrow down">▼</span><div class="mv-col"><b class="mv-div down">Descienden a ${esc(divName('FR',3))}</b>${teamsHTML(fr2.down)}</div></div>`:'')+(fr3?`
+    <div class="mv-row"><span class="mv-arrow up">▲</span><div class="mv-col"><b class="mv-div up">Ascienden a ${esc(divName('FR',3))}</b>${teamsHTML(fr3.up)}</div></div>
+    <div class="mv-row"><span class="mv-arrow down">▼</span><div class="mv-col"><b class="mv-div down">Descienden a National 1</b>${teamsHTML(fr3.down)}</div></div>`:'');
   const de3=po.de3;
   const deRL=po.deRL;
   const deRLHTML=deRL?`
@@ -15949,7 +16119,7 @@ function movesHTML(){
   return gamePlayable().filter(co=>COUNTRIES[co]).map(co=>{const r=po.res[co],up=r&&r.up||[],down=r&&r.down||[];
     return`<div class="subh">${flagHTML(co)} ${esc(COUNTRIES[co].name)}</div>
     <div class="mv-row"><span class="mv-arrow up">▲</span><div class="mv-col"><b class="mv-div up">Ascienden a ${esc(divName(co,1))}</b>${teamsHTML(up)}</div></div>
-    <div class="mv-row"><span class="mv-arrow down">▼</span><div class="mv-col"><b class="mv-div down">Descienden a ${esc(divName(co,2))}</b>${teamsHTML(down)}</div></div>${co==='ES'?rfHTML+esfHTML+tfHTML:co==='EN'?enHTML+en34HTML+en45HTML:co==='DE'?de3HTML+deRLHTML:''}`}).join('');
+    <div class="mv-row"><span class="mv-arrow down">▼</span><div class="mv-col"><b class="mv-div down">Descienden a ${esc(divName(co,2))}</b>${teamsHTML(down)}</div></div>${co==='ES'?rfHTML+esfHTML+tfHTML:co==='EN'?enHTML+en34HTML+en45HTML:co==='DE'?de3HTML+deRLHTML:co==='FR'?frHTML:''}`}).join('');
 }
 function myMoveTxt(){
   const po=state.po;if(!po||!po.done||!po.res)return'';
@@ -15976,6 +16146,14 @@ function myMoveTxt(){
   if(po.tf){
     if(po.tf.up.some(x=>x.id===state.club))return`¡Ascenso! Jugarás en ${divName('ES',7)}.`;
     if(po.tf.down.some(x=>x.id===state.club))return`Descenso: jugarás en ${divName('ES',12)}.`;
+  }
+  if(po.fr2){
+    if(po.fr2.up&&po.fr2.up.includes(state.club))return`¡Ascenso! Jugarás en ${divName('FR',2)}.`;
+    if(po.fr2.down&&po.fr2.down.includes(state.club))return`Descenso: jugarás en ${divName('FR',3)}.`;
+  }
+  if(po.fr3){
+    if(po.fr3.up&&po.fr3.up.includes(state.club))return`¡Ascenso! Jugarás en ${divName('FR',3)}.`;
+    if(po.fr3.down&&po.fr3.down.includes(state.club))return`Descenso: jugarás en National 1.`;
   }
   const r=po.res[state.country];if(!r)return'';
   return r.up.includes(state.club)?`¡Ascenso! Jugarás en ${divName(state.country,1)}.`:r.down.includes(state.club)?`Descenso: jugarás en ${divName(state.country,2)}.`:'';
@@ -16023,6 +16201,19 @@ function applyMoves(){
     (lv2.up||[]).forEach(id=>{state.divs[id]=2;delete state.relegated[id]});
     (lv2.down||[]).forEach(id=>{state.divs[id]=3;state.relegated[id]=1});
     if((lv2.up&&lv2.up.length)||(lv2.down&&lv2.down.length))news(`${flagHTML('LV')} Ascienden a ${divName('LV',2)}: ${(lv2.up||[]).map(cname).join(', ')}. Descienden a ${divName('LV',3)}: ${(lv2.down||[]).map(cname).join(', ')}.`);
+  }
+  /* Francia: Ligue 2 ↔ Ligue 3 y Ligue 3 ↔ National 1 */
+  const fr2=state.po&&state.po.fr2;
+  if(fr2){
+    fr2.up.forEach(id=>{state.divs[id]=2;delete state.relegated[id]});
+    fr2.down.forEach(id=>{state.divs[id]=3;state.relegated[id]=1});
+    news(`${FLAG.FR} Ascienden a ${divName('FR',2)}: ${fr2.up.map(cname).join(', ')}. Descienden a ${divName('FR',3)}: ${fr2.down.map(cname).join(', ')}.`);
+  }
+  const fr3=state.po&&state.po.fr3;
+  if(fr3){
+    fr3.up.forEach(id=>{state.divs[id]=3;delete state.relegated[id]});
+    fr3.down.forEach(id=>{state.divs[id]=4;state.relegated[id]=1});
+    news(`${FLAG.FR} Descienden a National 1: ${fr3.down.map(cname).join(', ')}.`+(fr3.up.length?` Ascienden a ${divName('FR',3)}: ${fr3.up.map(cname).join(', ')}.`:''));
   }
   /* Inglaterra: League One (div 3) ↔ Championship (div 2) */
   const en=state.po&&state.po.en;
@@ -16257,6 +16448,7 @@ function revisePot(p,old,a,r){
   return prevPot;
 }
 function newSeason(){
+  captureSeasonEnd();buildObjectives();   /* objetivos del año, con la fuerza real y el historial reciente */
   {const sbL=leagueData('SB1');state.sbChamp=sbL&&sbL.tb?(sortTable(sbL.tb)[0]&&sortTable(sbL.tb)[0].id):null;}
   const champs=champsLine();state.qual=qualifiers();state.qualEL=qualifiersEL();state.qualEC=qualifiersEC();state.copaQual=computeCopaQual();state.qualLIB=qualifiersLIB();state.qualSUD=qualifiersSUD();
   /* plazas AFC: se captura la clasificación final (con los splits ya resueltos) antes de reiniciar las tablas */
@@ -18671,7 +18863,7 @@ function cnCupNextTies(cup,ri){
   return t;
 }
 const CUP_W6=[4,7,10,13,16,19],UCL_LEAGUE_W=[3,6,9,12,15,18,20,21],UCL_KO_W=[28,29,31,32,34,35,37,38,39],ECL_LEAGUE_W=[3,6,9,12,15,18];const AFCE_LEAGUE_W=[2,5,8,11,14,17,20,23],AFCE_KO_W=[26,27,30,33,36];const AFCCL_G_W=[2,5,8],AFCCL_KO_W=[12,14,17,19,22];const AFCC2_G_W=[2,4,6,9,11,13],AFCC2_KO_W=[16,18,21,23,26,28,31];
-const GROUPS=[{id:'EU',name:'Europa',comps:['UCLQ','UCL','UELQ','UEL','ECLQ','ECL','SCE','IFC']},{id:'ES',name:'España',comps:['ES1','ES2','ESRF','ESFR','ESTF','ESC','ESFC','ESSC']},{id:'EN',name:'Inglaterra',comps:['EN1','EN2','EN3','EN4','EN5','ENC','ENLC','ENSC','ENT','ENNC']},{id:'FR',name:'Francia',comps:['FR1','FR2','FRC','FRSC']},{id:'IT',name:'Italia',comps:['IT1','IT2','ITC','ITSC']},{id:'DE',name:'Alemania',comps:['DE1','DE2','DE3','DEC','DESC','DE4','DE5','DE6','DE7','DE8']},{id:'PT',name:'Portugal',comps:['PT1','PT2','PTC','PTSC']},{id:'NL',name:'Países Bajos',comps:['NL1','NL2','NLC','NLSC']},{id:'BE',name:'Bélgica',comps:['BE1','BE2','BEC','BESC']},{id:'AT',name:'Austria',comps:['AT1','ATC']},{id:'DK',name:'Dinamarca',comps:['DK1','DKC']},{id:'NO',name:'Noruega',comps:['NO1','NOC']},{id:'PL',name:'Polonia',comps:['PL1','PL2','PL3','PLC']},{id:'IE',name:'República de Irlanda',comps:['IE1','IEC','IESC']},{id:'SC',name:'Escocia',comps:['SC1','SCC','SCLC']},{id:'CH',name:'Suiza',comps:['CH1','CHC','CHLIC']},{id:'AR',name:'Argentina',comps:['ARAK','ARLK','ARTK','ARGISC','ARC']},{id:'SA',name:'Sudamérica',comps:['LIBQ','SUDQ','LIB','SUD','RECS']},{id:'BG',name:'Bulgaria',comps:['BG1','BGC','BGSC','BGPO']},{id:'TR',name:'Turquía',comps:['TR1','TR2','TRC','TRSC']},{id:'RU',name:'Rusia',comps:['RU1','RU2','RUC','RUSC']},{id:'MX',name:'México',comps:['MXAP','MXCL','MXCC']},{id:'RO',name:'Rumanía',comps:['RO1','ROC','ROSC']},{id:'UA',name:'Ucrania',comps:['UA1','UAC','UASC']},{id:'GR',name:'Grecia',comps:['GR1','GRC','GRSC']},{id:'CZ',name:'Chequia',comps:['CZ1','CZC','CZPO']},{id:'SE',name:'Suecia',comps:['SE1','SE2','SEC']},{id:'SM',name:'San Marino',comps:['SM1','SMC','SMSC']},{id:'SAU',name:'Arabia Saudí',comps:['SA1','SAC','SASC']},{id:'CN',name:'China',comps:['CN1','CNC','CNSC']},{id:'KR',name:'República de Corea',comps:['KR1','KR2','KRC','KRSC']},{id:'RS',name:'Serbia',comps:['RS1','RS2','RSC']},{id:'WA',name:'Gales',comps:['WA1','WAC','WALC']},{id:'FJ',name:'Fiyi',comps:['FJ1','FJC','FJSC']},{id:'AF',name:'África',comps:['CAFCL','CAFCC','CAFSC']},{id:'OC',name:'Oceanía',comps:['OFCCL','OFCPL']},{id:'NIR',name:'Irlanda del Norte',comps:['NIR1','NIRC','NIRLC','NIRSC']},{id:'NA',name:'Norteamérica',comps:['MXLC','CCLC']},{id:'AS',name:'Asia',comps:['AFCEQ','AFCE','AFCC2Q','AFCC2','AFCCLQ','AFCCL','ACC']},{id:'JP',name:'Japón',comps:['JP1','JP2','JPC','JPLC','JPSC']}];
+const GROUPS=[{id:'EU',name:'Europa',comps:['UCLQ','UCL','UELQ','UEL','ECLQ','ECL','SCE','IFC']},{id:'ES',name:'España',comps:['ES1','ES2','ESRF','ESFR','ESTF','ESC','ESFC','ESSC']},{id:'EN',name:'Inglaterra',comps:['EN1','EN2','EN3','EN4','EN5','ENC','ENLC','ENSC','ENT','ENNC']},{id:'FR',name:'Francia',comps:['FR1','FR2','FR3','FRC','FRSC']},{id:'IT',name:'Italia',comps:['IT1','IT2','ITC','ITSC']},{id:'DE',name:'Alemania',comps:['DE1','DE2','DE3','DEC','DESC','DE4','DE5','DE6','DE7','DE8']},{id:'PT',name:'Portugal',comps:['PT1','PT2','PTC','PTSC']},{id:'NL',name:'Países Bajos',comps:['NL1','NL2','NLC','NLSC']},{id:'BE',name:'Bélgica',comps:['BE1','BE2','BEC','BESC']},{id:'AT',name:'Austria',comps:['AT1','ATC']},{id:'DK',name:'Dinamarca',comps:['DK1','DKC']},{id:'NO',name:'Noruega',comps:['NO1','NOC']},{id:'PL',name:'Polonia',comps:['PL1','PL2','PL3','PLC']},{id:'IE',name:'República de Irlanda',comps:['IE1','IEC','IESC']},{id:'SC',name:'Escocia',comps:['SC1','SCC','SCLC']},{id:'CH',name:'Suiza',comps:['CH1','CHC','CHLIC']},{id:'AR',name:'Argentina',comps:['ARAK','ARLK','ARTK','ARGISC','ARC']},{id:'SA',name:'Sudamérica',comps:['LIBQ','SUDQ','LIB','SUD','RECS']},{id:'BG',name:'Bulgaria',comps:['BG1','BGC','BGSC','BGPO']},{id:'TR',name:'Turquía',comps:['TR1','TR2','TRC','TRSC']},{id:'RU',name:'Rusia',comps:['RU1','RU2','RUC','RUSC']},{id:'MX',name:'México',comps:['MXAP','MXCL','MXCC']},{id:'RO',name:'Rumanía',comps:['RO1','ROC','ROSC']},{id:'UA',name:'Ucrania',comps:['UA1','UAC','UASC']},{id:'GR',name:'Grecia',comps:['GR1','GRC','GRSC']},{id:'CZ',name:'Chequia',comps:['CZ1','CZC','CZPO']},{id:'SE',name:'Suecia',comps:['SE1','SE2','SEC']},{id:'SM',name:'San Marino',comps:['SM1','SMC','SMSC']},{id:'SAU',name:'Arabia Saudí',comps:['SA1','SAC','SASC']},{id:'CN',name:'China',comps:['CN1','CNC','CNSC']},{id:'KR',name:'República de Corea',comps:['KR1','KR2','KRC','KRSC']},{id:'RS',name:'Serbia',comps:['RS1','RS2','RSC']},{id:'WA',name:'Gales',comps:['WA1','WAC','WALC']},{id:'FJ',name:'Fiyi',comps:['FJ1','FJC','FJSC']},{id:'AF',name:'África',comps:['CAFCL','CAFCC','CAFSC']},{id:'OC',name:'Oceanía',comps:['OFCCL','OFCPL']},{id:'NIR',name:'Irlanda del Norte',comps:['NIR1','NIRC','NIRLC','NIRSC']},{id:'NA',name:'Norteamérica',comps:['MXLC','CCLC']},{id:'AS',name:'Asia',comps:['AFCEQ','AFCE','AFCC2Q','AFCC2','AFCCLQ','AFCCL','ACC']},{id:'JP',name:'Japón',comps:['JP1','JP2','JPC','JPLC','JPSC']}];
 GROUPS.push({id:'FO',name:'Islas Feroe',comps:['FO1','FOC','FOSC']});
 const LCNAME={EN:'EFL Cup',PT:'Taça da Liga',SC:'Copa de la Liga de Escocia',NIR:'Irish League Cup',WA:'Nathaniel MG Cup'};
 const SC_TEAMS={ES:4,TR:4,SA:4,BR:2};
@@ -18986,7 +19178,7 @@ function squadFor(id){
 /* invalida la caché de plantillas: sin argumentos, la limpia entera (arranque de partida, nueva temporada);
    con una lista de ids, solo esos clubes (así los demás conservan sus jugadores y las estadísticas que llevan acumuladas esta temporada) */
 function invalidateSquads(ids){
-  _lsGen++;
+  _lsGen++;STRV++;
   if(ids&&ids.length){
     const set=new Set(ids);
     for(const k in SQC){const cid=k.slice(0,k.indexOf('|'));if(set.has(cid))delete SQC[k]}
@@ -20817,6 +21009,8 @@ function* initWorldGen(){
   {const key='EN5';if(key!==state.lk){const ids=leagueClubs('EN',5).map(c=>c.id);if(ids.length>1)state.others[key]={fx:multiFixtures(key,ids,rng(hashStr(key+'|'+state.seed+'|'+state.season))),tb:emptyTable(ids),sc:{}}}}
   /* Alemania: la 3. Liga (div 3) también se simula, para poder resolver su ascenso/playoff con la 2. Bundesliga */
   {const key='DE3';if(key!==state.lk){const ids=leagueClubs('DE',3).map(c=>c.id);if(ids.length>1)state.others[key]={fx:multiFixtures(key,ids,rng(hashStr(key+'|'+state.seed+'|'+state.season))),tb:emptyTable(ids),sc:{}}}}
+  /* Francia: la Ligue 3 (div 3) también se simula, para poder resolver su ascenso/playoff con la Ligue 2. */
+  {const key='FR3';if(key!==state.lk){const ids=leagueClubs('FR',3).map(c=>c.id);if(ids.length>1)state.others[key]={fx:multiFixtures(key,ids,rng(hashStr(key+'|'+state.seed+'|'+state.season))),tb:emptyTable(ids),sc:{}}}}
   /* Alemania: las 5 Regionalliga (div 4-8) también se simulan, cada una como su propia liga cerrada. */
   {const key='DE4';if(key!==state.lk){const ids=leagueClubs('DE',4).map(c=>c.id);if(ids.length>1)state.others[key]={fx:multiFixtures(key,ids,rng(hashStr(key+'|'+state.seed+'|'+state.season))),tb:emptyTable(ids),sc:{}}}}
   {const key='DE5';if(key!==state.lk){const ids=leagueClubs('DE',5).map(c=>c.id);if(ids.length>1)state.others[key]={fx:multiFixtures(key,ids,rng(hashStr(key+'|'+state.seed+'|'+state.season))),tb:emptyTable(ids),sc:{}}}}
@@ -21404,7 +21598,7 @@ function reconcileOthers(){
   });
   /* EFL League One / League Two (Inglaterra): partidas guardadas antes de que existiera esa división
      todavía no tienen su liga ajena creada; se añade sobre la marcha si ya hay roster. */
-  ['EN3','EN4','EN5','DE3','DE4','DE5','DE6','DE7','DE8','TR2','NL2','PL3','PL4','PL5','PL6','PL7','AD2'].forEach(key=>{
+  ['EN3','EN4','EN5','DE3','DE4','DE5','DE6','DE7','DE8','TR2','NL2','PL3','PL4','PL5','PL6','PL7','AD2','FR3'].forEach(key=>{
     if(key===lk||state.others[key])return;
     const ids=leagueClubs(key.slice(0,2),+key.slice(2)).map(c=>c.id);
     if(ids.length>1)state.others[key]={fx:multiFixtures(key,ids,rng(hashStr(key+'|'+state.seed+'|'+state.season))),tb:emptyTable(ids),sc:{}};
@@ -22175,9 +22369,15 @@ function zoneColor(key,pos,total){
   }
   if(d==='2'&&co==='FR'){
     if(pos<=2)return'#66bb6a';
-    if(pos<=5)return'#26a69a';
+    if(pos===3)return'#26a69a';
     if(pos<=15)return'#9e9e9e';
     if(pos===16)return'#ef9a9a';
+    return'#e53935';
+  }
+  if(d==='3'&&co==='FR'){
+    if(pos<=2)return'#66bb6a';
+    if(pos<=6)return'#26a69a';
+    if(pos<=15)return'#9e9e9e';
     return'#e53935';
   }
   if(d==='2'){
@@ -22275,6 +22475,7 @@ const ZONES_D2=[['#66bb6a','Ascenso'],['#26a69a','Playoff Ascenso'],['#9e9e9e','
 /* Keuken Kampioen Divisie: 1º-2º ascenso directo, 3º-8º Nacompetitie; el 20º no desciende */
 const ZONES_NL2=[['#558b2f','Ascenso directo'],['#79B9DE','Playoff de ascenso (Nacompetitie)']];
 const ZONES_FR2=[['#66bb6a','Ascenso'],['#26a69a','Playoff Ascenso'],['#9e9e9e','Permanencia'],['#ef9a9a','Playoff Descenso'],['#e53935','Descenso']];
+const ZONES_FR3=[['#66bb6a','Ascenso'],['#26a69a','Playoff Ascenso'],['#9e9e9e','Permanencia'],['#e53935','Descenso']];
 const ZONES_TR1=[['#2e7d32','Champions League'],['#66bb6a','Previa de Champions'],['#26a69a','Previa de Europa League'],['#5694d8','Fase Previa Conference League'],['#9e9e9e','Permanencia'],['#e53935','Descenso']];
 const ZONES_SA=[['#7cb342','Campeón (AFC Champions League Elite + Supercopa)'],['#4caf50','AFC Champions League Elite + Supercopa'],['#26a69a','Previa AFC Champions League Elite'],['#79B9DE','AFC Champions League Two (según el campeón de Copa)'],['#9e9e9e','Permanencia'],['#e53935','Descenso']];
 const ZONES_PL3=[['#66bb6a','Ascenso directo a la Betclic 1 Liga'],['#26a69a','Playoff de ascenso'],['#9e9e9e','Permanencia'],['#ef9a9a','Playoff de permanencia'],['#e53935','Descenso a la Betclic 3 Liga']];
@@ -22577,7 +22778,7 @@ function leagueTable(key){
   const L=leagueData(key),st=sortTable(L.tb),n=st.length,d=keyCo(key)==='ES'?String(+keySuf(key)):String(key).slice(-1),isD2=d==='2',abbr=key==='FR1'||key==='PT1'||key==='ES5'||key==='ES6';let ep=0;
   const ZONES_ES5=[['#49CB2B','Ascenso'],['#38D996','Playoff Ascenso'],['#BCBCBC','Permanencia'],['#ED3B46','Descenso']];
   const esNum=keyCo(key)==='ES'?+keySuf(key):null;
-  const allZones=keyCo(key)==='CA'?ZONES_CA:keyCo(key)==='US'?ZONES_US:keyCo(key)==='AU'&&d==='1'?ZONES_AU:keyCo(key)==='AD'&&d==='1'?ZONES_AD:keyCo(key)==='FO'?ZONES_FO1:keyCo(key)==='AD'&&d==='2'?ZONES_AD2:keyCo(key)==='SE'&&d==='1'?ZONES_SE1:keyCo(key)==='SE'&&d==='2'?ZONES_SE2:keyCo(key)==='SM'&&d==='1'?ZONES_SM:keyCo(key)==='PT'&&d==='1'?ZONES_PT1:keyCo(key)==='NL'&&d==='1'?ZONES_NL1:keyCo(key)==='NL'&&d==='2'?ZONES_NL2:keyCo(key)==='BE'&&d==='1'?ZONES_BE1:keyCo(key)==='NO'&&d==='1'?ZONES_NO1:keyCo(key)==='IE'&&d==='1'?ZONES_IE1:keyCo(key)==='DE'&&d==='3'?ZONES_DE3:keyCo(key)==='DE'&&d==='4'?ZONES_DE4:keyCo(key)==='DE'&&d==='5'?ZONES_DE5:keyCo(key)==='DE'&&d==='6'?ZONES_DE6:keyCo(key)==='DE'&&d==='7'?ZONES_DE7:keyCo(key)==='DE'&&d==='8'?ZONES_DE8:keyCo(key)==='EN'&&d==='3'?ZONES_EN3:keyCo(key)==='EN'&&d==='4'?ZONES_EN4:keyCo(key)==='EN'&&d==='5'?ZONES_EN5:keyCo(key)==='BE'&&d==='2'?ZONES_BE2:keyCo(key)==='FR'&&d==='2'?ZONES_FR2:keyCo(key)==='TR'&&d==='1'?ZONES_TR1:keyCo(key)==='RU'&&d==='1'?ZONES_RU1:keyCo(key)==='SA'&&d==='1'?ZONES_SA:keyCo(key)==='CN'&&d==='1'?ZONES_CN:keyCo(key)==='JP'&&d==='2'?ZONES_JP2:keyCo(key)==='JP'&&d==='1'?ZONES_JP1:keyCo(key)==='PL'&&d==='1'?ZONES_PL1:keyCo(key)==='PL'&&d==='3'?ZONES_PL3:keyCo(key)==='PL'&&['4','5','6','7'].includes(d)?ZONES_PL4:keyCo(key)==='PL'&&d==='2'?ZONES_PL2:keyCo(key)==='FI'&&d==='1'?ZONES_FI1:keyCo(key)==='BY'&&d==='2'?ZONES_BY2:keyCo(key)==='BY'?ZONES_BY:keyCo(key)==='MA'?ZONES_MA1:keyCo(key)==='UA'&&d==='2'?ZONES_UA2:keyCo(key)==='LV'?ZONES_LV1:keyCo(key)==='FJ'?ZONES_FJ:keyCo(key)==='SB'?ZONES_SB1:keyCo(key)==='NZ'&&d==='1'?ZONES_NZ2:keyCo(key)==='NZ'&&d==='2'?ZONES_NZ3:keyCo(key)==='NZ'&&d==='3'?ZONES_NZ4:keyCo(key)==='QA'?(d==='2'?ZONES_QA2:ZONES_QA1):d==='1'?ZONES_D1:d==='2'?ZONES_D2:(esNum&&(esNum===5||esNum===6)?ZONES_ES5:(esNum&&esNum>=7&&esNum<=11?ZONES_SFR:(esNum&&esNum>=12?ZONES_TF:null)));
+  const allZones=keyCo(key)==='CA'?ZONES_CA:keyCo(key)==='US'?ZONES_US:keyCo(key)==='AU'&&d==='1'?ZONES_AU:keyCo(key)==='AD'&&d==='1'?ZONES_AD:keyCo(key)==='FO'?ZONES_FO1:keyCo(key)==='AD'&&d==='2'?ZONES_AD2:keyCo(key)==='SE'&&d==='1'?ZONES_SE1:keyCo(key)==='SE'&&d==='2'?ZONES_SE2:keyCo(key)==='SM'&&d==='1'?ZONES_SM:keyCo(key)==='PT'&&d==='1'?ZONES_PT1:keyCo(key)==='NL'&&d==='1'?ZONES_NL1:keyCo(key)==='NL'&&d==='2'?ZONES_NL2:keyCo(key)==='BE'&&d==='1'?ZONES_BE1:keyCo(key)==='NO'&&d==='1'?ZONES_NO1:keyCo(key)==='IE'&&d==='1'?ZONES_IE1:keyCo(key)==='DE'&&d==='3'?ZONES_DE3:keyCo(key)==='DE'&&d==='4'?ZONES_DE4:keyCo(key)==='DE'&&d==='5'?ZONES_DE5:keyCo(key)==='DE'&&d==='6'?ZONES_DE6:keyCo(key)==='DE'&&d==='7'?ZONES_DE7:keyCo(key)==='DE'&&d==='8'?ZONES_DE8:keyCo(key)==='EN'&&d==='3'?ZONES_EN3:keyCo(key)==='EN'&&d==='4'?ZONES_EN4:keyCo(key)==='EN'&&d==='5'?ZONES_EN5:keyCo(key)==='BE'&&d==='2'?ZONES_BE2:keyCo(key)==='FR'&&d==='2'?ZONES_FR2:keyCo(key)==='FR'&&d==='3'?ZONES_FR3:keyCo(key)==='TR'&&d==='1'?ZONES_TR1:keyCo(key)==='RU'&&d==='1'?ZONES_RU1:keyCo(key)==='SA'&&d==='1'?ZONES_SA:keyCo(key)==='CN'&&d==='1'?ZONES_CN:keyCo(key)==='JP'&&d==='2'?ZONES_JP2:keyCo(key)==='JP'&&d==='1'?ZONES_JP1:keyCo(key)==='PL'&&d==='1'?ZONES_PL1:keyCo(key)==='PL'&&d==='3'?ZONES_PL3:keyCo(key)==='PL'&&['4','5','6','7'].includes(d)?ZONES_PL4:keyCo(key)==='PL'&&d==='2'?ZONES_PL2:keyCo(key)==='FI'&&d==='1'?ZONES_FI1:keyCo(key)==='BY'&&d==='2'?ZONES_BY2:keyCo(key)==='BY'?ZONES_BY:keyCo(key)==='MA'?ZONES_MA1:keyCo(key)==='UA'&&d==='2'?ZONES_UA2:keyCo(key)==='LV'?ZONES_LV1:keyCo(key)==='FJ'?ZONES_FJ:keyCo(key)==='SB'?ZONES_SB1:keyCo(key)==='NZ'&&d==='1'?ZONES_NZ2:keyCo(key)==='NZ'&&d==='2'?ZONES_NZ3:keyCo(key)==='NZ'&&d==='3'?ZONES_NZ4:keyCo(key)==='QA'?(d==='2'?ZONES_QA2:ZONES_QA1):d==='1'?ZONES_D1:d==='2'?ZONES_D2:(esNum&&(esNum===5||esNum===6)?ZONES_ES5:(esNum&&esNum>=7&&esNum<=11?ZONES_SFR:(esNum&&esNum>=12?ZONES_TF:null)));
   const isRel=c=>c==='#ef9a9a'||c==='#e53935';
   /* En Segunda los filiales no cuentan para las plazas de ascenso/playoff (por eso el contador ep los salta), pero la zona de descenso
      se marca por la posición REAL de la tabla: un filial en el 20º o 21º también está en descenso y no debe quedar en gris. */
@@ -24337,7 +24538,7 @@ function trophyName(club,k,real){
 /* imágenes reales de los trofeos por competición (BeSoccer); si no hay imagen, se usa el icono SVG */
 const NOFOTO_TROPHY='https://cdn.resfu.com/media/img/trophy_pic/cup_nofoto.png?size=120x&lossy=1';
 /* las divisiones/copas sin imagen propia usan el placeholder cup_nofoto (antes caían al icono SVG) */
-const TROPHY_IMG_CO={WA:{league:'https://cdn.resfu.com/img_data/competiciones/copa/39.png?size=60x&lossy=1',cup:'https://cdn.resfu.com/img_data/competiciones/copa/638.png?size=60x&lossy=1',lc:'https://cdn.resfu.com/img_data/competiciones/copa/1502.png?size=60x&lossy=1',wac:'https://cdn.resfu.com/img_data/competiciones/copa/638.png?size=60x&lossy=1',walc:'https://cdn.resfu.com/img_data/competiciones/copa/1502.png?size=60x&lossy=1',sc:NOFOTO_TROPHY},ES:{league:'1',cup:'129',sc:'132',d2:'2',d3:'2468',d3b:'2468',d4:'2469',d4t:'2469',d5:'2470'},EN:{league:'10',cup:'139',sc:'322',lc:'523',d2:'25',d3:'87',d4:'88',d5:NOFOTO_TROPHY,d6:NOFOTO_TROPHY,d7:NOFOTO_TROPHY,eflt:'1870',nlc:NOFOTO_TROPHY,fat:'1913'},DE:{league:'8',cup:'140',sc:'180',d2:'93',d3:'https://img.a.transfermarkt.technology/erfolge/verybigquad/424.png?lm=1791356648',d4:'178','d4.1':'https://img.a.transfermarkt.technology/erfolge/verybigquad/703.png?lm=1791356648','d4.2':'https://img.a.transfermarkt.technology/erfolge/verybigquad/699.png?lm=1791356648','d4.3':'https://img.a.transfermarkt.technology/erfolge/verybigquad/700.png?lm=1791356648','d4.4':'https://img.a.transfermarkt.technology/erfolge/verybigquad/702.png?lm=1791356648','d4.5':'https://img.a.transfermarkt.technology/erfolge/verybigquad/701.png?lm=1791356648',d5:'https://img.a.transfermarkt.technology/erfolge/verybigquad/840.png?lm=1791356648','d5.4':'https://img.a.transfermarkt.technology/erfolge/verybigquad/840.png?lm=1791356648','d5.13':'https://img.a.transfermarkt.technology/erfolge/verybigquad/571.png?lm=1791356648',d6:'https://img.a.transfermarkt.technology/erfolge/verybigquad/571.png?lm=1791356648',d7:'178',d8:'178'},IT:{league:'7',cup:'296',sc:'179',d2:'89',d3:'90',d4:NOFOTO_TROPHY},PT:{league:'19',cup:'326',sc:'300',lc:'601',d2:'96',d3:'2489'},FR:{league:'16',cup:'325',sc:'297',lc:'324',d2:'https://img.a.transfermarkt.technology/erfolge/verybigquad/981.png?lm=4711',d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY,d5:NOFOTO_TROPHY},NL:{league:'9',cup:'524',sc:'298',d2:NOFOTO_TROPHY,d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY},BE:{league:'12',cup:'651',sc:'676',d2:'https://img.a.transfermarkt.technology/erfolge/verybigquad/786.png?lm=1791356640',d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY},AT:{league:'11',cup:'1562',d2:NOFOTO_TROPHY,d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY},DK:{league:'13',cup:'604',d2:NOFOTO_TROPHY},NO:{league:'18',cup:'593',sc:'1708',d2:NOFOTO_TROPHY,d3:NOFOTO_TROPHY},PL:{league:'128',cup:'641',sc:NOFOTO_TROPHY,d2:NOFOTO_TROPHY,d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY},CO:{league:NOFOTO_TROPHY,cup:NOFOTO_TROPHY},HU:{league:NOFOTO_TROPHY,cup:NOFOTO_TROPHY},JP:{league:'58',d2:'181',cup:'653',sc:'1506',lc:'1636'},KR:{league:'59',d2:NOFOTO_TROPHY,cup:'1720',sc:NOFOTO_TROPHY},LT:{league:NOFOTO_TROPHY,cup:NOFOTO_TROPHY,sc:NOFOTO_TROPHY},RS:{league:'https://cdn.resfu.com/img_data/competiciones/copa/386.png?size=60x&lossy=1',cup:'https://cdn.resfu.com/img_data/competiciones/copa/645.png?size=120x&lossy=1',d2:'https://cdn.resfu.com/media/img/trophy_pic/cup_nofoto.png?size=120x&lossy=1'},US:{league:NOFOTO_TROPHY,cup:NOFOTO_TROPHY},IE:{league:'346',cup:'1692',sc:NOFOTO_TROPHY,leinster:'1623',munster:NOFOTO_TROPHY,d2:'347'},SC:{league:'14',cup:'1500',lc:'1499',d2:'23',d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY,challenge:NOFOTO_TROPHY},CH:{league:'36',cup:NOFOTO_TROPHY,d2:NOFOTO_TROPHY,liechtenstein:'1647'},AR:{league:NOFOTO_TROPHY,cup:'525',apertura:'26',clausura:'118',trofeo:'2167',pna:'192',sarg:NOFOTO_TROPHY,sint:'2761',pbm:NOFOTO_TROPHY,pcm:NOFOTO_TROPHY},BG:{league:'205',cup:'https://upload.wikimedia.org/wikipedia/commons/f/ff/Bulgarian_cup.png',sc:'323',d2:NOFOTO_TROPHY},TR:{league:'37',cup:'528',sc:'527',d2:'https://cdn.resfu.com/img_data/competiciones/copa/358.png?size=120x&lossy=1',d3:'https://cdn.resfu.com/img_data/competiciones/copa/359.png?size=120x&lossy=1',d4:NOFOTO_TROPHY},RU:{league:'27',cup:'602',sc:'679',d2:NOFOTO_TROPHY,d3:NOFOTO_TROPHY,d4:'382'},MX:{league:NOFOTO_TROPHY,cup:NOFOTO_TROPHY,apertura:'68',clausura:'141',cdc:'1957'},RO:{league:'20',cup:'1658',sc:NOFOTO_TROPHY,d2:NOFOTO_TROPHY,d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY},SA:{league:'61',cup:'1788',sc:'1815',d2:NOFOTO_TROPHY},CN:{league:'29',cup:'1723',sc:NOFOTO_TROPHY},NIR:{league:'32',cup:NOFOTO_TROPHY,sc:NOFOTO_TROPHY,lc:'1829',d2:NOFOTO_TROPHY,d3:'1816'},FJ:{league:'https://img.a.transfermarkt.technology/erfolge/verybigquad/502.png?lm=4711',cup:NOFOTO_TROPHY,sc:NOFOTO_TROPHY}};
+const TROPHY_IMG_CO={WA:{league:'https://cdn.resfu.com/img_data/competiciones/copa/39.png?size=60x&lossy=1',cup:'https://cdn.resfu.com/img_data/competiciones/copa/638.png?size=60x&lossy=1',lc:'https://cdn.resfu.com/img_data/competiciones/copa/1502.png?size=60x&lossy=1',wac:'https://cdn.resfu.com/img_data/competiciones/copa/638.png?size=60x&lossy=1',walc:'https://cdn.resfu.com/img_data/competiciones/copa/1502.png?size=60x&lossy=1',sc:NOFOTO_TROPHY},ES:{league:'1',cup:'129',sc:'132',d2:'2',d3:'2468',d3b:'2468',d4:'2469',d4t:'2469',d5:'2470'},EN:{league:'10',cup:'139',sc:'322',lc:'523',d2:'25',d3:'87',d4:'88',d5:NOFOTO_TROPHY,d6:NOFOTO_TROPHY,d7:NOFOTO_TROPHY,eflt:'1870',nlc:NOFOTO_TROPHY,fat:'1913'},DE:{league:'8',cup:'140',sc:'180',d2:'93',d3:'https://img.a.transfermarkt.technology/erfolge/verybigquad/424.png?lm=1791356648',d4:'178','d4.1':'https://img.a.transfermarkt.technology/erfolge/verybigquad/703.png?lm=1791356648','d4.2':'https://img.a.transfermarkt.technology/erfolge/verybigquad/699.png?lm=1791356648','d4.3':'https://img.a.transfermarkt.technology/erfolge/verybigquad/700.png?lm=1791356648','d4.4':'https://img.a.transfermarkt.technology/erfolge/verybigquad/702.png?lm=1791356648','d4.5':'https://img.a.transfermarkt.technology/erfolge/verybigquad/701.png?lm=1791356648',d5:'https://img.a.transfermarkt.technology/erfolge/verybigquad/840.png?lm=1791356648','d5.4':'https://img.a.transfermarkt.technology/erfolge/verybigquad/840.png?lm=1791356648','d5.13':'https://img.a.transfermarkt.technology/erfolge/verybigquad/571.png?lm=1791356648',d6:'https://img.a.transfermarkt.technology/erfolge/verybigquad/571.png?lm=1791356648',d7:'178',d8:'178'},IT:{league:'7',cup:'296',sc:'179',d2:'89',d3:'90',d4:NOFOTO_TROPHY},PT:{league:'19',cup:'326',sc:'300',lc:'601',d2:'96',d3:'2489'},FR:{league:'16',cup:'325',sc:'297',lc:'324',d2:'https://img.a.transfermarkt.technology/erfolge/verybigquad/981.png?lm=4711',d3:'https://img.a.transfermarkt.technology/erfolge/verybigquad/1282.png?lm=1791356655',d4:NOFOTO_TROPHY,d5:NOFOTO_TROPHY},NL:{league:'9',cup:'524',sc:'298',d2:NOFOTO_TROPHY,d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY},BE:{league:'12',cup:'651',sc:'676',d2:'https://img.a.transfermarkt.technology/erfolge/verybigquad/786.png?lm=1791356640',d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY},AT:{league:'11',cup:'1562',d2:NOFOTO_TROPHY,d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY},DK:{league:'13',cup:'604',d2:NOFOTO_TROPHY},NO:{league:'18',cup:'593',sc:'1708',d2:NOFOTO_TROPHY,d3:NOFOTO_TROPHY},PL:{league:'128',cup:'641',sc:NOFOTO_TROPHY,d2:NOFOTO_TROPHY,d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY},CO:{league:NOFOTO_TROPHY,cup:NOFOTO_TROPHY},HU:{league:NOFOTO_TROPHY,cup:NOFOTO_TROPHY},JP:{league:'58',d2:'181',cup:'653',sc:'1506',lc:'1636'},KR:{league:'59',d2:NOFOTO_TROPHY,cup:'1720',sc:NOFOTO_TROPHY},LT:{league:NOFOTO_TROPHY,cup:NOFOTO_TROPHY,sc:NOFOTO_TROPHY},RS:{league:'https://cdn.resfu.com/img_data/competiciones/copa/386.png?size=60x&lossy=1',cup:'https://cdn.resfu.com/img_data/competiciones/copa/645.png?size=120x&lossy=1',d2:'https://cdn.resfu.com/media/img/trophy_pic/cup_nofoto.png?size=120x&lossy=1'},US:{league:NOFOTO_TROPHY,cup:NOFOTO_TROPHY},IE:{league:'346',cup:'1692',sc:NOFOTO_TROPHY,leinster:'1623',munster:NOFOTO_TROPHY,d2:'347'},SC:{league:'14',cup:'1500',lc:'1499',d2:'23',d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY,challenge:NOFOTO_TROPHY},CH:{league:'36',cup:NOFOTO_TROPHY,d2:NOFOTO_TROPHY,liechtenstein:'1647'},AR:{league:NOFOTO_TROPHY,cup:'525',apertura:'26',clausura:'118',trofeo:'2167',pna:'192',sarg:NOFOTO_TROPHY,sint:'2761',pbm:NOFOTO_TROPHY,pcm:NOFOTO_TROPHY},BG:{league:'205',cup:'https://upload.wikimedia.org/wikipedia/commons/f/ff/Bulgarian_cup.png',sc:'323',d2:NOFOTO_TROPHY},TR:{league:'37',cup:'528',sc:'527',d2:'https://cdn.resfu.com/img_data/competiciones/copa/358.png?size=120x&lossy=1',d3:'https://cdn.resfu.com/img_data/competiciones/copa/359.png?size=120x&lossy=1',d4:NOFOTO_TROPHY},RU:{league:'27',cup:'602',sc:'679',d2:NOFOTO_TROPHY,d3:NOFOTO_TROPHY,d4:'382'},MX:{league:NOFOTO_TROPHY,cup:NOFOTO_TROPHY,apertura:'68',clausura:'141',cdc:'1957'},RO:{league:'20',cup:'1658',sc:NOFOTO_TROPHY,d2:NOFOTO_TROPHY,d3:NOFOTO_TROPHY,d4:NOFOTO_TROPHY},SA:{league:'61',cup:'1788',sc:'1815',d2:NOFOTO_TROPHY},CN:{league:'29',cup:'1723',sc:NOFOTO_TROPHY},NIR:{league:'32',cup:NOFOTO_TROPHY,sc:NOFOTO_TROPHY,lc:'1829',d2:NOFOTO_TROPHY,d3:'1816'},FJ:{league:'https://img.a.transfermarkt.technology/erfolge/verybigquad/502.png?lm=4711',cup:NOFOTO_TROPHY,sc:NOFOTO_TROPHY}};
 const TROPHY_IMG_ANY={ofccl:'1703',ofcpl:'https://cdn.resfu.com/media/img/trophy_pic/cup_nofoto.png?size=120x&lossy=1',ucl:'107',uel:'117',ecl:'2492',lib:'204',sud:'304',recs:'684',cinter:'2894',cwc:'1722',sce:'133',wc:'137',ic:'2976',ifc:'2976',cf:'2529',cofed:'169',scc:'https://cdn.resfu.com/media/img/trophy_pic/cup_nofoto.png?size=120x&lossy=1',lp2:'https://cdn.resfu.com/media/img/trophy_pic/cup_nofoto.png?size=120x&lossy=1',cisc:'1668',ccl:'706',lcup:'2149',afcce:'265',acc:'2075',afccl:'https://cdn.resfu.com/media/img/trophy_pic/cup_nofoto.png?size=120x&lossy=1',afcc2:'https://cdn.resfu.com/media/img/trophy_pic/cup_nofoto.png?size=120x&lossy=1',cafcl:'1508',cafcc:'850',cafsc:'1510'};
 function trophyImg(club,k){
   /* en modo ficticio (sin base de datos real activa) no se usan las imágenes reales de los trofeos:
@@ -34865,6 +35066,256 @@ function isLeagueTable(key){
   }).forEach(([id,o])=>{const e=PALMARES[id]=PALMARES[id]||{};Object.keys(o).forEach(k=>{if(e[k]==null)e[k]=o[k]})});
   /* ÍB Akureyri solo existe para el palmarés (club histórico, sin plantilla ni liga). */
   if(!CLUBBY.IBAK)CLUBBY.IBAK=K('IBAK','ÍB Akureyri','ÍB Akureyri','Akureyri','IS','#d4192b','#f4f4f4',20,2);
+})();
+
+/* ===== Francia: Ligue 3 (tercera división) =====
+   18 clubes, 34 jornadas. Ascienden los 2 primeros y el ganador de un playoff 3º-6º (semifinales y final a
+   partido único, en casa del mejor clasificado), que después disputa la promoción a doble partido contra el
+   16º de la Ligue 2 por la última plaza. Los 3 últimos bajan al National 1 (cuarto nivel, no simulado: se
+   mantiene un pool de clubes que cubre las plazas que deja la Ligue 3). Banquillo de 7 (18 convocados). */
+(function(){
+  const FR3=[
+    ['AMS','Amiens SC','Amiens','Amiens','#1a1a1a','#f4f4f4',54],
+    ['BAS','SC Bastia','Bastia','Bastia','#1c3f94','#f4f4f4',52],
+    ['CAEN','SM Caen','Caen','Caen','#1c3f94','#f4f4f4',48],
+    ['ROUEN','FC Rouen 1899','Rouen','Rouen','#d4192b','#f4f4f4',46],
+    ['ORLE','US Orléans','Orléans','Orléans','#d4192b','#f2d31b',46],
+    ['CAN','AS Cannes','Cannes','Cannes','#d4192b','#f4f4f4',44],
+    ['QRM','Quevilly-Rouen Métropole','QRM','Le Petit-Quevilly','#f4f4f4','#1c3f94',44],
+    ['VALE','Valenciennes FC','Valenciennes','Valenciennes','#1c3f94','#f4f4f4',44],
+    ['VILF','FC Villefranche Beaujolais','Villefranche','Villefranche-sur-Saône','#f2d31b','#1c3f94',44],
+    ['AUB','Aubagne FC','Aubagne','Aubagne','#1a1a1a','#f4f4f4',42],
+    ['BGP','Bourg-Péronnas','Bourg','Bourg-en-Bresse','#1c3f94','#f4f4f4',42],
+    ['CON','US Concarneau','Concarneau','Concarneau','#d4192b','#f4f4f4',42],
+    ['LPE','Le Puy Foot 43','Le Puy','Le Puy-en-Velay','#1a1a1a','#f4f4f4',42],
+    ['VRSL','FC Versailles 78','Versailles','Versailles','#1c3f94','#f4f4f4',42],
+    ['LRSY','La Roche-sur-Yon','La Roche','La Roche-sur-Yon','#1c3f94','#f4f4f4',40],
+    ['P13','Paris 13 Atletico','Paris 13','París','#1c3f94','#f4f4f4',40],
+    ['THI','Thionville Lusitanos','Thionville','Thionville','#1c3f94','#f4f4f4',40],
+    ['FLEU','US Fleury-Mérogis','Fleury','Fleury-Mérogis','#d4192b','#1a1a1a',38]
+  ];
+  FR3.forEach(([id,name,short,city,c1,c2,rep])=>{
+    let c=CLUBBY[id];
+    if(!c){c=K(id,name,short,city,'FR',c1,c2,rep,3);CLUBBY[id]=c;}
+    if(!c.logo)c.logo='https://cdn.resfu.com/media/img/nofoto_equipo.png?size=120x&lossy=1';
+    Object.assign(c,{name,short,city,co:'FR',c1,c2,rep,div:3});
+    BASE_DIV[id]=3;BENCH_CD['FR3']=7;
+    if(!CLUBS.includes(c))CLUBS.push(c);
+  });
+  /* Estadios (nombre y aforo real), presupuestos (M€) y formación habitual de la Ligue 3. */
+  Object.assign(STADIUM,{
+    AMS:'Stade Crédit Agricole la Licorne',AUB:'Stade de Lattre-de-Tassigny',BAS:'Stade Armand-Cesari',
+    BGP:'Stade Marcel-Verchère',CAEN:"Stade Michel-d'Ornano",CAN:'Stade Pierre-de-Coubertin',
+    CON:'Stade Guy-Piriou',ROUEN:'Stade Robert-Diochon',LRSY:'Stade Henri-Desgrange',
+    LPE:'Stade Charles-Massot',ORLE:'Stade de la Source',P13:'Stade Boutroux',
+    QRM:'Stade Robert-Diochon',THI:'Stade Omnisports de Guentrange',FLEU:'Stade Robert-Bobin',
+    VALE:'Stade du Hainaut',VRSL:'Stade Jean-Bouin',VILF:'Stade Armand-Chouffet'
+  });
+  Object.assign(STADIUM_CAP,{
+    AMS:12097,AUB:3000,BAS:16500,BGP:8100,CAEN:20453,CAN:9819,CON:6500,ROUEN:12018,LRSY:10000,
+    LPE:4800,ORLE:7533,P13:2500,QRM:12018,THI:3500,FLEU:18850,VALE:25172,VRSL:20000,VILF:4000
+  });
+  Object.assign(BUDGET,{
+    BAS:1.1,CAEN:1,VALE:0.9,AMS:0.85,VRSL:0.7,ORLE:0.55,ROUEN:0.5,CAN:0.5,QRM:0.45,CON:0.4,
+    VILF:0.35,P13:0.3,FLEU:0.25,LPE:0.25,BGP:0.2,LRSY:0.2,THI:0.15,AUB:0.15
+  });
+  Object.assign(FORM_MAIN,{
+    AMS:'4-3-3',AUB:'4-2-3-1',BAS:'4-4-2',BGP:'4-3-3',CAEN:'4-2-3-1',CAN:'4-3-3',CON:'3-4-1-2',
+    ROUEN:'3-5-2',LRSY:'4-2-3-1',LPE:'4-3-3',ORLE:'4-4-2',P13:'4-2-3-1',QRM:'4-3-3',THI:'4-4-2',
+    FLEU:'3-5-2',VALE:'4-2-3-1',VRSL:'3-4-3',VILF:'5-3-2'
+  });
+  /* Colores oficiales (primario y secundario). */
+  [['AMS','#FFFFFF','#111111'],['AUB','#004B9B','#FFD100'],['BAS','#0055A4','#FFFFFF'],
+   ['BGP','#004C97','#FFFFFF'],['CAEN','#003B7B','#D71920'],['CAN','#FFFFFF','#E30613'],
+   ['CON','#004899','#FFFFFF'],['ROUEN','#E30613','#FFFFFF'],['LRSY','#D81E28','#FFFFFF'],
+   ['LPE','#5BC2E7','#FFFFFF'],['ORLE','#FFDD00','#E30613'],['P13','#141414','#008751'],
+   ['QRM','#E30613','#FFCC00'],['THI','#6CABDD','#FFFFFF'],['FLEU','#D51317','#111111'],
+   ['VALE','#E2001A','#FFFFFF'],['VRSL','#0A1D37','#C5A059'],['VILF','#0B2240','#FFFFFF']
+  ].forEach(([id,c1,c2])=>{const c=CLUBBY[id];if(c){c.c1=c1;c.c2=c2}});
+  /* Palmarés histórico de la Ligue 3 (campeones de la 3ª división francesa hasta 2026). */
+  [['REDS',3],['BAS',2],['DIJO',1],['NANC',1],['CON',1],['LAVA',1],['RODZ',1],['CHAT',1],['STR',1],['ORLE',1],
+   ['CRET',1],['NIM',1],['EVIA',1],['ISTR',1],['VANN',1],['CLRM',1],['NIOR',1],['GREN',1],['BEAU',1],['LOUH',1],['ACAJ',1]
+  ].forEach(([id,n])=>{const e=PALMARES[id]=PALMARES[id]||{};if(e.d3==null)e.d3=n});
+  /* Palmarés completo de los 18 clubes de la Ligue 3: Ligue 2 (d2), Ligue 3 (d3), National 2 (d4),
+     National 3 (d5) y Supercopa (sc). */
+  {
+    const P={AUB:{d4:1},BAS:{sc:1,d2:2,d3:2,d5:1},BGP:{d4:1},CAEN:{d2:2},CAN:{d4:1},CON:{d3:1,d4:1},
+      ROUEN:{d4:2,d5:1},LRSY:{d4:1},LPE:{d4:2,d5:1},ORLE:{d3:1,d4:1},P13:{d4:3,d5:1},QRM:{d4:2},
+      THI:{d4:1},FLEU:{d4:1,d5:1},VALE:{d2:1},VRSL:{d4:1}};
+    Object.keys(P).forEach(id=>{const e=PALMARES[id]=PALMARES[id]||{};Object.keys(P[id]).forEach(k=>{e[k]=P[id][k]})});
+  }
+  /* Cannes: atributos reales de BeSoccer (jugadores y porteros). */
+  Object.assign(REAL_ATTR,{
+    'Quentin Beunardeau':{EST:65,PAR:63,SAQ:63,REF:68,COL:64},
+    'Sébastien Corchia':{RIT:66,TIR:66,PAS:69,REG:67,DEF:68,FÍS:61},
+    'Léandro Morante':{RIT:55,TIR:34,PAS:50,REG:55,DEF:50,FÍS:66},
+    'Cédric Makutungu':{RIT:66,TIR:32,PAS:40,REG:58,DEF:60,FÍS:55},
+    'Yanis Hadjem':{RIT:65,TIR:45,PAS:54,REG:62,DEF:61,FÍS:57},
+    'Cédric Gonçalves':{RIT:65,TIR:46,PAS:62,REG:59,DEF:56,FÍS:49},
+    "Cheikh N'Doye":{RIT:53,TIR:61,PAS:66,REG:59,DEF:64,FÍS:78},
+    'Alan Kérouédan':{RIT:76,TIR:57,PAS:63,REG:70,DEF:54,FÍS:67},
+    'Oumar Sidibé':{RIT:87,TIR:47,PAS:55,REG:66,DEF:35,FÍS:56},
+    'Julien López':{RIT:70,TIR:63,PAS:66,REG:73,DEF:52,FÍS:61},
+    'Brice Oggad':{RIT:63,TIR:62,PAS:53,REG:62,DEF:51,FÍS:54}
+  });
+  /* Villefranche: atributos reales de BeSoccer (los 10 con estadísticas en el listado). */
+  Object.assign(REAL_ATTR,{
+    'Saïd Riad Yves Lebret Bakari':{RIT:78,TIR:55,PAS:60,REG:72,DEF:62,FÍS:72},
+    'Roman Laspalles':{RIT:62,TIR:30,PAS:44,REG:57,DEF:56,FÍS:53},
+    'Maxime Etuin':{RIT:67,TIR:63,PAS:66,REG:65,DEF:63,FÍS:57},
+    'Marvin Silver Tshibuabua':{RIT:52,TIR:37,PAS:41,REG:47,DEF:52,FÍS:59},
+    'Fred Ondoa Onambele':{RIT:71,TIR:40,PAS:48,REG:64,DEF:56,FÍS:55},
+    'Mathieu Joseph Cachbach':{RIT:68,TIR:57,PAS:64,REG:65,DEF:63,FÍS:62},
+    'Cyrille Loïc Onana Etoga':{RIT:64,TIR:55,PAS:53,REG:59,DEF:58,FÍS:65},
+    'Guessouma Fofana':{RIT:54,TIR:53,PAS:59,REG:61,DEF:61,FÍS:72},
+    'Marvin De Lima':{RIT:69,TIR:48,PAS:62,REG:66,DEF:41,FÍS:49},
+    'Maedine Makhloufi':{RIT:62,TIR:57,PAS:55,REG:59,DEF:54,FÍS:58}
+  });
+  /* Fleury-Mérogis: atributos reales de BeSoccer (portero + 6 jugadores con estadísticas). */
+  Object.assign(REAL_ATTR,{
+    'Gaël Alette':{EST:56,PAR:60,SAQ:50,REF:61,COL:55},
+    'Hamadou Karamoko':{RIT:51,TIR:30,PAS:33,REG:36,DEF:49,FÍS:50},
+    'Grégoire Lefebvre':{RIT:70,TIR:48,PAS:59,REG:69,DEF:64,FÍS:66},
+    'Titouan Christophe Gérard Thomas':{RIT:62,TIR:51,PAS:62,REG:63,DEF:61,FÍS:68},
+    'Jonathan Rivas-Marouani':{RIT:68,TIR:47,PAS:39,REG:60,DEF:32,FÍS:60},
+    'Yannis Verdier':{RIT:62,TIR:49,PAS:58,REG:62,DEF:37,FÍS:63},
+    'Valentin Lavigne':{RIT:81,TIR:61,PAS:63,REG:74,DEF:48,FÍS:62}
+  });
+  /* Paris 13: atributos reales de BeSoccer (los 7 con estadísticas en el listado). */
+  Object.assign(REAL_ATTR,{
+    'Jordan junior Poha':{RIT:55,TIR:28,PAS:35,REG:39,DEF:53,FÍS:60},
+    'Jésah Mabepa Ayessa Ondze':{RIT:70,TIR:28,PAS:39,REG:48,DEF:50,FÍS:63},
+    'Christophe Diedhiou':{RIT:59,TIR:28,PAS:32,REG:43,DEF:54,FÍS:65},
+    'Cheick Omar Traoré':{RIT:71,TIR:47,PAS:57,REG:66,DEF:61,FÍS:65},
+    'Wissam Ben Yedder':{RIT:78,TIR:80,PAS:77,REG:85,DEF:52,FÍS:77},
+    'Édouard Soumah-Abbad':{RIT:72,TIR:48,PAS:52,REG:66,DEF:38,FÍS:47},
+    'Mattheo Guendez':{RIT:58,TIR:43,PAS:51,REG:58,DEF:57,FÍS:51}
+  });
+  /* Orléans: atributos reales de BeSoccer (los 7 con estadísticas en el listado). */
+  Object.assign(REAL_ATTR,{
+    'Mamadou Sylla Diaby':{RIT:58,TIR:28,PAS:30,REG:46,DEF:57,FÍS:62},
+    'Johann Serge Obiang':{RIT:80,TIR:48,PAS:57,REG:70,DEF:61,FÍS:65},
+    'Théo Ndicka Matam':{RIT:77,TIR:51,PAS:56,REG:71,DEF:59,FÍS:66},
+    'Lilian Raillot':{RIT:56,TIR:41,PAS:54,REG:60,DEF:53,FÍS:61},
+    'Abou-Malal Ba':{RIT:64,TIR:37,PAS:51,REG:63,DEF:60,FÍS:64},
+    'Robin Legendre':{RIT:57,TIR:47,PAS:35,REG:55,DEF:30,FÍS:59},
+    'Mehdi Baaloudj':{RIT:56,TIR:50,PAS:53,REG:61,DEF:33,FÍS:66}
+  });
+  /* La Roche-sur-Yon: atributos reales de BeSoccer (los 4 con estadísticas en el listado). */
+  Object.assign(REAL_ATTR,{
+    'Thomas Allemand':{RIT:44,TIR:26,PAS:39,REG:31,DEF:45,FÍS:53},
+    'Eden Gassama':{RIT:57,TIR:27,PAS:38,REG:48,DEF:51,FÍS:56},
+    'Jonathan Beaulieu':{RIT:54,TIR:44,PAS:56,REG:60,DEF:63,FÍS:58},
+    'Alexis de Araújo':{RIT:80,TIR:55,PAS:58,REG:77,DEF:39,FÍS:58}
+  });
+  /* Caen: atributos reales de BeSoccer (jugadores y porteros). */
+  Object.assign(REAL_ATTR,{
+    'Yannis Clémentia':{EST:62,PAR:61,SAQ:60,REF:68,COL:65},
+    'Anthony Mandréa':{EST:66,PAR:61,SAQ:61,REF:71,COL:68},
+    'Parfait Mandanda':{EST:62,PAR:59,SAQ:61,REF:65,COL:60},
+    'Lionel Carole':{RIT:69,TIR:45,PAS:60,REG:66,DEF:65,FÍS:68},
+    'Dennis Appiah':{RIT:69,TIR:45,PAS:59,REG:66,DEF:64,FÍS:71},
+    'Diabé Bolumbu':{RIT:65,TIR:33,PAS:47,REG:62,DEF:57,FÍS:63},
+    'Henri Saivet':{RIT:57,TIR:68,PAS:68,REG:63,DEF:64,FÍS:68},
+    'Léo Milliner':{RIT:71,TIR:52,PAS:55,REG:62,DEF:44,FÍS:56},
+    'Zoumana Bagbema':{RIT:59,TIR:42,PAS:48,REG:53,DEF:48,FÍS:59},
+    'Gabin Tomé':{RIT:62,TIR:45,PAS:50,REG:60,DEF:57,FÍS:54},
+    'Fahd El Khoumisti':{RIT:68,TIR:60,PAS:48,REG:65,DEF:35,FÍS:64},
+    'Mohamed Hafid':{RIT:69,TIR:57,PAS:60,REG:68,DEF:59,FÍS:57},
+    'Armand Gnanduillet':{RIT:58,TIR:60,PAS:44,REG:54,DEF:37,FÍS:67}
+  });
+  /* Bourg-Péronnas: atributos reales de BeSoccer. */
+  Object.assign(REAL_ATTR,{
+    'Quentin Lacour':{RIT:56,TIR:36,PAS:43,REG:47,DEF:57,FÍS:60},
+    'Rayan Souici':{RIT:64,TIR:45,PAS:51,REG:61,DEF:56,FÍS:58},
+    'Tom Gomes':{RIT:75,TIR:47,PAS:51,REG:68,DEF:54,FÍS:51},
+    'Exauce Boula':{RIT:72,TIR:48,PAS:52,REG:67,DEF:37,FÍS:57}
+  });
+  /* SC Bastia: atributos reales de BeSoccer (jugadores y porteros). */
+  Object.assign(REAL_ATTR,{
+    'Théo De Percin':{EST:71,PAR:65,SAQ:67,REF:69,COL:65},
+    'Sacha Contena':{EST:59,PAR:57,SAQ:60,REF:58,COL:52},
+    'Gustave Akueson':{RIT:64,TIR:30,PAS:41,REG:46,DEF:57,FÍS:66},
+    'Noah Zilliox':{RIT:58,TIR:35,PAS:44,REG:51,DEF:52,FÍS:59},
+    'Cléo Mélières':{RIT:66,TIR:37,PAS:48,REG:63,DEF:61,FÍS:53},
+    'Joachim Eickmayer':{RIT:67,TIR:53,PAS:63,REG:65,DEF:60,FÍS:67},
+    'Alexandre Zaouai':{RIT:74,TIR:57,PAS:54,REG:67,DEF:47,FÍS:59},
+    'Matteo Petrignani':{RIT:63,TIR:56,PAS:62,REG:66,DEF:57,FÍS:56},
+    'Hamidou Makalou':{RIT:58,TIR:53,PAS:58,REG:70,DEF:69,FÍS:60},
+    'Félix Tomi':{RIT:73,TIR:53,PAS:57,REG:67,DEF:57,FÍS:62},
+    'Clément Rodrigues':{RIT:64,TIR:54,PAS:47,REG:62,DEF:32,FÍS:62},
+    'Ruben Beliandjou':{RIT:70,TIR:46,PAS:40,REG:63,DEF:29,FÍS:66},
+    'Mohamed Boumaaoui':{RIT:59,TIR:46,PAS:38,REG:54,DEF:32,FÍS:56},
+    'Maxime Blé':{RIT:77,TIR:58,PAS:46,REG:68,DEF:33,FÍS:57}
+  });
+  /* Amiens SC: atributos reales de BeSoccer (RITMO/TIRO/PASE/REGATE/DEFENSA/FÍSICO). */
+  Object.assign(REAL_ATTR,{
+    'Adrien Julloux':{RIT:63,TIR:37,PAS:45,REG:61,DEF:56,FÍS:65},
+    'Anthony Ribelin':{RIT:73,TIR:59,PAS:62,REG:68,DEF:60,FÍS:67},
+    'Amine Chabane':{RIT:65,TIR:28,PAS:46,REG:57,DEF:55,FÍS:58},
+    'Nathan Talbot':{RIT:60,TIR:32,PAS:47,REG:57,DEF:51,FÍS:50},
+    'Cazim Suljic':{RIT:59,TIR:59,PAS:61,REG:67,DEF:55,FÍS:59},
+    'Thomas Monconduit':{RIT:47,TIR:59,PAS:65,REG:56,DEF:61,FÍS:69},
+    'Messy Manitu':{RIT:74,TIR:47,PAS:55,REG:69,DEF:49,FÍS:50},
+    'Peterson Paul':{RIT:56,TIR:61,PAS:47,REG:54,DEF:33,FÍS:46},
+    'Yanis Rafii':{RIT:58,TIR:48,PAS:47,REG:59,DEF:40,FÍS:64}
+  });
+  /* Clubes históricos que solo existen para el palmarés de la Ligue 3 (no juegan ninguna liga). */
+  [['ACAJ','AC Ajaccio','Ajaccio','Ajaccio','#f4f4f4','#d4192b'],
+   ['CRET','US Créteil-Lusitanos','Créteil','Créteil','#1c3f94','#f4f4f4'],
+   ['ISTR','FC Istres','Istres','Istres','#1c3f94','#f4f4f4'],
+   ['VANN','Vannes OC','Vannes','Vannes','#1c3f94','#f2d31b'],
+   ['NIOR','Chamois Niortais','Niort','Niort','#1c3f94','#f4f4f4'],
+   ['BEAU','AS Beauvais Oise','Beauvais','Beauvais','#1c3f94','#f4f4f4'],
+   ['LOUH','CS Louhans-Cuiseaux','Louhans','Louhans','#0a8a3d','#f4f4f4']
+  ].forEach(([id,name,short,city,c1,c2])=>{
+    if(CLUBBY[id])return;
+    const c=K(id,name,short,city,'FR',c1,c2,20,99);
+    c.logo='https://cdn.resfu.com/media/img/nofoto_equipo.png?size=120x&lossy=1';
+    CLUBBY[id]=c;
+  });
+  /* Escudos reales de los clubes nuevos de la Ligue 3 (BeSoccer/Resfu). */
+  [['ROUEN',2832],['ORLE',5792],['VRSL',82223],['VILF',6685],['FLEU',6739]].forEach(([id,n])=>{
+    if(!CLUBBY[id])return;const u='https://cdn.resfu.com/img_data/equipos/'+n+'.png?size=120x&lossy=1';
+    CLUBBY[id].logo=u;CLUB_LOGO[id]=u;
+  });
+  /* Furiani Agliani: destino de cesión del Amiens (National 2; entra en el pool del National 1). */
+  {
+    let c=CLUBBY.FUR;
+    if(!c){c=K('FUR','Furiani Agliani','Furiani','Furiani','FR','#0d2b56','#f4f4f4',34,4);CLUBBY.FUR=c;CLUBS.push(c);}
+    c.logo='https://cdn.resfu.com/img_data/equipos/6768.png?size=120x&lossy=1';CLUB_LOGO.FUR=c.logo;
+    c.div=4;BASE_DIV.FUR=4;
+  }
+  /* National 1 (cuarto nivel): pool de aspirantes a las plazas que deja la Ligue 3. No es una liga jugable
+     (isLeagueEnabled('FR',4) devuelve false), solo el vivero de los ascensos. */
+  const FR4=[
+    ['CHAT','LB Châteauroux','Châteauroux','Châteauroux','#d4192b','#1c3f94',42],
+    ['NIM','Nîmes Olympique','Nîmes','Nîmes','#d4192b','#f4f4f4',46],
+    ['AVR','US Avranches','Avranches','Avranches','#1c3f94','#f4f4f4',42],
+    ['BGF','Bourges Foot 18','Bourges','Bourges','#1c3f94','#f4f4f4',42],
+    ['HAG','FCSR Haguenau','Haguenau','Haguenau','#d4192b','#f4f4f4',38],
+    ['EPIN','SAS Épinal','Épinal','Épinal','#1c3f94','#f4f4f4',40],
+    ['BLOS','Blois Foot 41','Blois','Blois','#1c3f94','#f4f4f4',38],
+    ['HERB','Les Herbiers VF','Les Herbiers','Les Herbiers','#d4192b','#1c3f94',40],
+    ['SBRI','Stade Briochin','Briochin','Saint-Brieuc','#d4192b','#1a1a1a',38],
+    ['JURA','Jura Sud Foot','Jura Sud','Moirans-en-Montagne','#1c3f94','#f4f4f4',38],
+    ['DINL','Stade Dinan-Léhon','Dinan-Léhon','Dinan','#d4192b','#1c3f94',32],
+    ['ANDZ','ASF Andrézieux-Bouthéon','Andrézieux','Andrézieux-Bouthéon','#d4192b','#f4f4f4',30]
+  ];
+  FR4.forEach(([id,name,short,city,c1,c2,rep])=>{
+    let c=CLUBBY[id];
+    if(!c){c=K(id,name,short,city,'FR',c1,c2,rep,4);CLUBBY[id]=c;}
+    if(!c.logo)c.logo='https://cdn.resfu.com/media/img/nofoto_equipo.png?size=120x&lossy=1';
+    Object.assign(c,{name,short,city,co:'FR',c1,c2,rep,div:4});
+    BASE_DIV[id]=4;
+    if(!CLUBS.includes(c))CLUBS.push(c);
+  });
+  Object.assign(CITY,{
+    'Rouen':{ll:[1.0993,49.4431]},'Orléans':{ll:[1.9039,47.9029]},'Versailles':{ll:[2.1301,48.8049]},
+    'Villefranche-sur-Saône':{ll:[4.7196,45.9833]},'Fleury-Mérogis':{ll:[2.3637,48.6294]},
+    'Épinal':{ll:[6.4497,48.1744]},'Blois':{ll:[1.3311,47.5861]},'Les Herbiers':{ll:[-1.0136,46.8714]},
+    'Saint-Brieuc':{ll:[-2.7603,48.5136]},'Dinan':{ll:[-2.0503,48.4552]},'Andrézieux-Bouthéon':{ll:[4.2733,45.5261]},'Moirans-en-Montagne':{ll:[5.7261,46.4297]}
+  });
 })();
 
 CLUB_DEFAULTS=Object.fromEntries(Object.keys(CLUBBY).map(id=>{const c=CLUBBY[id];return[id,{name:c.name,short:c.short,city:c.city,rep:c.rep,stadium:c.stadium,logo:c.logo}]}));
