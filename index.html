@@ -14881,6 +14881,9 @@ const mktLocal=f=>!f.q&&f.country==='ALL'&&f.league==='ALL'&&f.team==='ALL';
 function mktEntries(f){
   const out=[],wk=mktWk(),fams=new Set(famIds());
   const myC=CLUBBY[state.club]||{},local=mktLocal(f)&&!!myC.co;
+  /* búsqueda por nombre: rastrea TODOS los clubes, aunque tengan plantilla corta o jugadores generados
+     (antes se quedaban fuera y el jugador que veías al abrir su club no aparecía en el buscador) */
+  const searching=!!(f.q&&String(f.q).trim());
   /* partida de jugadores reales, 1ª temporada: no salen los rellenos generados de clubes con plantilla incompleta */
   const realOnly=curMode()==='real'&&state.season<=1;
   if(!f.freeOnly)
@@ -14890,16 +14893,18 @@ function mktEntries(f){
     if(f.league!=='ALL'&&c.co+(c.div||1)!==f.league)return;
     if(f.team!=='ALL'&&c.id!==f.team)return;
     if(local&&(c.co!==myC.co||Math.abs((c.div||1)-(myC.div||1))>1))return;
-    const sq=squadFor(c.id);if(sq.length<=18)return;
+    const sq=squadFor(c.id);if(!sq.length||(sq.length<=18&&!searching))return;
     const gks=sq.filter(x=>x.pos==='GK').length;
     sq.forEach(p=>{
-      if(p.loanIn||(p.blk||0)>wk||(p.pos==='GK'&&gks<=2))return;
-      if(realOnly&&!p.real)return;
+      /* los cedidos no se pueden fichar, pero al buscar por nombre sí deben aparecer */
+      if((p.loanIn&&!searching)||(p.blk||0)>wk||(p.pos==='GK'&&gks<=2&&!searching))return;
+      if(realOnly&&!p.real&&!searching)return;
       if(!mktMatch(p,f,c.id))return;
-      out.push({p,from:c.id,price:(p.from===c.id&&p.price!=null)?p.price:mktPrice(p)});
+      out.push({p,from:c.id,price:(p.from===c.id&&p.price!=null)?p.price:mktPrice(p),loan:!!p.loanIn});
     });
   });
-  /* agentes libres: no pertenecen a ningún club (solo con filtros de posición/nacionalidad/edad/valor/GRL) */
+  /* agentes libres: solo en su pestaña (o al buscarlos por nombre); en el mercado normal salen jugadores con equipo */
+  if(f.freeOnly||searching)
   (state&&state.freeAgents||[]).forEach(p=>{
     if((p.blk||0)>wk)return;
     if(!mktMatch(p,f,null))return;
@@ -18454,6 +18459,7 @@ function negotiateBuy(id,fee,sal,promised){
   const p=(state.market||[]).find(x=>x.id===id)||(state.freeAgents||[]).find(x=>x.id===id),t=me();
   if(p&&!p.from&&!p.free){p.free=1;p.price=0}
   if(!p)return{msgs:['El jugador ya no está disponible.'],end:true};
+  if(p.loanIn)return{msgs:['Está cedido hasta el final de la temporada: no se puede fichar.'],end:true};
   {const sb=signBlock(p);if(sb)return{msgs:[sb],block:true}}
   if(t.players.length>=30)return{msgs:['La plantilla está completa (máximo 30).']};
   if(p.free){
@@ -18496,6 +18502,7 @@ function negotiateLoan(id,share,promised){
   const p=(state.market||[]).find(x=>x.id===id)||(state.freeAgents||[]).find(x=>x.id===id),t=me();
   if(p&&!p.from&&!p.free){p.free=1;p.price=0}
   if(!p)return{msgs:['El jugador ya no está disponible.'],end:true};
+  if(p.loanIn)return{msgs:['Está cedido hasta el final de la temporada: no se puede negociar.'],end:true};
   {const sb=signBlock(p);if(sb)return{msgs:[sb],block:true}}
   if(t.players.length>=30)return{msgs:['La plantilla está completa (máximo 30).']};
   const block=loanBlock(p,promised);if(block)return{msgs:[block],block:true};
@@ -25634,9 +25641,11 @@ function renderPM(){
   const showTabs=v!=='neg'&&v!=='act';
   const body=v==='neg'?pmNeg(f):v==='act'?pmActions(f):(PM_VIEWS[v]?PM_VIEWS[v](f):pmInfo(f));
   const foot=f.ctx==='academy'&&(state.intake||[]).some(x=>x.id===p.id)?'<div class="pm-foot2"><button class="btn ghost" data-act="acad-out">Descartar</button><button class="btn primary" data-act="acad-keep">Quedármelo</button></div>':f.ctx==='academy'?'<div class="pm-foot2">'+(famList().length?'<button class="btn primary" data-act="acad-fil">Ascender al filial</button><button class="btn" data-act="acad-up">Al primer equipo</button>':'<button class="btn primary" data-act="acad-up">Ascender a la plantilla</button>')+'<button class="btn danger" style="grid-column:1/-1" data-act="acad-out">Liberar</button></div>':f.ctx==='market'?(v==='neg'?(ui.pm.kind==='loan'&&loanBlock(p,ui.pm.prole)?'<div class="pm-foot2 one"><button class="btn ghost" data-act="pm-back">Volver a la ficha</button></div>':'<div class="pm-foot2"><button class="btn ghost" data-act="pm-back">Cancelar</button><button class="btn primary" data-act="neg-send">Negociar</button></div>'):(p.free?'<div class="pm-foot2 one"><button class="btn primary" data-act="pm-neg" data-k="buy">Fichar libre</button></div>':'<div class="pm-foot2"><button class="btn primary" data-act="pm-neg" data-k="buy">Ofrecer fichaje</button><button class="btn ghost" data-act="pm-neg" data-k="loan">Ofrecer cesión</button></div>')):(f.ctx==='other'&&canOfferOther(f)?'<div class="pm-foot2"><button class="btn primary" data-act="pm-offer-other" data-k="buy">Ofrecer fichaje</button><button class="btn ghost" data-act="pm-offer-other" data-k="loan">Ofrecer cesión</button></div>':canAct&&v!=='act'?`<button class="btn ghost pm-act${nOff?' pulse':''}" data-act="pm-act">Acciones${nOff?`<span class="badge">${nOff}</span>`:''}</button>`:'');
+  const loanMine=!!(f.ctx==='loan'&&f.loan&&(f.loan.from===state.club||f.loan.to===state.club));
+  const footLoan=(((f.ctx==='market'||f.ctx==='other')||(f.ctx==='loan'&&!loanMine))&&p.loanIn&&v!=='neg')?'<div class="pm-foot2 one"><button class="btn ghost" data-act="pm-back">Volver a la ficha</button></div><p class="pm-note" style="margin:8px 0 0">Está cedido hasta el final de la temporada: no se puede fichar.</p>':foot;
   const card=$('#pm-body'),oldScroll=(card.querySelector('.pm-scroll')||{}).scrollTop||0,oldView=ui._pmRenderView;
   card.className='pm-card'+(['info','stats','hist','mgmt','pos','act'].includes(v)?' pm-fixed':'');
-  card.innerHTML=head+(showTabs?tabs:'')+`<div class="pm-scroll">${body}</div>${foot}`;
+  card.innerHTML=head+(showTabs?tabs:'')+`<div class="pm-scroll">${body}</div>${footLoan}`;
   if(oldView===v){const sc=card.querySelector('.pm-scroll');if(sc)sc.scrollTop=oldScroll}
   ui._pmRenderView=v;
   if(v==='neg')updateNegLabels();
@@ -25787,7 +25796,7 @@ function mktResHTML(){
   const rule=zone+(BASQUE_ONLY.has(state.club)?`<p class="muted-s" style="margin:8px 0 0">${esc(cname(state.club))} solo ficha jugadores con nombre o apellido vasco.</p>`:'');
   return`${rule}<div class="mkt-tools"><button class="btn ghost sm" data-act="mkt-open">Filtros${active?` (${active})`:''}</button><button class="btn ${f.freeOnly?'primary':'ghost'} sm" data-act="mkt-free">Agentes libres</button>${pg}</div>
   <p class="mkt-count">${list.length} jugador${list.length!==1?'es':''}</p>
-  ${page.length?`<div class="pcs">${rows}</div>`:`<div class="card"><p class="muted-s">${f.q?'No hay jugadores que cumplan la búsqueda y los filtros.':'No hay jugadores que cumplan esos filtros.'}</p></div>`}`;
+  ${page.length?`<div class="pcs">${rows}</div>`:`<div class="card"><p class="muted-s">${f.q?'No hay jugadores que cumplan la búsqueda y los filtros. Los cedidos y los que han roto negociaciones no salen en el mercado; si es de tu club, lo tienes en Plantilla.':'No hay jugadores que cumplan esos filtros.'}</p></div>`}`;
 }
 /* ===================== cajón de más opciones ===================== */
 function openDrawer(){
@@ -26336,6 +26345,26 @@ const INDIV_TROPHY_IMG={
   golden:'https://cdn.resfu.com/img_data/trophies/icon/12.png?size=60x&lossy=1',
   yashin:'img/trofeo-yashin.png'
 };
+/* Dificultad de cada liga para los trofeos individuales (escala 1-2).
+   Solo las ligas europeas (>= 1,5) pueden ganar Bota de Oro, Golden Boy y Yashin; el Balón de Oro
+   se limita a las cinco grandes (x2), como en la realidad. */
+const LEAGUE_COEF={
+  ES:2,EN:2,IT:2,DE:2,FR:2,
+  PT:1.7,NL:1.7,BE:1.7,TR:1.7,RU:1.7,UA:1.7,AT:1.7,CH:1.7,GR:1.7,
+  DK:1.5,SE:1.5,NO:1.5,PL:1.5,CZ:1.5,HR:1.5,RS:1.5,SC:1.5,RO:1.5,HU:1.5,BG:1.5,IE:1.5,NIR:1.5,WA:1.5,
+  FI:1.4,IS:1.4,LV:1.4,EE:1.4,LT:1.4,BY:1.4,MD:1.4,GE:1.4,AZ:1.4,AM:1.4,KZ:1.4,CY:1.4,MT:1.4,LU:1.4,
+  AL:1.3,MK:1.3,BA:1.3,SI:1.3,SK:1.3,LI:1.2,AD:1.1,FO:1.1,GI:1.1,SM:1,
+  BR:1.4,AR:1.35,UY:1.3,CO:1.3,CL:1.3,EC:1.25,PE:1.2,PY:1.2,BO:1.15,VE:1.1,
+  MX:1.3,US:1.3,CA:1.3,
+  JP:1.25,KR:1.25,SA:1.2,QA:1.2,AE:1.2,IR:1.15,CN:1.1,IN:1.05,AU:1.2,
+  MA:1.15,EG:1.15,TN:1.1,DZ:1.1,ZA:1.1,NG:1.05
+};
+function leagueCoef(co){
+  if(!co)return 1;
+  if(LEAGUE_COEF[co]!=null)return LEAGUE_COEF[co];
+  let v=0;try{v=divAvgOvr(co,1)}catch(e){}
+  return v>=70?1.3:1;   /* liga sin catalogar: nunca cuenta como élite */
+}
 function individualAwards(){
   const honors={};
   (state.honLog||[]).filter(e=>e.s===state.season).forEach(e=>(honors[e.id]=honors[e.id]||new Set()).add(e.k));
@@ -26343,11 +26372,11 @@ function individualAwards(){
     if(h.has('ucl'))b+=20;if(h.has('league'))b+=15;if(h.has('uel'))b+=10;
     if(h.has('cup')||h.has('wac'))b+=8;if(h.has('sc')||h.has('lc')||h.has('walc'))b+=4;return b;
   };
-  /* coeficiente de dificultad por liga (media de valoración del once tipo de su 1ª división):
-     ligas de élite (Top 5) x2, intermedias x1.5, menores x1. Así 25 goles en una gran liga (50 pts) superan
-     a 40 en San Marino (40 pts), y un jugador de una liga menor no puede ganar estos trofeos. */
+  /* coeficiente de dificultad por liga: manda la fuerza real del campeonato, no la media de valoración
+     (con esa media Brasil salía "élite" y un jugador del Palmeiras ganaba Bota y Balón de Oro).
+     Top 5 x2 · resto de Europa x1,7/x1,5 · Sudamérica x1,4 · Norteamérica x1,3 · Asia/Oceanía x1,2 · África x1,1. */
   const coefCache={};
-  const coefCo=co=>{if(coefCache[co]==null){const v=divAvgOvr(co,1);coefCache[co]=v>=73?2:v>=60?1.5:1}return coefCache[co]};
+  const coefCo=co=>{if(coefCache[co]==null)coefCache[co]=leagueCoef(co);return coefCache[co]};
   const pool=[],maxAp={};   /* maxAp: partidos del que más ha jugado en cada país ≈ jornadas de su liga */
   CLUBS.forEach(c=>{
     if(!gameClub(c)||!gamePlayable().includes(c.co)||c.div!==1)return;
@@ -26365,13 +26394,21 @@ function individualAwards(){
     });
     return best;
   };
+  /* quién puede ganar cada trofeo: la Bota, el Golden Boy y el Yashin solo en ligas europeas (coef >= 1,5);
+     el Balón de Oro, solo en las cinco grandes (coef 2). Si no hubiera candidatos se baja un escalón
+     para que el trofeo no desaparezca. */
+  const award=(minCoef,scoreFn,minAp,filter)=>{
+    let w=pick((p,coef)=>coef>=minCoef&&(!filter||filter(p,coef)),scoreFn,minAp);
+    if(!w)w=pick(filter||null,scoreFn,minAp);   /* sin candidatos en ligas válidas: se relaja la liga */
+    return w;
+  };
   return{
-    bota:pick(null,(p,cid,coef)=>(p.g||0)*coef,.26),
-    balon:pick(null,(p,cid,coef)=>((p.g||0)*2+(p.as||0)*1.2+Math.max(0,avgRt(p)-6)*15)*coef+bonus(cid),.4),
-    golden:pick((p,coef)=>((p.age||99)<=21)&&coef>=1.5,(p,cid,coef,co)=>(((p.g||0)*1.6+(p.as||0))/Math.max(1,p.ap||1)*(maxAp[co]||1)+Math.max(0,avgRt(p)-6)*12)*coef+bonus(cid)*.6,.4),
-    yashin:pick(p=>p.pos==='GK',(p,cid,coef,co)=>{const ap=Math.max(1,p.ap||1),sv=p.sv||0,ge=p.ge||0,sh=sv+ge,R=maxAp[co]||1;
+    bota:award(1.5,(p,cid,coef)=>(p.g||0)*coef,.26),
+    balon:award(2,(p,cid,coef)=>((p.g||0)*2+(p.as||0)*1.2+Math.max(0,avgRt(p)-6)*15)*coef+bonus(cid),.4),
+    golden:award(1.5,(p,cid,coef,co)=>(((p.g||0)*1.6+(p.as||0))/Math.max(1,p.ap||1)*(maxAp[co]||1)+Math.max(0,avgRt(p)-6)*12)*coef+bonus(cid)*.6,.4,p=>(p.age||99)<=21),
+    yashin:award(1.5,(p,cid,coef,co)=>{const ap=Math.max(1,p.ap||1),sv=p.sv||0,ge=p.ge||0,sh=sv+ge,R=maxAp[co]||1;
       /* por partido (no totales): un portero de un equipo que recibe muchos tiros no gana solo por acumular paradas */
-      return(((sv/ap)*.25-(ge/ap)*1.2)*R+(sh?(sv/sh-.65)*60:0)+Math.max(0,avgRt(p)-6)*20)*coef+bonus(cid)},.4)
+      return(((sv/ap)*.25-(ge/ap)*1.2)*R+(sh?(sv/sh-.65)*60:0)+Math.max(0,avgRt(p)-6)*20)*coef+bonus(cid)},.4,p=>p.pos==='GK')
   };
 }
 function individualAwardsHTML(){
@@ -26389,7 +26426,7 @@ function individualAwardsHTML(){
     const chips=key==='bota'?ch(p.g||0,'GOLES'):key==='yashin'?ch(p.sv||0,'PARADAS')+ch(p.ge||0,'GOLES ENC.'):ch(p.g||0,'GOLES')+ch(p.as||0,'ASIST.')+ch(rt?rt.toFixed(1):'-','NOTA');
     return`<div class="icard${mine?' mine':''}"><i class="ic-tr"><img src="${INDIV_TROPHY_IMG[key]}" alt=""></i><div class="ic-body"><small class="ic-l">${esc(label)}</small><b class="ic-n">${esc(p.n)}</b><span class="ic-c">${c?crestHTML(c,20)+' '+esc(c.name):''}</span><div class="ic-chips">${chips}</div></div><button class="ic-av" data-act="pl" data-id="${p.id}" data-club="${win.clubId}" aria-label="Ver ficha de ${esc(p.n)}">${avatarHTML(p)}</button></div>`;
   }).join('');
-  return`<div class="subh" style="display:flex;align-items:center;gap:6px">Trofeos individuales<button class="ibtn" data-act="act-info" data-title="Trofeos individuales" data-desc="Rendimiento ponderado por la dificultad de la liga: los goles y las notas en ligas de élite (Top 5) valen ×2, en ligas intermedias ×1,5 y en ligas menores ×1. Así, 25 goles en una gran liga (50 pts) superan a 40 en San Marino (40 pts). El Balón de Oro añade bonos por títulos (sobre todo continentales) y el Golden Boy solo se concede en ligas de élite o intermedias." aria-label="Información: Trofeos individuales">i</button></div><div class="icards">${cards}</div>`;
+  return`<div class="subh" style="display:flex;align-items:center;gap:6px">Trofeos individuales<button class="ibtn" data-act="act-info" data-title="Trofeos individuales" data-desc="Los puntos se ponderan por la dificultad real de la liga: cinco grandes ×2; Portugal, Países Bajos, Bélgica, Turquía, Rusia, Ucrania, Austria, Suiza y Grecia ×1,7; Dinamarca, Suecia, Noruega, Polonia, Chequia, Croacia, Serbia, Escocia, Rumanía, Hungría… ×1,5; Sudamérica ×1,4; Norteamérica ×1,3; Asia y Oceanía ×1,2; África ×1,1. La Bota de Oro, el Golden Boy (sub-21) y el Yashin (porteros) solo se conceden en ligas europeas, y el Balón de Oro únicamente en las cinco grandes: por eso una estrella de Brasil o de Arabia no puede ganarlos. El Balón de Oro añade además bonos por títulos (sobre todo continentales)." aria-label="Información: Trofeos individuales">i</button></div><div class="icards">${cards}</div>`;
 }
 function teamStatCardsHTML(){
   const team=state.teams&&state.teams[state.club];if(!team)return'';
@@ -26943,6 +26980,7 @@ const H={
   'pm-offer-other'(t){
     const f=pmFind();if(!f||!canOfferOther(f))return;
     const from=f.club,q=squadFor(from).find(x=>x.id===f.p.id)||f.p;
+    if(q.loanIn){toast('Está cedido hasta el final de la temporada: no se puede fichar.');return}
     if(q.blk!=null&&q.blk<=mktWk()){delete q.blk;delete q.tries}
     q.from=from;q.price=mktPrice(q);
     if(!state.market.some(x=>x.id===q.id))state.market.push(q);
