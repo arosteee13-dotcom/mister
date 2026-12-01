@@ -20611,13 +20611,17 @@ function recordHonors(final){
   if(state.cups&&state.cups.IFC&&state.cups.IFC.champ)add(state.cups.IFC.champ,'ifc','IFC');
   mine.forEach(k=>{const pr=PRIZE_TITLE[k];news(`Añades un título a tu palmarés: ${trophyName(CLUBBY[state.club],k)}.${pr?` La directiva te premia con ${fmtM(pr)}.`:''}`);const mc=CLUBBY[state.club];if(mc)museumUnlock(mc.co,k)});
   if(mine.length){state.mgrLog=state.mgrLog||[];mine.forEach(k=>state.mgrLog.push({s:state.season,club:state.club,k}));}
-  if(final){try{
-    const aw=individualAwards();
-    Object.keys(INDIV_TROPHY_IMG).forEach(k=>{
-      const w=aw[k];if(!w||!w.p)return;
-      trophiesOf(w.p).push({s:state.season,k,club:w.clubId,indiv:true});
+  if(final){
+    let aw=null;try{aw=individualAwards()}catch(e){try{console.error('individualAwards',e)}catch(_){}}
+    if(aw)Object.keys(INDIV_TROPHY_IMG).forEach(k=>{
+      try{
+        const w=aw[k];if(!w||!w.p||!w.p.id)return;
+        trophiesOf(w.p).push({s:state.season,k,club:w.clubId,indiv:true});
+        state.indivLog=state.indivLog||[];
+        if(!state.indivLog.some(e=>e.s===state.season&&e.k===k))state.indivLog.push({s:state.season,k,pid:w.p.id,n:w.p.n,club:w.clubId});
+      }catch(e){try{console.error('award log',k,e)}catch(_){}}
     });
-  }catch(e){}}
+  }
 }
 function finishAll(){
   arEnsureCups(999);
@@ -21667,7 +21671,90 @@ function ccoRowsHTML(){
     return`<button class="lrow cco${g.id===ui.cco?' sel':''}" data-act="cco2" data-k="${g.id}"><span class="fl">${groupFlag(g.id)}</span><span class="lt"><b>${esc(g.name)}</b></span>${stat}</button>`;
   };
   const list=[...eu,...rest];
-  return list.length?list.map(row).join(''):'<p class="muted-s">Sin resultados.</p>';
+  /* primera fila, por encima de Europa: historial de los trofeos individuales */
+  const indiv=(!q||'trofeos individuales'.includes(q))?`<button class="lrow cco" data-act="indiv-open"><span class="fl ico">${ICO_STAR}</span><span class="lt"><b>Trofeos individuales</b></span><span class="lstat"><small class="lrep">Bota · Balón · Golden Boy · Yashin</small></span></button>`:'';
+  return list.length?indiv+list.map(row).join(''):(indiv||'<p class="muted-s">Sin resultados.</p>');
+}
+/* ---------- historial de los trofeos individuales (Bota, Balón, Golden Boy y Yashin) ---------- */
+const INDIV_AWARDS=[['bota','Bota de Oro'],['balon','Balón de Oro'],['golden','Golden Boy'],['yashin','Trofeo Yashin']];
+function indivAwardHistory(){
+  const map={};INDIV_AWARDS.forEach(([k])=>map[k]=[]);
+  const push=(s,k,pid,n,club)=>{if(!map[k]||s==null)return;if(map[k].some(e=>e.s===s&&e.pid===pid))return;map[k].push({s,pid,n:n||'—',club})};
+  /* se combinan SIEMPRE las dos fuentes: el registro nuevo y el palmarés guardado de cada jugador
+     (partidas empezadas antes del registro: sus trofeos individuales solo están en playerTrophies) */
+  if(state&&state.indivLog)state.indivLog.forEach(e=>push(e.s,e.k,e.pid,e.n,e.club));
+  if(state){
+    const nameOf={};
+    const learn=list=>(list||[]).forEach(p=>{if(p&&p.id)nameOf[p.id]=p.n});
+    Object.values(state.teams||{}).forEach(T=>learn(T&&T.players));
+    famList().forEach(f=>learn(f.players));
+    learn(state.market);learn(state.freeAgents);
+    ['loans','loansOut','loansAbroad'].forEach(k=>(state[k]||[]).forEach(l=>learn([l&&l.p])));
+    Object.keys(state.playerTrophies||{}).forEach(pid=>{
+      (state.playerTrophies[pid]||[]).forEach(t=>{if(t&&t.indiv)push(t.s,t.k,pid,nameOf[pid],t.club)});
+    });
+  }
+  Object.keys(map).forEach(k=>map[k].sort((a,b)=>b.s-a.s||String(a.n).localeCompare(String(b.n))));
+  return map;
+}
+let _indivMapCache=null,_indivMapKey='';
+function indivPlayerMap(){
+  if(typeof state==='undefined'||!state)return new Map();
+  const key=(state.season||1)+'_'+(state.week||0)+'_'+(state.club||'');
+  if(_indivMapCache&&_indivMapKey===key)return _indivMapCache;
+  const m=new Map();
+  Object.keys(state.teams||{}).forEach(id=>{(state.teams[id].players||[]).forEach(p=>{if(p&&!m.has(p.id))m.set(p.id,{p,club:id})})});
+  (state.freeAgents||[]).forEach(p=>{if(p&&!m.has(p.id))m.set(p.id,{p,club:null})});
+  _indivMapCache=m;_indivMapKey=key;return m;
+}
+function indivAvatarHTML(p){
+  let h=p?avatarHTML(p):`<img src="${NOFOTO}" alt="">`;
+  return h.replace(/<img /,'<img style="width:100%;height:100%;object-fit:cover;display:block" ');
+}
+const indivSeasonLabel=s=>{const y=2026+(s||1)-1;return y+'/'+String(y+1).slice(-2)};
+const indivPosBadge=pos=>{if(!pos)return'';const c=posCol(pos);return `<span style="flex:none;color:${c};background:${c}26;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700">${esc(pos)}</span>`};
+function indivRowHTML(e,left,extra){
+  const r=indivPlayerMap().get(e.pid),p=r&&r.p,clubId=(r&&r.club)||e.club,c=CLUBBY[clubId];
+  const pos=p?ppOf(p)[0]:null;
+  const av=p?indivAvatarHTML(p):`<img src="${NOFOTO}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`;
+  const nm=(p&&p.n)||e.n||'—';
+  return `<button type="button" data-act="indiv-pl" data-id="${esc(e.pid)}" style="display:flex;align-items:center;gap:9px;width:100%;padding:8px 2px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;text-align:left;font:inherit;cursor:pointer">
+    ${left||''}<span style="flex:none;width:34px;height:34px;border-radius:9px;overflow:hidden;background:var(--surface2);display:block">${av}</span>
+    <b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600">${esc(nm)}</b>
+    ${indivPosBadge(pos)}${extra||''}
+    <span style="flex:none;display:flex;align-items:center;gap:5px;color:var(--muted);font-size:11px">${c?crestHTML(c,16):''}${esc(c?c.short:'—')}</span></button>`;
+}
+const indivChev='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+function indivViewHTML(){
+  const aw=(INDIV_AWARDS.some(([k])=>k===ui.indivAward)?ui.indivAward:'bota'),sub=ui.indivSub==='total'?'total':'year';
+  const label=(INDIV_AWARDS.find(([k])=>k===aw)||INDIV_AWARDS[0])[1],hist=indivAwardHistory(),list=hist[aw]||[];
+  const head=`<div class="sec-h"><h2 class="comp-title">Trofeos individuales</h2><span>Temporada ${state.season}</span></div>`;
+  const row1=`<div class="lrow cco sel"><span class="fl ico">${ICO_STAR}</span><span class="lt"><b>Trofeos individuales</b></span></div>`;
+  const row2=`<div class="lrow cco compcard sel"><button class="cc-name-btn" data-act="indiv-award-pick"><span class="fl ico"><img src="${INDIV_TROPHY_IMG[aw]}" alt="" style="width:22px;height:22px;object-fit:contain"></span><span class="lt"><b>${esc(label)}</b></span></button><button class="cc-view-btn" data-act="indiv-award-pick"><span>Trofeo</span>${indivChev}</button></div>`;
+  const row3=`<button class="lrow cco grpcard" data-act="indiv-sub-pick" style="width:100%"><span class="fl ico">${ICO_TROPHY}</span><span class="lt"><b>${sub==='year'?'Ganadores por temporada':'Recuento total'}</b></span>${indivChev}</button>`;
+  const sel=`<div class="lgsel">${row1}${row2}${row3}</div>`;
+  let body;
+  if(sub==='year'){
+    body=list.length?`<div class="card" style="padding:4px 12px">${list.map(e=>indivRowHTML(e,`<span style="flex:none;width:52px;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px">${indivSeasonLabel(e.s)}</span>`)).join('')}</div>`
+      :'<div class="card"><p class="muted-s" style="margin:0">Todavía no se ha entregado este trofeo. Se concede al cerrar la temporada.</p></div>';
+  }else{
+    const cnt={};list.forEach(e=>{const k=e.pid||e.n;cnt[k]=cnt[k]||{pid:e.pid,n:e.n,club:e.club,total:0,last:0};cnt[k].total++;if(e.s>cnt[k].last){cnt[k].last=e.s;cnt[k].club=e.club}});
+    const rows=Object.values(cnt).sort((a,b)=>b.total-a.total||b.last-a.last||String(a.n).localeCompare(String(b.n)));
+    body=rows.length?`<div class="card" style="padding:4px 12px">${rows.map((r,i)=>indivRowHTML(r,`<span style="flex:none;width:24px;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px">${i+1}</span>`,`<span style="flex:none;font-weight:700;color:var(--accent)">×${r.total}</span>`)).join('')}</div>`
+      :'<div class="card"><p class="muted-s" style="margin:0">Todavía no hay ganadores.</p></div>';
+  }
+  return head+sel+body;
+}
+function indivPickSheetHTML(kind){
+  if(kind==='award'){
+    const cur=(INDIV_AWARDS.some(([k])=>k===ui.indivAward)?ui.indivAward:'bota');
+    const rows=INDIV_AWARDS.map(([k,l])=>`<button type="button" class="pos2-row${k===cur?' on':''}" data-act="indiv-award" data-v="${k}"><span style="width:26px;height:26px;flex:none"><img src="${INDIV_TROPHY_IMG[k]}" alt="" style="width:100%;height:100%;object-fit:contain"></span><span>${esc(l)}</span>${k===cur?checkIcon:''}</button>`).join('');
+    return `<h3>Trofeo</h3><p>Elige el trofeo individual que quieres consultar.</p><div class="res-scroll">${rows}</div><div class="row-btns"><button class="btn ghost" data-act="sheet2-close">Cancelar</button></div>`;
+  }
+  const cur=ui.indivSub==='total'?'total':'year';
+  const opts=[['year','Ganadores por temporada'],['total','Recuento total']];
+  const rows=opts.map(([k,l])=>`<button type="button" class="pos2-row${k===cur?' on':''}" data-act="indiv-sub" data-v="${k}"><span style="flex:1">${esc(l)}</span>${k===cur?checkIcon:''}</button>`).join('');
+  return `<h3>Qué quieres ver</h3><p>El listado de cada temporada o el recuento de veces que lo ha ganado cada jugador.</p><div class="res-scroll">${rows}</div><div class="row-btns"><button class="btn ghost" data-act="sheet2-close">Cancelar</button></div>`;
 }
 function ccoListHTML(){
   return`<h3>Elige una competición</h3>
@@ -21860,6 +21947,7 @@ function compPalmaresHTML(key){
 function viewComps(){
   if(!ui.cc||!ui.cco){ui.cc=(state.country==='MX'?'MXAP':(userKey()==='AR1'?'ARAK':userKey()));ui.cco=groupIdOf(state.country)}
   migrateUclIfNeeded();
+  if(ui.cc==='INDIV')return indivViewHTML();
   /* 'Primera Federación' abre el grupo en el que estés; si no juegas ahí, el Grupo 1 */
   if(ui.cc==='ESRF'){const ud=CLUBBY[state.club];ui.cc=(ud&&ud.co==='ES'&&(ud.div===5||ud.div===6))?'ES'+ud.div:'ES5'}
   if(ui.cc==='ESFR'){const ud=CLUBBY[state.club];ui.cc=(ud&&ud.co==='ES'&&ud.div>=7&&ud.div<=11)?'ES'+ud.div:'ES7'}
@@ -25947,6 +26035,91 @@ function refreshDevSheet(){if(!ui.devPid)return;const p=me().players.find(x=>x.i
 
 function refreshDev(){const el=document.getElementById('gmain'),y=el?el.scrollTop:0;renderGame();const n=document.getElementById('gmain');if(n)n.scrollTop=y}
 
+/* ===================== LEYENDAS DEL CLUB =====================
+   Puntos por lo que ha hecho cada jugador con este club (partidos, longevidad, goles, asistencias y
+   títulos, incluidos los individuales). Umbrales: Leyenda 120+, Ídolo 60+, Referencia 30+. */
+const LEG_TITLE_PTS=k=>{
+  if(!k)return 0;
+  if(['bota','balon','golden','yashin'].includes(k))return 12;
+  if(['ucl','uel','ecl','lib','sud','ccl','cafcl','cafcc','cafsc','ofccl','ofcpl','afccl','afcce','afcc2','acc','recs','sce','ifc','cwc','lcup','cinter'].includes(k))return 18;
+  if(k==='league')return 10;
+  if(['cup','spc','crj','mgc','wac','cac','wacp'].includes(k))return 6;
+  if(['sc','lc','walc','qslc','scc','nlc','eflt','fat'].includes(k))return 3;
+  if(k==='d2')return 5;
+  if(k==='d3')return 3;
+  if(k==='d4'||k.startsWith('d4.')||k==='d5'||k.startsWith('d5.')||k==='d6'||k.startsWith('d6.'))return 2;
+  return 2;
+};
+const LEG_LEVELS=[[120,'Leyenda','#f0c14b'],[60,'Ídolo','#8fd3a8'],[30,'Referencia','#9aa7b1']];
+const legLevel=pts=>LEG_LEVELS.find(([m])=>pts>=m)||null;
+let _legCache=null,_legKey='';
+function clubLegends(cid){
+  if(!state)return[];
+  const key=cid+'|'+(state.season||1)+'|'+(state.week||0);
+  if(_legCache&&_legKey===key)return _legCache;
+  const agg=new Map();
+  const rec=p=>{let a=agg.get(p.id);if(!a){a={p,pid:p.id,ap:0,g:0,as:0,seasons:0,ti:0,tiPts:0,first:99,last:0};agg.set(p.id,a)}return a};
+  const addSeason=a=>{a.seasons++};
+  Object.keys(state.teams||{}).forEach(tid=>{
+    (state.teams[tid].players||[]).forEach(p=>{
+      if(!p)return;let touched=false;
+      (p.hist||[]).forEach(h=>{
+        let hsAp=0;
+        (h&&h.tm||[]).forEach(t=>{
+          if(!t||t.id!==cid)return;
+          hsAp+=t.ap||0;
+          if(t.id!==cid)return;
+          const a=rec(p);a.ap+=t.ap||0;a.g+=t.g||0;a.as+=t.as||0;
+          a.first=Math.min(a.first,h.s||99);a.last=Math.max(a.last,h.s||0);touched=true;
+        });
+        if(hsAp>0&&hsAp>=20){const a=rec(p);addSeason(a)}
+      });
+      if(tid===cid){
+        const a=rec(p);a.ap+=p.ap||0;a.g+=p.g||0;a.as+=p.as||0;
+        a.first=Math.min(a.first,state.season);a.last=Math.max(a.last,state.season);
+        if((p.ap||0)>=20)addSeason(a);
+        touched=true;
+      }
+      (state.playerTrophies&&state.playerTrophies[p.id]||[]).forEach(t=>{
+        if(!t||t.club!==cid)return;
+        const a=rec(p);a.ti++;a.tiPts+=LEG_TITLE_PTS(t.k);
+        a.first=Math.min(a.first,t.s||99);a.last=Math.max(a.last,t.s||0);
+      });
+      if(touched){const a=agg.get(p.id);if(a&&!a.pos)a.pos=ppOf(p)[0]}
+    });
+  });
+  const list=[...agg.values()].map(a=>{
+    a.pts=Math.round(a.ap*.25+a.seasons*6+a.g*.35+a.as*.2+a.tiPts);
+    a.lvl=legLevel(a.pts);
+    return a;
+  });
+  _legCache=list;_legKey=key;return list;
+}
+function legendsRowHTML(a,extra){
+  const p=a.p,pos=a.pos||(p&&ppOf(p)[0])||null;
+  const y1=2026+(a.first||1)-1,y2=2026+(a.last||1);
+  const years=a.first===a.last?String(y1):y1+'–'+y2;
+  let av='<img src="'+NOFOTO+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block">';
+  try{av=indivAvatarHTML(p)}catch(e){}
+  return `<button type="button" data-act="pl" data-id="${esc(p.id)}" data-club="${esc(state.club)}" style="display:flex;align-items:center;gap:9px;width:100%;padding:8px 2px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;text-align:left;font:inherit;cursor:pointer">
+    <span style="flex:none;width:34px;height:34px;border-radius:9px;overflow:hidden;background:var(--surface2);display:block">${av}</span>
+    <b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600">${esc(p.n)}</b>
+    ${indivPosBadge(pos)}<span style="flex:none;color:var(--muted);font-size:11px">${years}</span>${extra||''}</button>`;
+}
+function legendsBodyHTML(cid){
+  const all=clubLegends(cid).filter(a=>a.pts>=30);
+  const tab=ui.legTab||'pts';
+  const seg=`<div class="seg">${[['pts','Leyendas'],['pj','Más partidos'],['g','Goleadores'],['ti','Títulos']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="leg-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
+  if(!all.length)return seg+'<div class="card" style="margin-top:10px"><p class="muted-s" style="margin:0">Todavía no hay leyendas. Se ganan con temporadas en el club (partidos y longevidad), goles, asistencias y títulos: hacen falta al menos 30 puntos para aparecer.</p></div>';
+  const badge=a=>a.lvl?`<span style="flex:none;color:${a.lvl[2]};border:1px solid ${a.lvl[2]}55;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.02em">${a.lvl[1]}</span>`:'';
+  let rows;
+  if(tab==='pj')rows=all.filter(a=>a.ap>0).sort((x,y)=>y.ap-x.ap||y.pts-x.pts).slice(0,20).map(a=>legendsRowHTML(a,`<span style="flex:none;font-weight:700;color:var(--accent)">${a.ap} PJ</span>`));
+  else if(tab==='g')rows=all.filter(a=>a.g>0).sort((x,y)=>y.g-x.g||y.pts-x.pts).slice(0,20).map(a=>legendsRowHTML(a,`<span style="flex:none;font-weight:700;color:var(--accent)">${a.g} G</span>`));
+  else if(tab==='ti')rows=all.filter(a=>a.ti>0).sort((x,y)=>y.tiPts-x.tiPts||y.pts-x.pts).slice(0,20).map(a=>legendsRowHTML(a,`<span style="flex:none;font-weight:700;color:var(--accent)">${a.ti} 🏆</span>`));
+  else rows=all.sort((x,y)=>y.pts-x.pts||y.ap-x.ap).slice(0,25).map(a=>legendsRowHTML(a,`${badge(a)}<span style="flex:none;font-weight:700;color:var(--accent);min-width:34px;text-align:right">${a.pts} pts</span>`));
+  const head=`<div class="sq-title" style="margin-top:12px"><h3>${tab==='pts'?'Leyendas':tab==='pj'?'Más partidos':tab==='g'?'Máximos goleadores':'Más títulos'}</h3><span>${all.length} con 30+ puntos</span></div>`;
+  return seg+head+`<div class="card" style="padding:4px 12px">${rows.join('')||'<p class="muted-s" style="margin:8px 0">Sin datos todavía.</p>'}</div>`;
+}
 const VIEWS={
 dev(){return developmentView()},
 calendar(){
@@ -26084,7 +26257,7 @@ club(){
   state.acadNew=false;
   const c=CLUBBY[state.club],ac=state.academy||[],t=me();
   if(!ui.clubTab)ui.clubTab='info';
-  const seg=`<div class="seg">${[['info','Información'],['inst','Instalaciones'],['palmares','Palmarés']].map(([k,l])=>`<button class="${ui.clubTab===k?'on':''}" data-act="club-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
+  const seg=`<div class="seg">${[['info','Información'],['inst','Instalaciones'],['palmares','Palmarés'],['leyendas','Leyendas']].map(([k,l])=>`<button class="${ui.clubTab===k?'on':''}" data-act="club-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
   const card=(k,extra='')=>{
     const L=state.fac[k],w=state.works.find(x=>x.k===k),cost=facCost(k,L);
     const act=L>=FAC_MAX?'<button class="btn ghost sm" disabled>Nivel máximo</button>':w?`<p class="muted-s">En obras: nivel ${w.to} dentro de ${w.left} jornada${w.left>1?'s':''}.</p>`:`<button class="btn ${t.budget>=cost?'primary':'ghost'} sm" data-act="fac-up" data-k="${k}">Mejorar a nivel ${L+1}</button><small class="muted-s">Coste ${fmtM(cost)} y ${facWeeks(k,L)} jornadas de obras</small>`;
@@ -26105,7 +26278,7 @@ club(){
   const inst=`${tiles}${panel}`;
   const pal=palmaresOf(c),palTotal=palTotalOf(c.id,pal);
   const palBody=`<div class="sq-title"><h3>Palmarés</h3><span>${palTotal} título${palTotal===1?'':'s'}</span></div>${pal.length?`<div class="palgrid">${pal.map(x=>`<div class="pal"><i>${x.icon}</i><b>${x.n}</b><span>${esc(x.name)}</span>${x.add?`<em class="pal-add">+${x.add} en esta partida</em>`:''}</div>`).join('')}</div>${pal.some(x=>x.add)?'<p class="muted-s" style="margin-top:8px">Los títulos con «+» se han ganado en esta partida.</p>':''}`:'<p class="muted-s">Sin títulos oficiales.</p>'}`;
-  return`<div class="sec-h"><h2>Club</h2><span>${esc(c.name)}</span></div>${seg}${ui.clubTab==='palmares'?palBody:ui.clubTab==='inst'?inst:info+boardCard+calendarCardHTML()}`;
+  return`<div class="sec-h"><h2>Club</h2><span>${esc(c.name)}</span></div>${seg}${ui.clubTab==='palmares'?palBody:ui.clubTab==='leyendas'?legendsBodyHTML(c.id):ui.clubTab==='inst'?inst:info+boardCard+calendarCardHTML()}`;
 },
 market(){
   const t=me();
@@ -26387,7 +26560,8 @@ function individualAwards(){
   const pick=(filterFn,scoreFn,minAp)=>{
     let best=null;
     pool.forEach(({p,clubId,coef,co})=>{
-      if((p.ap||0)<Math.max(1,Math.floor((maxAp[co]||0)*minAp)))return;   /* mínimo proporcional a las jornadas de su liga */
+      /* minAp>0 exige un mínimo de partidos proporcional a las jornadas de su liga; 0 = sin mínimo */
+      if(minAp>0&&(p.ap||0)<Math.max(1,Math.floor((maxAp[co]||0)*minAp)))return;
       if(filterFn&&!filterFn(p,coef))return;
       const sc=scoreFn(p,clubId,coef,co);
       if(!best||sc>best.score)best={p,clubId,score:sc};
@@ -26395,12 +26569,15 @@ function individualAwards(){
     return best;
   };
   /* quién puede ganar cada trofeo: la Bota, el Golden Boy y el Yashin solo en ligas europeas (coef >= 1,5);
-     el Balón de Oro, solo en las cinco grandes (coef 2). Si no hubiera candidatos se baja un escalón
-     para que el trofeo no desaparezca. */
+     el Balón de Oro, solo en las cinco grandes (coef 2). Si no hubiera candidatos se va relajando
+     (primero la liga, luego el mínimo de partidos y al final nada) para que el trofeo nunca quede desierto. */
   const award=(minCoef,scoreFn,minAp,filter)=>{
-    let w=pick((p,coef)=>coef>=minCoef&&(!filter||filter(p,coef)),scoreFn,minAp);
-    if(!w)w=pick(filter||null,scoreFn,minAp);   /* sin candidatos en ligas válidas: se relaja la liga */
-    return w;
+    const tries=[[minCoef,minAp],[minCoef,minAp*.5],[0,minAp],[0,minAp*.5],[0,0]];
+    for(const [mc,ma] of tries){
+      const w=pick((p,coef)=>(!mc||coef>=mc)&&(!filter||filter(p,coef)),scoreFn,ma);
+      if(w)return w;
+    }
+    return null;
   };
   return{
     bota:award(1.5,(p,cid,coef)=>(p.g||0)*coef,.26),
@@ -26411,8 +26588,29 @@ function individualAwards(){
       return(((sv/ap)*.25-(ge/ap)*1.2)*R+(sh?(sv/sh-.65)*60:0)+Math.max(0,avgRt(p)-6)*20)*coef+bonus(cid)},.4,p=>p.pos==='GK')
   };
 }
+/* Ganadores de la temporada en curso: manda lo YA REGISTRADO (state.indivLog) para que la ficha que se
+   muestra al cerrar la temporada y el historial de «Trofeos individuales» digan siempre lo mismo.
+   Si algún trofeo no quedó registrado, se calcula y se anota en el acto. */
+function seasonAwards(){
+  const s=state.season,out={},calc=individualAwards(),logged=(state.indivLog||[]).filter(e=>e.s===s);
+  const m=indivPlayerMap();
+  INDIV_AWARDS.forEach(([k])=>{
+    const e=logged.find(x=>x.k===k);
+    if(e){
+      const r=m.get(e.pid);
+      out[k]={p:(r&&r.p)||{id:e.pid,n:e.n,pos:'MD',ovr:0,ap:0},clubId:(r&&r.club)||e.club,score:0};
+    }else if(calc[k])out[k]=calc[k];
+  });
+  if(state.indivLog)INDIV_AWARDS.forEach(([k])=>{
+    const w=out[k];if(!w||!w.p||!w.p.id)return;
+    if(state.indivLog.some(x=>x.s===s&&x.k===k))return;
+    state.indivLog.push({s,k,pid:w.p.id,n:w.p.n,club:w.clubId});
+    try{const tr=trophiesOf(w.p);if(!tr.some(x=>x.s===s&&x.k===k))tr.push({s,k,club:w.clubId,indiv:true})}catch(e){}
+  });
+  return out;
+}
 function individualAwardsHTML(){
-  const aw=individualAwards();
+  const aw=seasonAwards();
   const defs=[
     ['bota','Bota de Oro',aw.bota],
     ['balon','Balón de Oro',aw.balon],
@@ -26946,6 +27144,7 @@ const H={
     const row2=body.querySelector('.sort-row');if(row2)row2.scrollLeft=sl;
   },
   'club-tab'(t){ui.clubTab=t.dataset.k;renderGame()},
+  'leg-tab'(t){ui.legTab=t.dataset.k;renderGame()},
   'fac-sel'(t){ui.facSel=t.dataset.k;renderGame()},
   'fac-info'(t){
     const k=t.dataset.k,L=state.fac[k];
@@ -27307,6 +27506,12 @@ const H={
   'mkt-page'(t){if(!ui.mkt||typeof ui.mkt!=='object')ui.mkt=mktDefault();ui.mkt.page=Math.max(0,ui.mkt.page+(+t.dataset.d));renderGame()},
   cco(t){ui.cco=t.dataset.k;const g=GROUPS.find(x=>x.id===ui.cco);ui.cc=g.comps.includes(userKey())?userKey():g.comps[0];renderGame()},
   'cco-pick'(){ui.ccoQ='';openSheet(ccoListHTML())},
+  'indiv-open'(){ui.cc='INDIV';ui.indivAward=ui.indivAward||'bota';ui.indivSub=ui.indivSub||'year';closeSheet();renderGame()},
+  'indiv-award-pick'(){openSheet2(indivPickSheetHTML('award'),true)},
+  'indiv-award'(t){ui.indivAward=t.dataset.v;closeSheet2();renderGame()},
+  'indiv-sub-pick'(){openSheet2(indivPickSheetHTML('sub'),true)},
+  'indiv-sub'(t){ui.indivSub=t.dataset.v;closeSheet2();renderGame()},
+  'indiv-pl'(t){const id=t.dataset.id;const r=indivPlayerMap().get(id);if(!r){toast('Ese jugador ya no está en el juego.');return}openPlayer(id,r.club||null)},
   'cc-pick'(){openSheet(ccListHTML())},
   cc2(t){ui.cc=t.dataset.k;ui.ct='table';closeSheet();renderGame()},
   arzone(t){ui.arz=t.dataset.z;closeSheet();renderGame()},
