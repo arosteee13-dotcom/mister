@@ -13777,6 +13777,10 @@ function wear(t,clubId){
       if(p.fm!=null)p.fm+=((p.pos==='GK'?5.8:6.3)-p.fm)*.08;
     }
   });
+  /* Los equipos de la IA no pasan por trainingTick: solo tú recuperas energía cada semana. Sin esto su plantilla
+     se iba vaciando jornada a jornada (en enero andaban por el 30 %) y acababas ganando la liga con cualquier
+     equipo. Se les da la misma recuperación semanal que al tuyo con entrenamiento normal. */
+  if(clubId&&clubId!==state.club)t.players.forEach(q=>{q.en=clamp(Math.round((q.en==null?100:q.en)+26),15,100)});
 }
 function teamWithFinalStamina(t){
   const players=t.players.map(p=>({...p,en:calcularEstaminaFinal(p,t)}));
@@ -16725,6 +16729,21 @@ function newSeason(){
     }
     T.lineup=bestXI(T,T.formation);if(T.bench)T.bench=autoBench(T);
   }
+  /* los que han pedido salir y siguen aquí se van libres al acabar la temporada (con las mismas guardas de plantilla) */
+  const forcedOut=[];
+  {const T=state.teams[state.club];
+   let rem=T.players.length,gks=T.players.filter(x=>x.pos==='GK').length;
+   T.players.filter(p=>p.exitReq&&!p.loanIn).forEach(p=>{
+     const gk=p.pos==='GK';
+     if(rem-1<16||(gk&&gks-1<2))return;
+     rem--;if(gk)gks--;
+     T.players=T.players.filter(x=>x.id!==p.id);
+     delete p.exitReq;delete p.lowW;p.blockSign=state.season+1;p.faSince=state.season;
+     (state.freeAgents=state.freeAgents||[]).push(p);forcedOut.push(p);
+   });
+   if(forcedOut.length){T.lineup=bestXI(T,T.formation);if(T.bench)T.bench=autoBench(T);invalidateSquads([state.club]);}
+  }
+  if(forcedOut.length)news(`${forcedOut.map(p=>p.n).join(', ')} ${forcedOut.length>1?'se han ido':'se ha ido'} libre al acabar la temporada: ${forcedOut.length>1?'habían':'había'} pedido salir y no ${forcedOut.length>1?'los vendiste':'lo vendiste'}.`);
   if(expired.length)news(`${expired.map(p=>p.n).join(', ')} ${expired.length>1?'quedan libres':'queda libre'}: su contrato expiró y no lo renovaste. Puedes volver a ficharlo desde el mercado (agentes libres).`);
   /* se guardan las plantillas ya evolucionadas ANTES de que applyMoves/syncLeague cambien los miembros de la liga,
      para que ningún club pierda los GRL ganados al ascender o bajar de división */
@@ -16762,7 +16781,7 @@ function newSeason(){
   loanInterest();
   { const m=me();if(!m.xiOpen){m.lineup=bestXIOpt(m,m.formation);m.bench=autoBench(m)} }   /* al empezar la temporada, tu mejor once por posiciones y cansancio */
   state.retiredNow=retired;state.retireAsk=retireAsk;
-  state.freedNow=expired;
+  state.freedNow=expired.concat(forcedOut);
   if(state.board){state.board.review=null;state.board.warn=0;}
   aiSignFreeAgents();
   saveGame();
@@ -17085,7 +17104,7 @@ function freedSheet(list){
           <div class="pc-nat">${flagHTML(nat)} <span>${esc(NATNAME[nat]||'')}</span></div></div>
       </div></div>`;
   };
-  openSheet(`<div class="res-top"><h3>Se van libres</h3><p style="margin-bottom:8px">${list.length===1?'Un jugador ha visto expirar su contrato y queda':'Varios jugadores han visto expirar su contrato y quedan'} como agente libre. En su día les avisamos: podrías haberlos renovado. Vuelven a estar disponibles en el mercado la próxima temporada.</p></div><div class="res-scroll"><div class="hcards">${list.map(card).join('')}</div></div><div class="row-btns"><button class="btn primary" data-act="sheet-close">Vale</button></div>`);
+  openSheet(`<div class="res-top"><h3>Se van libres</h3><p style="margin-bottom:8px">${list.length===1?'Un jugador queda':'Varios jugadores quedan'} como agente libre: unos porque su contrato expiró y otros porque pidieron salir. En su día les avisamos: podrías haberlos renovado. Vuelven a estar disponibles en el mercado la próxima temporada.</p></div><div class="res-scroll"><div class="hcards">${list.map(card).join('')}</div></div><div class="row-btns"><button class="btn primary" data-act="sheet-close">Vale</button></div>`);
 }
 function buyPlayer(id){
   const t=me(),i=state.market.findIndex(p=>p.id===id);if(i<0)return'No disponible';
@@ -17168,12 +17187,30 @@ function renewThreshold(p){
   if(p.age<=23&&(p.pot||p.ovr)>p.ovr)return 1.05;
   return .95;
 }
+/* ¿este jugador no quiere renovar? Se decide una vez por temporada con su id (así no cambia al abrir la ficha)
+   a partir de su situación: descontento, suplente, con ofertas... Los veteranos y los chavales suelen aceptar. */
+function wontRenew(p){
+  if(!p)return false;
+  if(p.exitReq)return true;
+  if(p.nrSeason===state.season)return !!p.nr;
+  const seed=hashFrac(String(p.id)+'|nr|'+state.season);
+  let pr=.07;
+  const mor=morOf(p),age=p.age||27;
+  if(mor<45)pr+=.22;else if(mor<55)pr+=.10;
+  if(age>=33)pr-=.05;
+  if(age<=21)pr-=.04;
+  if(isLowRole(p.role||roleAt(p,state.club)))pr+=.06;
+  if((p.offers||[]).length)pr+=.10;
+  p.nrSeason=state.season;p.nr=seed<clamp(pr,.02,.55);
+  return p.nr;
+}
 function renewPlayer(id,wage,years){
   let p=me().players.find(x=>x.id===id);
   if(!p){for(const f of famList()){const q=(f.players||[]).find(x=>x.id===id);if(q){p=q;break}}}
   if(!p){const l=(state.loansOut||[]).find(x=>x.p.id===id)||(state.loansAbroad||[]).find(x=>x.p.id===id);p=l&&l.p}
   if(!p)return{err:'No encontrado'};
   if(p.loanIn&&!ownLoanRecord(p))return{err:'No puedes renovar a un jugador cedido.'};
+  if(wontRenew(p))return{err:`${p.n} no quiere renovar: prefiere llegar libre al final de su contrato.`};
   wage=Math.round(wage);years=Math.max(1,Math.min(5,Math.round(years)));
   const ask=p.wage,thr=renewThreshold(p),min=Math.round(ask*thr);
   if(wage<min)return{ok:false,min,ask,msg:`${p.n} rechaza la oferta: espera cobrar al menos ${fmtW(min)} por semana (ahora cobra ${fmtW(ask)}).${p.age>=32?' Es veterano, pero no tanto.':''}`};
@@ -18567,6 +18604,8 @@ function updateMood(){
     p.mor=clamp(m+d,0,100);
     if(p.role&&isStarterRole(p.role)&&!xi.has(p.id)&&!unav(p))p.disc=(p.disc||0)+1;else p.disc=Math.max(0,(p.disc||0)-1);
     if(p.disc>=6&&!p.list&&!p.loanIn){p.list=true;p.disc=0;news(`${p.n} exige salir: le prometieron ser ${p.role.toLowerCase()} y no juega. Queda en la lista de traspasos.`)}
+    if(p.mor<25)p.lowW=(p.lowW||0)+1;else p.lowW=0;
+    if(p.lowW>=4&&!p.exitReq)demandExit(p,'morale');
     if(p.mor<30&&!p.morWarn){
       p.morWarn=1;news(`${p.n} no está contento con su situación en el equipo.`);
       if(p.mor<18&&!p.list&&!p.loanIn&&(p.role==='Jugador clave'||p.role==='Titular')&&Math.random()<.18){
@@ -18575,6 +18614,7 @@ function updateMood(){
     }else if(p.mor>=50&&p.morWarn)p.morWarn=0;
   });
   try{checkPromises()}catch(e){}
+  try{playerTalks()}catch(e){}
 }
 /* la moral también se mueve con el resultado del partido que acabas de jugar */
 function moodAfterMatch(res){
@@ -18733,7 +18773,7 @@ function genOfferFor(p,force){
     p.offers=(p.offers||[]).filter(o=>o.exp>state.week);
     if(p.list){
       /* con el mercado cerrado solo llega alguna oferta suelta (y el jugador se iría al abrir la ventana) */
-      if(p.offers.length>=2||(!force&&Math.random()>=(win?(p.role&&isLowRole(p.role)?.75:.5):.10)))return;
+      if(p.offers.length>=(p.exitReq?3:2)||(!force&&Math.random()>=(win?(p.exitReq?.9:(p.role&&isLowRole(p.role)?.75:.5)):.10)))return;
     }else{
       /* las ofertas por sorpresa solo llegan con el mercado abierto */
       if(!win)return;
@@ -25682,7 +25722,7 @@ const bandageIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const redCardIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>';
 const injuryBadge=p=>`<span class="inj-badge" title="Lesión: ${p.inj} semana${p.inj>1?'s':''}">${bandageIcon}${p.inj}S</span>`;
 const suspensionBadge=p=>`<span class="susp-badge" title="Sancionado: ${p.sus} partido${p.sus>1?'s':''}">${redCardIcon}${p.sus}P</span>`;
-const tagsHTML=p=>(morOf(p)<35?' <span class="tag bad">Baja moral</span>':'')+(p.fm!=null&&p.fm>=7.3?' <span class="tag off">En racha</span>':'')+(p.fm!=null&&p.fm<=5.3?' <span class="tag sell">Apagado</span>':'')+(p.disc>=3?' <span class="tag bad">Descontento</span>':'')+(p.inj>0?` <span class="tag bad">${injuryBadge(p)}</span>`:'')+(p.sus>0?` <span class="tag bad">Sancionado ${p.sus}j</span>`:'')+(p.list?' <span class="tag sell">En venta</span>':'')+(p.outDeal?` <span class="tag off">${p.outDeal.kind==='loan'?'Cedido':'Vendido'} · sale en J${(p.outDeal.at?p.outDeal.at.week:p.outDeal.week||0)+1}</span>`:'')+((p.offers||[]).length?` <span class="tag off">${p.offers.length} oferta${p.offers.length>1?'s':''}</span>`:'')+(p.loanList?' <span class="tag sell">Cedible</span>':'')+((p.loanOffers||[]).length?` <span class="tag off">${p.loanOffers.length} cesión${p.loanOffers.length>1?'es':''}</span>`:'')+(p.loanIn&&!p.famDown&&state&&affiliationWith(p.loanIn.from)?' <span class="tag off" title="Cesión por afiliación, sin coste de sueldo">🤝 Afiliado</span>':'');
+const tagsHTML=p=>(morOf(p)<35?' <span class="tag bad">Baja moral</span>':'')+(p.fm!=null&&p.fm>=7.3?' <span class="tag off">En racha</span>':'')+(p.fm!=null&&p.fm<=5.3?' <span class="tag sell">Apagado</span>':'')+(p.disc>=3?' <span class="tag bad">Descontento</span>':'')+(p.inj>0?` <span class="tag bad">${injuryBadge(p)}</span>`:'')+(p.sus>0?` <span class="tag bad">Sancionado ${p.sus}j</span>`:'')+(p.list?' <span class="tag sell">En venta</span>':'')+(p.exitReq?' <span class="tag bad">Quiere salir</span>':'')+(p.outDeal?` <span class="tag off">${p.outDeal.kind==='loan'?'Cedido':'Vendido'} · sale en J${(p.outDeal.at?p.outDeal.at.week:p.outDeal.week||0)+1}</span>`:'')+((p.offers||[]).length?` <span class="tag off">${p.offers.length} oferta${p.offers.length>1?'s':''}</span>`:'')+(p.loanList?' <span class="tag sell">Cedible</span>':'')+((p.loanOffers||[]).length?` <span class="tag off">${p.loanOffers.length} cesión${p.loanOffers.length>1?'es':''}</span>`:'')+(p.loanIn&&!p.famDown&&state&&affiliationWith(p.loanIn.from)?' <span class="tag off" title="Cesión por afiliación, sin coste de sueldo">🤝 Afiliado</span>':'');
 const ratOf=p=>p.ap?((p.rt||0)/p.ap).toFixed(2).replace('.',','):'—';
 function loanView(lo,li,stats){
   lo=lo.slice().sort((a,b)=>byPos(a.p,b.p));li=li.slice().sort(byPos);
@@ -26067,25 +26107,58 @@ const promiseTxt=p=>{const q=p&&p.promise;if(!q)return'';return `${q.role} hasta
 const talkNeed=p=>{const q=p.promise;if(!q)return 0;const span=Math.max(1,wkAbs()-q.w0);return Math.ceil(PROMISE_PCT(q.role)*span);};
 function setPromise(p,role){p.promise={role,w0:wkAbs(),ap0:p.ap||0,until:wkAbs()+7,tries:(p.talkTries||0),warn:0};}
 const squadMood=()=>{const s=me().players;return s.length?Math.round(s.reduce((a,x)=>a+morOf(x),0)/s.length):60};
-const isLeader=p=>{try{const s=me().players.slice().sort((a,b)=>(b.ovr+((b.age||25)>=27?3:0))-(a.ovr+((a.age||25)>=27?3:0)));return s.slice(0,3).some(x=>x.id===p.id)||(p.role==='Jugador clave'&&(p.age||25)>=27)}catch(e){return false}};
+const isLeader=p=>{if(!p)return false;if(p.cap)return true;try{const s=me().players.slice().sort((a,b)=>(b.ovr+((b.age||25)>=27?3:0))-(a.ovr+((a.age||25)>=27?3:0)));return s.slice(0,3).some(x=>x.id===p.id)||(p.role==='Jugador clave'&&(p.age||25)>=27)}catch(e){return false}};
 const ICO_ACT_TALK_ROOM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.5"/><path d="M3.5 19c.6-3 2.9-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><path d="M16 14.5c2.2.2 3.9 1.6 4.4 4"/></svg>';
 function talkCtx(p){
   const xi=new Set((me().lineup||[])),starter=xi.has(p.id),ap=p.ap||0,role=p.role||roleIn(p,me().players)||'Rotación';
   const mor=Math.round(morOf(p)),goal=(()=>{try{return objective(state.club)}catch(e){return'la permanencia'}})();
   return{starter,ap,role,mor,goal};
 }
+/* una conversación de verdad por jugador cada TALK_GAP jornadas: si no, la moral se subiría a base de clics */
+const TALK_GAP=4;
+function talkLockRemain(p){const last=p&&p.talkAt;if(last==null)return 0;const d=TALK_GAP-(wkAbs()-last);return d>0?d:0}
+function talkTouch(p){if(p)p.talkAt=wkAbs()}
+function talkGuard(p){const r=talkLockRemain(p);if(r>0){toast('Ya hablaste con él: espera '+r+' jornada'+(r>1?'s':'')+'.');return false}return true}
+/* ============ "ME QUIERO IR" (petición de salida irrevocable) ============
+   A veces el jugador no quiere negociar nada: ha decidido salir y no hay manera de convencerlo. Se dispara
+   por una promesa incumplida por segunda vez, por llevar semanas con la moral por los suelos o porque le
+   llega una oferta de un club mucho mejor estando descontento. Mientras esté en la plantilla no se puede
+   hablar con él para que cambie de idea (los botones de ánimo desaparecen) y, si no lo vendes durante la
+   temporada, se va libre al terminarla. */
+function demandExit(p,why,to){
+  if(!p||p.exitReq)return;
+  p.exitReq={s:state.season,w:state.week,why:why||'morale',to:to||null};
+  p.list=true;p.loanList=false;p.disc=0;
+  state.talks=(state.talks||[]).filter(x=>x.pid!==p.id);
+  state.talks.push({pid:p.id,k:'exit',s:state.season});
+  news(`${p.n} ha pedido salir: está decidido y no hay forma de convencerlo. Queda en la lista de traspasos.`);
+}
+const TALK_PERSUADE=['ptalk-promise','ptalk-calm','ptalk-stay','ptalk-room-lead','ptalk-room-strict','ptalk-cap','ptalk-harsh','ptalk-renew'];
 function talkSheetHTML(p){
   const c=talkCtx(p),tr=(p.offers||[]).length,ln=(p.loanOffers||[]).length,off=tr+ln+(state.talks||[]).filter(t=>t.pid===p.id).length;
   const chip=(t,st='')=>`<span class="pill" style="font-size:11px;padding:4px 9px;${st}">${t}</span>`;
   const row=(k,icn,t,d)=>`<button class="pm-action" data-act="ptalk-topic" data-k="${k}"><span class="pm-action-ic">${icn}</span><span class="pm-action-t"><b>${t}</b><small>${d}</small></span><svg class="pm-action-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>`;
+  const lock=talkLockRemain(p);
   const minD=c.starter?`Está jugando.${p.promise?' Le prometiste ser '+p.promise.role.toLowerCase()+'.':' Sin promesas de por medio.'}`:`Lleva ${c.ap} partidos y no es titular habitual.`;
   const moneyD=p.cy!=null?`Le queda${p.cy===1?' 1 temporada':`n ${p.cy} temporadas`} a ${fmtW(p.wage)}.`:'Sin contrato profesional.';
   const outD=off?[tr?`${tr} oferta${tr===1?'':'s'} de traspaso`:'',ln?`${ln} cesi${ln===1?'ón':'ones'}`:'',(state.talks||[]).some(t=>t.pid===p.id)?'quiere hablar contigo':''].filter(Boolean).join(' · '):'Ahora mismo no hay ofertas ni cesiones.';
+  /* filas nuevas: solo salen cuando el asunto existe de verdad */
+  /* el contrato se habla en «Contrato y dinero» cuando es el último año; esta fila es para el que aún tiene dos */
+  const cySoon=p.cy===2&&!p.loanIn;
+  const fmBad=(p.fm!=null&&p.fm<=5.5)||c.mor<45;
+  const wantsCap=!isLeader(p)&&(p.age||25)>=26&&(p.disc||0)<4&&!p.loanIn;
+  const hasTalk=(state.talks||[]).some(t=>t.pid===p.id);
   return `<h3>Hablar con ${esc(cardName(p.n))}</h3>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px">${chip('Moral '+c.mor+' %',c.mor>=65?'color:#9fe6bd':c.mor<40?'color:#f08c7c':'')}${chip(c.role)}${p.promise?chip('Promesa: '+p.promise.role,'color:#f0c14b'):''}</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px">${chip('Moral '+c.mor+' %',c.mor>=65?'color:#9fe6bd':c.mor<40?'color:#f08c7c':'')}${chip(c.role)}${p.promise?chip('Promesa: '+p.promise.role,'color:#f0c14b'):''}${p.cap?chip('Capitán','color:#f0c14b'):''}${p.exitReq?chip('Quiere salir','color:#f08c7c;border-color:rgba(240,140,124,.4)'):''}</div>
+  ${hasTalk?`<p class="pm-note" style="margin:0 0 8px;color:#f0c14b">Quiere hablar contigo: ábrelo en «Su salida» o desde el aviso de Plantilla.</p>`:''}
+  ${p.exitReq?`<p class="pm-note" style="margin:0 0 8px;color:#f08c7c">Ha pedido salir y no hay manera de convencerlo. Solo puedes venderle o cederle.</p>`:''}
+  ${lock?`<p class="pm-note" style="margin:0 0 8px">Ya hablaste con él hace poco. Podrás influir en su ánimo de nuevo en ${lock} jornada${lock>1?'s':''}.</p>`:''}
   <p class="pm-note" style="margin:0 0 8px">¿Qué quieres tratar con él?</p>
   ${row('min',ICO_ACT_TALK_MIN,'Minutos',minD)}
   ${row('money',ICO_ACT_TALK_MONEY,'Contrato y dinero',moneyD)}
+  ${cySoon?row('renew',ICO_ACT_RENEW,'Su contrato','Quiere saber si cuenta para el proyecto antes de seguir.'):''}
+  ${fmBad?row('form',ICO_ACT_TALK_PROJ,'Su momento',p.fm!=null?'No está fino (nota media '+p.fm.toFixed(2)+').':'Se le ve bajo de ánimo.'):''}
+  ${wantsCap?row('captain',ICO_ACT_TALK_ROOM,'El brazalete','Quiere contar más en el vestuario.'):''}
   ${row('proj',ICO_ACT_TALK_PROJ,'El proyecto','Objetivo del club: '+esc(c.goal)+'.')}
   ${row('out',ICO_ACT_TALK_OUT,'Su salida',outD)}
   ${isLeader(p)?row('room',ICO_ACT_TALK_ROOM,'El vestuario','Ambiente del grupo: '+squadMood()+' %. Te escuchan.'):''}
@@ -26094,7 +26167,21 @@ function talkSheetHTML(p){
 function talkTopicHTML(p,k){
   const c=talkCtx(p),chip=(t,st='')=>`<span class="pill" style="font-size:11px;padding:4px 9px;${st}">${t}</span>`;
   const quote=t=>`<div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px"><p style="margin:0;line-height:1.55">«${t}»</p></div>`;
-  const btn=(act,label,cls='primary',extra='')=>`<button class="btn ${cls}" data-act="${act}" ${extra} style="width:100%;margin-top:8px">${label}</button>`;
+  /* si ya hablasteis, los botones que mueven su ánimo se cambian por el aviso (la información se sigue viendo) */
+  const lock=talkLockRemain(p);let lockShown=false;
+  const btn=(act,label,cls='primary',extra='')=>{
+    if(p.exitReq&&TALK_PERSUADE.indexOf(act)>=0){
+      if(lockShown)return'';
+      lockShown=true;
+      return '<p class="pm-note" style="margin-top:10px;color:#f08c7c">Ha pedido salir: no hay manera de convencerlo.</p>';
+    }
+    if(lock>0&&act.indexOf('ptalk-')===0&&act!=='ptalk-renew'){
+      if(lockShown)return'';
+      lockShown=true;
+      return `<p class="pm-note" style="margin-top:10px">Ya hablaste con él. Podrás volver a influir en su ánimo en ${lock} jornada${lock>1?'s':''}.</p>`;
+    }
+    return `<button class="btn ${cls}" data-act="${act}" ${extra} style="width:100%;margin-top:8px">${label}</button>`;
+  };
   let body='',extra='';
   if(k==='min'){
     if(c.mor>=65&&c.starter){body=quote('Estoy cómodo y jugando, míster. Solo quiero que siga así.')+extra+btn('sheet-close','Me alegro','ghost');}
@@ -26111,6 +26198,22 @@ function talkTopicHTML(p,k){
       :'Ni me quejo ni me sobra. Pero si el club cree en mí, quiero que se note también en el contrato.';
     body=quote(q)+`<p class="pm-note" style="margin:0 0 10px">Cobra ${fmtW(p.wage)}/sem · media del vestuario ${fmtW(avgW)}/sem</p>`
       +btn('ptalk-renew','Abrir la renovación','primary')+btn('ptalk-calm','Tranquilizarle: se hablará','ghost')+btn('ptalk-leave','Dejarlo estar','ghost');
+  }else if(k==='renew'){
+    const avgW=Math.round(me().players.reduce((a,x)=>a+(x.wage||0),0)/Math.max(1,me().players.length));
+    const q=p.cy===1
+      ?'Me queda un año. Si el club quiere que siga, prefiero hablarlo ahora y no en junio con el mercado encima.'
+      :'Me quedan dos años, pero quiero saber si cuento para el proyecto o si me estáis buscando salida.';
+    body=quote(q)+`<p class="pm-note" style="margin:0 0 10px">Contrato: ${contractTxt(p)} · cobra ${fmtW(p.wage)}/sem · media del vestuario ${fmtW(avgW)}/sem</p>`
+      +btn('ptalk-renew','Abrir la renovación','primary')+btn('ptalk-calm','Tranquilizarle: se hablará','ghost')+btn('ptalk-leave','Dejarlo estar','ghost');
+  }else if(k==='form'){
+    const fm=p.fm==null?6.3:p.fm;
+    const q=fm<=5?'No estoy fino, míster, y lo sé. Fallé en el último partido y me está costando.':'No me estoy sintiendo importante y el ánimo se nota en el campo.';
+    body=quote(q)+`<p class="pm-note" style="margin:0 0 10px">Nota media ${fm.toFixed(2)} · moral ${c.mor} % · ${c.starter?'es titular':'no es titular habitual'}</p>`
+      +btn('ptalk-calm','Darle confianza','primary')+btn('ptalk-harsh','Exigirle más','ghost')+btn('ptalk-leave','Dejarlo estar','ghost');
+  }else if(k==='captain'){
+    body=quote('Llevo tiempo en este vestuario y me gustaría dar un paso al frente. Si me das el brazalete, respondo.')
+      +`<p class="pm-note" style="margin:0 0 10px">${esc(c.role)} · ${p.age} años · ${p.ap||0} partidos esta temporada</p>`
+      +btn('ptalk-cap','Darle el brazalete','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
   }else if(k==='room'){
     const sm=squadMood();
     body=quote('El grupo está '+(sm>=65?'bien, con confianza':'un poco bajo')+'. Si me pides que les apriete, lo hago; si prefieres calma, también.')
@@ -26123,34 +26226,82 @@ function talkTopicHTML(p,k){
     if(!offs.length&&!loffs.length)body=quote('No hay ofertas, míster. Yo a lo mío.');
     else if(!offs.length){
       const op=loanOpinion(p,loffs[0]);
-      body=`<div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px">${op.lines.map(l=>`<p style="margin:0 0 8px;line-height:1.55">«${l}»</p>`).join('')}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px">${op.attract.length?chip('Le atrae: '+op.attract.join(', '),'color:#9fe6bd'):''}</div><p class="pm-note" style="margin:8px 0 0">${op.attract.length?'<b>Le atrae:</b> '+op.attract.join(', ')+'. ':''}${op.block.length?'<b>Le frena:</b> '+op.block.join(', ')+'. ':''}${op.ask==='money'?'<b>Pide:</b> mejorar su contrato.':''}</p></div>`
+      body=`<div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px">${op.lines.map(l=>`<p style="margin:0 0 8px;line-height:1.55">«${l}»</p>`).join('')}<p class="pm-note" style="margin:8px 0 0">${op.attract.length?'<b>Le atrae:</b> '+op.attract.join(', ')+'. ':''}${op.block.length?'<b>Le frena:</b> '+op.block.join(', ')+'. ':''}</p></div>`
         +btn('ptalk-stay','Pedirle que se quede','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
     }
     else{
       const best=(p.offers||[]).slice().sort((a,b)=>b.amt-a.amt)[0],op=offerOpinion(p,best);
-      body=`<div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px">${op.lines.map(l=>`<p style="margin:0 0 8px;line-height:1.55">«${l}»</p>`).join('')}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px">${op.attract.length?chip('Le atrae: '+op.attract.join(', '),'color:#9fe6bd'):''}</div><p class="pm-note" style="margin:8px 0 0">${op.attract.length?'<b>Le atrae:</b> '+op.attract.join(', ')+'. ':''}${op.block.length?'<b>Le frena:</b> '+op.block.join(', ')+'. ':''}${op.ask==='money'?'<b>Pide:</b> mejorar su contrato.':''}</p></div>`
+      body=`<div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px">${op.lines.map(l=>`<p style="margin:0 0 8px;line-height:1.55">«${l}»</p>`).join('')}<p class="pm-note" style="margin:8px 0 0">${op.attract.length?'<b>Le atrae:</b> '+op.attract.join(', ')+'. ':''}${op.block.length?'<b>Le frena:</b> '+op.block.join(', ')+'. ':''}${op.ask==='money'?'<b>Pide:</b> mejorar su contrato.':''}</p></div>`
         +(op.ask==='money'?btn('ptalk-renew','Prometerle una mejora de sueldo','primary'):'')
         +btn('ptalk-stay','Pedirle que se quede','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
     }
   }
-  return `<h3>${k==='min'?'Minutos':k==='money'?'Contrato y dinero':k==='proj'?'El proyecto':'Su salida'}</h3>${body}
+  const title={min:'Minutos',money:'Contrato y dinero',renew:'Su contrato',form:'Su momento',captain:'El brazalete',room:'El vestuario',proj:'El proyecto',out:'Su salida'}[k]||'Su salida';
+  return `<h3>${title}</h3>${body}
   <div class="row-btns" style="margin-top:10px"><button class="btn ghost" data-act="ptalk-back">Volver</button></div>`;
 }
 function talkClaimHTML(p,t){
+  const k=t.k||'promise',head=`<h3>${esc(cardName(p.n))} quiere hablar contigo</h3>`;
+  const wrap=q=>`<div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px"><p style="margin:0;line-height:1.55">«${q}»</p></div>`;
+  if(k==='mor')
+    return head+wrap('No estoy contento, míster. No me siento parte del equipo y así es difícil rendir.')
+      +`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><span class="pill" style="font-size:11px;padding:4px 9px;color:#f08c7c;border-color:rgba(240,140,124,.4)">Moral ${Math.round(morOf(p))} %</span><span class="pill" style="font-size:11px;padding:4px 9px">${esc(p.role||'Rotación')}</span></div>`
+      +`<button class="btn primary" data-act="ptalk-resolve" data-k="calm" style="width:100%">Escucharle y darle confianza</button>
+        <button class="btn ghost" data-act="ptalk-resolve" data-k="push" style="width:100%;margin-top:8px">Decirle que se centre y trabaje</button>
+        <button class="btn ghost" data-act="ptalk-resolve" data-k="promise" style="width:100%;margin-top:8px">Prometerle minutos de verdad</button>`;
+  if(k==='exit')
+    return head+wrap('Míster, ya lo he decidido: quiero salir. No es una rabieta ni una cuestión de dinero. No voy a cambiar de idea.')
+      +`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><span class="pill" style="font-size:11px;padding:4px 9px;color:#f08c7c;border-color:rgba(240,140,124,.4)">${t.k==='exit'&&p.exitReq&&p.exitReq.why==='promise'?'Promesas incumplidas':'Quiere salir'}</span></div>`
+      +`<button class="btn primary" data-act="ptalk-resolve" data-k="ok" style="width:100%">Aceptarlo: le pongo en el mercado</button>
+        <button class="btn danger" data-act="ptalk-resolve" data-k="no" style="width:100%;margin-top:8px">Decirle que no se va</button>
+        <p class="muted-s" style="margin:10px 0 0">No hay forma de convencerlo: si no sale, se irá libre al acabar la temporada.</p>`;
+  if(k==='offer')
+    return head+wrap('Hay un club que me quiere, míster. Necesito saber qué pretende el club conmigo antes de que siga esto.')
+      +`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><span class="pill" style="font-size:11px;padding:4px 9px">${esc(p.role||'Rotación')}</span><span class="pill" style="font-size:11px;padding:4px 9px">${(p.offers||[]).length} oferta${(p.offers||[]).length===1?'':'s'}</span></div>`
+      +`<button class="btn primary" data-act="ptalk-resolve" data-k="keep" style="width:100%">Contarle con el club: no está en venta</button>
+        <button class="btn ghost" data-act="ptalk-resolve" data-k="sell" style="width:100%;margin-top:8px">Decirle que si llega una buena oferta, puede salir</button>
+        <button class="btn ghost" data-act="ptalk-resolve" data-k="promise" style="width:100%;margin-top:8px">Prometerle minutos y que se quede</button>`;
   const need=t.need||0,got=t.got||0;
-  return `<h3>${esc(cardName(p.n))} quiere hablar contigo</h3>
-  <div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px"><p style="margin:0;line-height:1.55">«Me prometiste ser ${esc((t.role||'titular').toLowerCase())} y he jugado ${got} de ${need} partidos. No me parece justo.»</p></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><span class="pill" style="font-size:11px;padding:4px 9px;color:#f08c7c;border-color:rgba(240,140,124,.4)">Moral −8</span><span class="pill" style="font-size:11px;padding:4px 9px;color:#f0c14b;border-color:rgba(240,193,75,.4)">Riesgo de pedir salida +20 %</span></div>
+  return head+wrap(`Me prometiste ser ${esc((t.role||'titular').toLowerCase())} y he jugado ${got} de ${need} partidos. No me parece justo.`)
+  +`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><span class="pill" style="font-size:11px;padding:4px 9px;color:#f08c7c;border-color:rgba(240,140,124,.4)">Moral −8</span><span class="pill" style="font-size:11px;padding:4px 9px;color:#f0c14b;border-color:rgba(240,193,75,.4)">Riesgo de pedir salida +20 %</span></div>
   <button class="btn primary" data-act="ptalk-resolve" data-k="accept" style="width:100%">Cumplir: le prometo minutos de verdad</button>
   <button class="btn ghost" data-act="ptalk-resolve" data-k="patience" style="width:100%;margin-top:8px">Pedirle paciencia (3-4 jornadas)</button>
   <button class="btn danger" data-act="ptalk-resolve" data-k="no" style="width:100%;margin-top:8px">Decirle que no cuenta</button>
   <p class="muted-s" style="margin:10px 0 0">Si vuelve a incumplirse, no aceptará otra promesa.</p>`;
 }
+/* el jugador también toma la iniciativa por otras razones, no solo por promesas incumplidas:
+   se le nota descontento o hay un club que le quiere y quiere saber qué piensa el club. Como mucho, uno por jornada. */
+function playerTalks(){
+  const t=me();if(!t)return;
+  state.talks=state.talks||[];
+  const has=id=>state.talks.some(x=>x.pid===id);
+  let added=0;
+  t.players.forEach(p=>{
+    if(added>=1||has(p.id)||p.loanIn)return;
+    const mor=morOf(p);
+    if(mor>=55&&p.askMor){p.askMor=0;return}
+    if(mor<38&&!p.askMor&&Math.random()<.3){
+      p.askMor=1;state.talks.push({pid:p.id,k:'mor',s:state.season});
+      news(`${p.n} quiere hablar contigo: no está nada contento con su situación en el club.`);added++;return;
+    }
+    const bigOff=(p.offers||[]).slice().sort((a,b)=>b.amt-a.amt)[0];
+    const big=bigOff&&bigOff.amt>=(p.val||0)*1.05;
+    if(big&&mor<55&&repOf(bigOff.from)-repOf(state.club)>=10&&mktOpen()&&Math.random()<.35){
+      demandExit(p,'offer',bigOff.from);added++;return;
+    }
+    if(big&&isStarterRole(p.role||roleAt(p,state.club))&&mktOpen()&&Math.random()<.25){
+      state.talks.push({pid:p.id,k:'offer',s:state.season});
+      news(`${p.n} quiere hablar contigo: hay un club que le quiere y quiere saber qué pretende el club con él.`);added++;
+    }
+  });
+  state.talks=state.talks.filter(x=>t.players.some(p=>p.id===x.pid));
+}
 function talksBanner(){
   const list=(state.talks||[]).filter(t=>{const p=me().players.find(x=>x.id===t.pid);return !!p});
   if(!list.length)return'';
+  const why=t=>t.k==='mor'?'No está contento con su situación.':t.k==='offer'?'Hay un club que le quiere y quiere saber qué va a pasar.':t.k==='exit'?'Ha decidido que se quiere ir y no hay manera de convencerlo.':'Prometiste ser '+esc((t.role||'titular').toLowerCase())+' y no está jugando.';
   return list.slice(0,2).map(t=>{const p=me().players.find(x=>x.id===t.pid);
-    return `<div class="card" style="border-color:rgba(240,193,75,.35);margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px"><span style="flex:none;color:#f0c14b">${ICO_TALK}</span><div style="flex:1;min-width:0"><b>${esc(cardName(p.n))} quiere hablar contigo</b><div class="muted-s">Prometiste ser ${esc((t.role||'titular').toLowerCase())} y no está jugando.</div></div><button class="btn primary sm" data-act="ptalk-claim" data-id="${p.id}">Hablar</button></div></div>`}).join('');
+    return `<div class="card" style="border-color:rgba(240,193,75,.35);margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px"><span style="flex:none;color:#f0c14b">${ICO_TALK}</span><div style="flex:1;min-width:0"><b>${esc(cardName(p.n))} quiere hablar contigo</b><div class="muted-s">${why(t)}</div></div><button class="btn primary sm" data-act="ptalk-claim" data-id="${p.id}">Hablar</button></div></div>`}).join('');
 }
 /* ============ LO QUE PIENSA EL JUGADOR DE UNA OFERTA ============
    Se construye con hechos, no con una frase fija: quién es aquí (rol, minutos, moral, edad, contrato),
@@ -26203,6 +26354,8 @@ function offerOpinion(p,o){
   const abroad=!!(dest&&here&&dest.co!==here.co);
   const keyRole=isStarterRole(c.role)&&starter&&mor>=58;
   const seed=String(p.id)+'|'+String(o.id||o.from),P=a=>pickBy(seed,a);
+  /* el que ha pedido salir no se lo piensa: la oferta le da igual, él ya lo había decidido */
+  if(p.exitReq)return{lines:[P(['Ya he dicho que me quiero ir. No es el dinero ni el proyecto: no quiero seguir aquí.','No es una rabieta, míster. Lo he pensado y quiero salir. Cualquier destino me vale.']),P(['Si el club acepta, firmo hoy mismo.','Háblalo con ellos y no me busques más vueltas.'])],attract:['salir de aquí'],block:[],verdict:'go',ask:null,wageNew,wageNow};
   const nu=[],attract=[],block=[];
   let verdict='doubt',ask=null,main='';
   /* 1) lo que más le pesa */
@@ -26305,7 +26458,8 @@ function checkPromises(){
     const span=Math.max(1,wk-q.w0),need=Math.ceil(PROMISE_PCT(q.role)*span),got=(p.ap||0)-q.ap0;
     if(wk>=q.until){
       if(got>=need-1){p.mor=clamp(morOf(p)+5,0,100);news(`${p.n} está contento: has cumplido lo que le prometiste.`);}
-      else if(!state.talks.some(x=>x.pid===p.id)){state.talks.push({pid:p.id,role:q.role,got,need,s:state.season});news(`${p.n} quiere hablar contigo: le prometiste ser ${q.role.toLowerCase()} y no está jugando.`);p.mor=clamp(morOf(p)-8,0,100);}
+      else if(p.talkTries>=1){p.mor=clamp(morOf(p)-8,0,100);demandExit(p,'promise');}
+      else if(!state.talks.some(x=>x.pid===p.id)){state.talks.push({pid:p.id,k:'promise',role:q.role,got,need,s:state.season});news(`${p.n} quiere hablar contigo: le prometiste ser ${q.role.toLowerCase()} y no está jugando.`);p.mor=clamp(morOf(p)-8,0,100);}
       delete p.promise;
     }else if(!q.warn&&wk>=q.w0+3&&got+2<need){q.warn=1;p.mor=clamp(morOf(p)-3,0,100);news(`${p.n} empieza a estar incómodo: no está jugando lo que le prometiste.`);}
   });
@@ -26342,6 +26496,10 @@ function pmActions(f){
     <div class="row-btns"><button class="btn ghost" data-act="pm-back">Cancelar</button><button class="btn danger" data-act="pm-rel-go">Sí, liberar y pagar ${fmtM(cost)}</button></div>`;
   }
   if(ui.pm.sub==='renew'){
+    if(wontRenew(p))return back+`<div class="subh" style="margin-top:6px">Renovar contrato</div>
+    <p class="pm-note">${esc(p.n)} no quiere renovar: quiere probar otra cosa y prefiere llegar libre al final de su contrato. Ahora mismo no hay sueldo que le haga cambiar de idea.</p>
+    <p class="pm-note">Contrato: <b>${contractTxt(p)}</b> · cobra ${fmtW(p.wage)}/sem.</p>
+    <div class="row-btns"><button class="btn ghost" data-act="pm-back">Volver</button></div>`;
     const asking=Math.max(1,Math.round(p.wage)),thr=renewThreshold(p);
     const minW=Math.max(1,Math.round(asking*.5)),maxW=Math.max(minW+1,Math.round(asking*1.8));
     const rw=ui.pm.rwage==null?asking:Math.min(Math.max(ui.pm.rwage,minW),maxW);
@@ -26364,7 +26522,7 @@ function pmActions(f){
   }
   const ownOut=!!ownLoanRecord(p);
   if((f.ctx==='mine'||f.ctx==='fam'||(f.ctx==='loan'&&ownOut))&&(!p.loanIn||ownOut)&&p.cy!=null){
-    acts.push(actIco('pm-renew',ICO_ACT_RENEW,'Renovar contrato',`Contrato: ${contractTxt(p)}${contractDue(p)?' · ¡expira al terminar la temporada!':''}. Ofrécele un sueldo y una duración (1-5 años).`,null,contractDue(p)));
+    acts.push(actIco('pm-renew',ICO_ACT_RENEW,'Renovar contrato',wontRenew(p)?`No quiere renovar: prefiere llegar libre al final de su contrato. ${contractTxt(p)}.`:`Contrato: ${contractTxt(p)}${contractDue(p)?' · ¡expira al terminar la temporada!':''}. Ofrécele un sueldo y una duración (1-5 años).`,null,contractDue(p)&&!wontRenew(p)));
   }
   if((f.ctx==='mine'||f.ctx==='fam')&&!p.loanIn){
     acts.push(actIco('pm-rel',ICO_ACT_RELEASE,'Liberar',`Rescindes su contrato y queda como agente libre. Pagas una indemnización del 10 % de su valor (${fmtM(Math.max(.001,Math.round((p.val||0)*100)/1000))}).`));
@@ -26381,6 +26539,7 @@ function pmActions(f){
   if(acts.length)h+=`<div class="pm-action-list">${acts.join('')}</div>`;
   if((f.ctx==='mine'||f.ctx==='fam')&&!p.loanIn){
     const offs=p.offers||[];
+    if(p.exitReq)h+=`<div class="subh">Petición de salida</div><p class="pm-note" style="color:#f08c7c">Ha pedido salir y no hay manera de convencerlo. Si no sale antes, se irá libre al acabar la temporada.</p>`;
     if(p.outDeal){
       const d=p.outDeal,dc=CLUBBY[d.to],when=d.at?'en la jornada '+(d.at.week+1):'al abrirse el mercado';
       h+=`<div class="subh">Salida acordada</div><div class="offer"><div class="offer-h" style="cursor:default">${dc?crestHTML(dc,36):''}<div><b>${esc(dc?dc.name:d.to)}</b><small>${d.kind==='loan'?'Cesión':'Traspaso'} · se marchará ${when}</small></div><span class="offer-amt">${d.kind==='sale'?fmtM(d.amt):Math.round((d.share==null?1:d.share)*100)+'%'}</span></div></div>`;
@@ -27896,18 +28055,32 @@ const H={
   'ptalk-open'(){const f=pmFind();if(!f)return;openSheet(talkSheetHTML(f.p))},
   'ptalk-topic'(t){const f=pmFind();if(!f)return;openSheet(talkTopicHTML(f.p,t.dataset.k))},
   'ptalk-back'(){const f=pmFind();if(!f)return;openSheet(talkSheetHTML(f.p))},
-  'ptalk-promise'(t){const f=pmFind();if(!f)return;const p=f.p;setPromise(p,t.dataset.k);p.mor=clamp(morOf(p)+8,0,100);news(`${p.n} queda tranquilo: le prometes que será ${t.dataset.k.toLowerCase()}.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
-  'ptalk-room-lead'(){const f=pmFind();if(!f)return;const p=f.p;me().players.forEach(x=>{x.mor=clamp(morOf(x)+2,0,100)});p.mor=clamp(morOf(p)+4,0,100);news(`${p.n} toma el mando del vestuario: el grupo sube de moral.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
-  'ptalk-room-strict'(){const f=pmFind();if(!f)return;const p=f.p;me().players.forEach(x=>{x.mor=clamp(morOf(x)-2,0,100)});p.mor=clamp(morOf(p)+6,0,100);news(`Exiges más al grupo a través de ${p.n}: tensión en el vestuario.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
-  'ptalk-calm'(){const f=pmFind();if(!f)return;const p=f.p;p.mor=clamp(morOf(p)+5,0,100);news(`${p.n} agradece la charla.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
-  'ptalk-harsh'(){const f=pmFind();if(!f)return;const p=f.p;if(isStarterRole(p.role||'')){p.mor=clamp(morOf(p)+3,0,100);news(`${p.n} acepta la exigencia.`)}else{p.mor=clamp(morOf(p)-6,0,100);news(`${p.n} no encaja bien la exigencia.`)}openSheet(talkSheetHTML(p));renderPM();renderGame()},
-  'ptalk-stay'(){const f=pmFind();if(!f)return;const p=f.p;p.mor=clamp(morOf(p)+5,0,100);news(`${p.n} agradece que cuentes con él.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-promise'(t){const f=pmFind();if(!f)return;const p=f.p;if(!talkGuard(p))return;talkTouch(p);setPromise(p,t.dataset.k);p.mor=clamp(morOf(p)+8,0,100);news(`${p.n} queda tranquilo: le prometes que será ${t.dataset.k.toLowerCase()}.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-room-lead'(){const f=pmFind();if(!f)return;const p=f.p;if(!talkGuard(p))return;talkTouch(p);me().players.forEach(x=>{x.mor=clamp(morOf(x)+2,0,100)});p.mor=clamp(morOf(p)+4,0,100);news(`${p.n} toma el mando del vestuario: el grupo sube de moral.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-room-strict'(){const f=pmFind();if(!f)return;const p=f.p;if(!talkGuard(p))return;talkTouch(p);me().players.forEach(x=>{x.mor=clamp(morOf(x)-2,0,100)});p.mor=clamp(morOf(p)+6,0,100);news(`Exiges más al grupo a través de ${p.n}: tensión en el vestuario.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-calm'(){const f=pmFind();if(!f)return;const p=f.p;if(!talkGuard(p))return;const m0=morOf(p);p.mor=clamp(m0+(m0>=80?0:m0>=65?2:5),0,100);talkTouch(p);news(m0>=80?`${p.n} ya está bien de ánimo: la charla no le cambia nada.`:`${p.n} agradece la charla.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-harsh'(){const f=pmFind();if(!f)return;const p=f.p;if(!talkGuard(p))return;talkTouch(p);if(isStarterRole(p.role||'')){p.mor=clamp(morOf(p)+3,0,100);news(`${p.n} acepta la exigencia.`)}else{p.mor=clamp(morOf(p)-6,0,100);news(`${p.n} no encaja bien la exigencia.`)}openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-cap'(){const f=pmFind();if(!f)return;const p=f.p;if(!talkGuard(p))return;talkTouch(p);me().players.forEach(x=>{delete x.cap});p.cap=1;p.mor=clamp(morOf(p)+8,0,100);me().players.forEach(x=>{if(x.id!==p.id)x.mor=clamp(morOf(x)+2,0,100)});news(`${p.n} es el nuevo capitán del vestuario: el grupo lo acepta.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
+  'ptalk-stay'(){const f=pmFind();if(!f)return;const p=f.p;if(!talkGuard(p))return;talkTouch(p);p.mor=clamp(morOf(p)+5,0,100);news(`${p.n} agradece que cuentes con él.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
   'ptalk-leave'(){const f=pmFind();if(!f)return;const p=f.p;p.mor=clamp(morOf(p)-4,0,100);news(`${p.n} se queda con la duda tras la charla.`);closeSheet();renderPM();renderGame()},
   'ptalk-claim'(t){const p=me().players.find(x=>x.id===t.dataset.id);const talk=(state.talks||[]).find(x=>x.pid===t.dataset.id);if(!p||!talk){closeSheet();renderGame();return}ui.talkPid=p.id;openSheet(talkClaimHTML(p,talk))},
   'ptalk-resolve'(t){const id=ui.talkPid||(ui.pm&&ui.pm.id);const p=me().players.find(x=>x.id===id);const talk=(state.talks||[]).find(x=>x.pid===id);const k=t.dataset.k;if(!p||!talk){closeSheet();renderGame();return}
-    if(k==='accept'){setPromise(p,talk.role);p.promise.until=wkAbs()+5;p.mor=clamp(morOf(p)+6,0,100);news(`Le prometes minutos a ${p.n} y esta vez lo cumples.`)}
+    const tk=talk.k||'promise';
+    if(tk==='mor'){
+      if(k==='calm'){p.mor=clamp(morOf(p)+7,0,100);news(`${p.n} agradece que le escuches: se le ve mejor.`)}
+      else if(k==='push'){if(isStarterRole(p.role||'')){p.mor=clamp(morOf(p)+3,0,100);news(`${p.n} acepta la exigencia y se pone a ello.`)}else{p.mor=clamp(morOf(p)-8,0,100);p.disc=(p.disc||0)+1;news(`${p.n} no encaja que le digas eso ahora mismo.`)}}
+      else{setPromise(p,'Titular');p.mor=clamp(morOf(p)+4,0,100);news(`Le prometes minutos a ${p.n}.`)}
+    }else if(tk==='offer'){
+      if(k==='sell'){p.list=true;p.mor=clamp(morOf(p)+6,0,100);news(`${p.n} se queda tranquilo: si llega una buena oferta, el club le dejará salir.`);if(mktOpen())genOfferFor(p,true)}
+      else if(k==='keep'){p.mor=clamp(morOf(p)+4,0,100);p.disc=0;news(`Le dejas claro a ${p.n} que cuenta para el club.`)}
+      else{setPromise(p,'Titular');p.mor=clamp(morOf(p)+4,0,100);news(`Le prometes minutos a ${p.n} para que se quede.`)}
+    }else if(tk==='exit'){
+      if(k==='ok'){p.list=true;p.mor=clamp(morOf(p)+2,0,100);news(`${p.n} agradece que le dejes salir: queda en la lista de traspasos.`)}
+      else{p.mor=clamp(morOf(p)-10,0,100);p.disc=(p.disc||0)+3;news(`${p.n} no acepta que le retengas: se irá libre al acabar la temporada.`)}
+    }else if(k==='accept'){setPromise(p,talk.role);p.promise.until=wkAbs()+5;p.mor=clamp(morOf(p)+6,0,100);news(`Le prometes minutos a ${p.n} y esta vez lo cumples.`)}
     else if(k==='patience'){if(p.talkTries>=1){toast('Ya le pediste paciencia una vez: no cuela.');return}p.talkTries=1;p.promise={role:talk.role,w0:wkAbs(),ap0:p.ap||0,until:wkAbs()+4,tries:1,warn:0};p.mor=clamp(morOf(p)-6,0,100);news(`${p.n} te da otras cuatro jornadas.`)}
-    else{p.mor=clamp(morOf(p)-18,0,100);p.disc=(p.disc||0)+3;if(isStarterRole(talk.role))p.disc+=2;news(`${p.n} se queda muy tocado tras la charla.`)}
+    else{p.mor=clamp(morOf(p)-18,0,100);p.disc=(p.disc||0)+3;if(isStarterRole(talk.role||''))p.disc+=2;news(`${p.n} se queda muy tocado tras la charla.`)}
+    talkTouch(p);
     state.talks=(state.talks||[]).filter(x=>x.pid!==id);ui.talkPid=null;closeSheet();renderPM();renderGame()},
   'ptalk-loan'(t){const p=me().players.find(x=>x.id===t.dataset.p)||squadFor(state.club).find(x=>x.id===t.dataset.p);const o=p&&(p.loanOffers||[]).find(x=>String(x.id)===String(t.dataset.o));if(!p||!o)return;ui.talkPid=p.id;openSheet(loanTalkHTML(p,o))},
   'ptalk-renew'(){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;closeSheet();ui.pm.sub='renew';ui.pm.rwage=f.p.wage;ui.pm.ryears=3;ui.pm.rres=null;renderPM()},
