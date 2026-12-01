@@ -2030,6 +2030,28 @@ details.rd,.rd{padding:12px 0;border-top:1px solid var(--line)}
 .live-tactics .lp-g{font-size:11px;color:var(--muted)}
 .live-tactics .lp-h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 4px}
 .live-tactics .lp-note{font-size:11px;color:var(--muted);line-height:1.45;margin:8px 0}
+/* tarjetas de leyenda (ficha de club) */
+.leg-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+@media(min-width:620px){.leg-grid{grid-template-columns:1fr 1fr}}
+.leg-card{display:block;width:100%;text-align:left;background:linear-gradient(180deg,rgba(159,230,189,.05),rgba(159,230,189,0) 60%),var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;color:var(--text);cursor:pointer;transition:border-color .15s,transform .1s}
+.leg-card:active{transform:scale(.995);border-color:var(--line2)}
+.leg-head{display:block;position:relative;padding-right:70px;min-height:56px}
+.leg-photo{position:absolute;top:0;right:0;width:56px;height:56px;border-radius:14px;overflow:hidden;background:var(--surface2);border:1px solid var(--line);display:block}
+.leg-name{display:block;font-weight:800;font-size:16.5px;line-height:1.2;letter-spacing:-.01em;overflow-wrap:anywhere}
+.leg-meta{display:flex;align-items:center;gap:6px;margin-top:5px;min-width:0;color:var(--muted);font-size:11.5px}
+.leg-meta img{width:16px;height:16px;object-fit:contain;flex:none}
+.leg-meta b{font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.leg-yrs{margin-left:auto;flex:none;color:var(--dim);font-weight:600;font-size:10.5px}
+.leg-info{flex:none;width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);color:var(--muted);font:700 11px/1 var(--font,system-ui);display:grid;place-items:center;cursor:pointer;padding:0;margin-left:2px}
+.leg-info:active{border-color:var(--accent-line);color:var(--accent)}
+.leg-eyebrow{display:block;font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
+.leg-lvl{display:inline-block;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.03)}
+.leg-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.leg-stat{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:7px 3px 6px;text-align:center;min-width:0;display:block}
+.leg-stat b{display:block;font-size:16px;line-height:1;font-weight:800}
+.leg-stat.on{border-color:var(--accent-line)}
+.leg-stat.on b{color:var(--accent)}
+.leg-stat i{display:block;font-style:normal;margin-top:5px;font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -26287,7 +26309,7 @@ function clubLegends(cid){
   const key=cid+'|'+(state.season||1)+'|'+(state.week||0);
   if(_legCache&&_legKey===key)return _legCache;
   const agg=new Map();
-  const rec=p=>{let a=agg.get(p.id);if(!a){a={p,pid:p.id,ap:0,g:0,as:0,seasons:0,ti:0,tiPts:0,first:99,last:0};agg.set(p.id,a)}return a};
+  const rec=p=>{let a=agg.get(p.id);if(!a){a={p,pid:p.id,ap:0,g:0,as:0,ge:0,sv:0,seasons:0,ti:0,tiPts:0,first:99,last:0};agg.set(p.id,a)}return a};
   const addSeason=a=>{a.seasons++};
   Object.keys(state.teams||{}).forEach(tid=>{
     (state.teams[tid].players||[]).forEach(p=>{
@@ -26298,13 +26320,13 @@ function clubLegends(cid){
           if(!t||t.id!==cid)return;
           hsAp+=t.ap||0;
           if(t.id!==cid)return;
-          const a=rec(p);a.ap+=t.ap||0;a.g+=t.g||0;a.as+=t.as||0;
+          const a=rec(p);a.ap+=t.ap||0;a.g+=t.g||0;a.as+=t.as||0;a.ge+=t.ge||0;a.sv+=t.sv||0;
           a.first=Math.min(a.first,h.s||99);a.last=Math.max(a.last,h.s||0);touched=true;
         });
         if(hsAp>0&&hsAp>=20){const a=rec(p);addSeason(a)}
       });
       if(tid===cid){
-        const a=rec(p);a.ap+=p.ap||0;a.g+=p.g||0;a.as+=p.as||0;
+        const a=rec(p);a.ap+=p.ap||0;a.g+=p.g||0;a.as+=p.as||0;a.ge+=p.ge||0;a.sv+=p.sv||0;
         a.first=Math.min(a.first,state.season);a.last=Math.max(a.last,state.season);
         if((p.ap||0)>=20)addSeason(a);
         touched=true;
@@ -26324,30 +26346,42 @@ function clubLegends(cid){
   });
   _legCache=list;_legKey=key;return list;
 }
-function legendsRowHTML(a,extra){
+/* tarjeta de leyenda: nombre completo (sin recortar), club, nivel, años y cajitas de estadísticas */
+function legendCardHTML(a,tab){
   const p=a.p,pos=a.pos||(p&&ppOf(p)[0])||null;
   const y1=2026+(a.first||1)-1,y2=2026+(a.last||1);
   const years=a.first===a.last?String(y1):y1+'–'+y2;
   let av='<img src="'+NOFOTO+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block">';
   try{av=indivAvatarHTML(p)}catch(e){}
-  return `<button type="button" data-act="pl" data-id="${esc(p.id)}" data-club="${esc(state.club)}" style="display:flex;align-items:center;gap:9px;width:100%;padding:8px 2px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;text-align:left;font:inherit;cursor:pointer">
-    <span style="flex:none;width:34px;height:34px;border-radius:9px;overflow:hidden;background:var(--surface2);display:block">${av}</span>
-    <b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600">${esc(p.n)}</b>
-    ${indivPosBadge(pos)}<span style="flex:none;color:var(--muted);font-size:11px">${years}</span>${extra||''}</button>`;
+  const club=CLUBBY[state.club]||{};
+  const eyebrow=a.lvl?'<span class="leg-eyebrow" style="color:'+a.lvl[2]+'">'+a.lvl[1]+'</span>':'';
+  const box=(v,lab,on)=>'<div class="leg-stat'+(on?' on':'')+'"><b>'+v+'</b><i>'+lab+'</i></div>';
+  const last=box(a.ti||0,'Títulos',tab==='ti');
+  const gk=(p&&p.pos==='GK')||pos==='POR';
+  const stats=gk
+    ?box(a.ap||0,'PJ',tab==='pj')+box(a.ge||0,'Encaj.',false)+box(a.sv||0,'Paradas',false)+last
+    :box(a.ap||0,'PJ',tab==='pj')+box(a.g||0,'Goles',tab==='g')+box(a.as||0,'Asist.',false)+last;
+  return '<button type="button" class="leg-card" data-act="pl" data-id="'+esc(p.id)+'" data-club="'+esc(state.club)+'">'
+    +'<span class="leg-head">'+eyebrow
+    +'<span class="leg-name">'+esc(p.n)+'</span>'
+    +'<span class="leg-meta">'+(club.logo?'<img src="'+esc(club.logo)+'" alt="">':'')
+    +'<b>'+esc(club.short||club.name||'')+'</b>'+indivPosBadge(pos)
+    +'<span class="leg-yrs">'+years+'</span></span>'
+    +'<span class="leg-photo">'+av+'</span></span>'
+    +'<span class="leg-stats">'+stats+'</span></button>';
 }
 function legendsBodyHTML(cid){
   const all=clubLegends(cid).filter(a=>a.pts>=30);
   const tab=ui.legTab||'pts';
-  const seg=`<div class="seg">${[['pts','Leyendas'],['pj','Más partidos'],['g','Goleadores'],['ti','Títulos']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="leg-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
-  if(!all.length)return seg+'<div class="card" style="margin-top:10px"><p class="muted-s" style="margin:0">Todavía no hay leyendas. Se ganan con temporadas en el club (partidos y longevidad), goles, asistencias y títulos: hacen falta al menos 30 puntos para aparecer.</p></div>';
-  const badge=a=>a.lvl?`<span style="flex:none;color:${a.lvl[2]};border:1px solid ${a.lvl[2]}55;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.02em">${a.lvl[1]}</span>`:'';
+  const seg='<div class="seg">'+[['pts','Leyendas'],['pj','Más partidos'],['g','Goleadores'],['ti','Títulos']].map(([k,l])=>'<button class="'+(tab===k?'on':'')+'" data-act="leg-tab" data-k="'+k+'">'+l+'</button>').join('')+'</div>';
+  if(!all.length)return seg+'<div class="card" style="margin-top:10px"><p class="muted-s" style="margin:0">Todavía no hay leyendas. Se ganan con temporadas en el club (partidos y longevidad), goles, asistencias y títulos: hacen falta al menos 30 puntos.</p></div>';
   let rows;
-  if(tab==='pj')rows=all.filter(a=>a.ap>0).sort((x,y)=>y.ap-x.ap||y.pts-x.pts).slice(0,20).map(a=>legendsRowHTML(a,`<span style="flex:none;font-weight:700;color:var(--accent)">${a.ap} PJ</span>`));
-  else if(tab==='g')rows=all.filter(a=>a.g>0).sort((x,y)=>y.g-x.g||y.pts-x.pts).slice(0,20).map(a=>legendsRowHTML(a,`<span style="flex:none;font-weight:700;color:var(--accent)">${a.g} G</span>`));
-  else if(tab==='ti')rows=all.filter(a=>a.ti>0).sort((x,y)=>y.tiPts-x.tiPts||y.pts-x.pts).slice(0,20).map(a=>legendsRowHTML(a,`<span style="flex:none;font-weight:700;color:var(--accent)">${a.ti} 🏆</span>`));
-  else rows=all.sort((x,y)=>y.pts-x.pts||y.ap-x.ap).slice(0,25).map(a=>legendsRowHTML(a,`${badge(a)}<span style="flex:none;font-weight:700;color:var(--accent);min-width:34px;text-align:right">${a.pts} pts</span>`));
-  const head=`<div class="sq-title" style="margin-top:12px"><h3>${tab==='pts'?'Leyendas':tab==='pj'?'Más partidos':tab==='g'?'Máximos goleadores':'Más títulos'}</h3><span>${all.length} con 30+ puntos</span></div>`;
-  return seg+head+`<div class="card" style="padding:4px 12px">${rows.join('')||'<p class="muted-s" style="margin:8px 0">Sin datos todavía.</p>'}</div>`;
+  if(tab==='pj')rows=all.filter(a=>a.ap>0).sort((x,y)=>y.ap-x.ap||y.pts-x.pts).slice(0,20).map(a=>legendCardHTML(a,'pj'));
+  else if(tab==='g')rows=all.filter(a=>a.g>0).sort((x,y)=>y.g-x.g||y.pts-x.pts).slice(0,20).map(a=>legendCardHTML(a,'g'));
+  else if(tab==='ti')rows=all.filter(a=>a.ti>0).sort((x,y)=>y.tiPts-x.tiPts||y.pts-x.pts).slice(0,20).map(a=>legendCardHTML(a,'ti'));
+  else rows=all.sort((x,y)=>y.pts-x.pts||y.ap-x.ap).slice(0,24).map(a=>legendCardHTML(a,'pts'));
+  const head='<div class="sq-title" style="margin-top:12px"><h3>'+(tab==='pts'?'Leyendas':tab==='pj'?'Más partidos':tab==='g'?'Máximos goleadores':'Más títulos')+'</h3><button type="button" class="leg-info" data-act="leg-info" aria-label="Cómo se puntúa una leyenda">i</button><span>'+all.length+'</span></div>';
+  return seg+head+'<div class="leg-grid">'+rows.join('')+'</div>';
 }
 const VIEWS={
 dev(){return developmentView()},
@@ -27374,6 +27408,18 @@ const H={
   },
   'club-tab'(t){ui.clubTab=t.dataset.k;renderGame()},
   'leg-tab'(t){ui.legTab=t.dataset.k;renderGame()},
+  'leg-info'(){
+    openInfo('Cómo se puntúa una leyenda',
+      '<p>El club guarda una puntuación interna para ordenar a sus históricos. Cada cosa suma:</p>'
+      +'<ul style="margin:8px 0 8px 18px;padding:0;line-height:1.7">'
+      +'<li><b>0,25</b> por partido jugado con el club.</li>'
+      +'<li><b>+6</b> por cada temporada con 20 partidos o más.</li>'
+      +'<li><b>0,35</b> por gol y <b>0,2</b> por asistencia.</li>'
+      +'<li><b>Títulos</b>: liga 10 · copa y campeonatos regionales 6 · supercopa 3 · continental 18 · individual 12 · segunda 5 · tercera 3 · cuarta y menores 2.</li>'
+      +'</ul>'
+      +'<p style="margin:10px 0 4px">Niveles: <b style="color:#9aa7b1">Referencia</b> desde 30 · <b style="color:#8fd3a8">Ídolo</b> desde 60 · <b style="color:#f0c14b">Leyenda</b> desde 120.</p>'
+      +'<p class="muted-s" style="margin:8px 0 0">Son puntos internos: no se muestran en la tarjeta, solo sirven para ordenar y para decidir el nivel.</p>');
+  },
   'fac-sel'(t){ui.facSel=t.dataset.k;renderGame()},
   'fac-info'(t){
     const k=t.dataset.k,L=state.fac[k];
