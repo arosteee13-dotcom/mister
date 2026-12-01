@@ -8738,10 +8738,36 @@ function retireChance(age,played){
   if(!played)p+=.15;                  /* sin minutos, más probable que cuelgue las botas */
   return clamp(p,0,.55);
 }
+/* valor de mercado: anclas sobre datos reales (percentil alto por GRL, edad de referencia 25) interpoladas
+   geométricamente, con prima por juventud y por recorrido (POT). La curva anterior era demasiado plana arriba:
+   un 72 de 21 años salía por ~2 M€ cuando en el mercado vale varias veces más. */
+const VAL_ANCHOR=[[40,.05],[45,.1],[50,.22],[55,.45],[60,.9],[65,1.7],[70,3.2],[72,4.6],[75,8.5],[78,13],[80,20],[85,45],[90,100],[95,170]];
+function valCurve(ovr){
+  const a=VAL_ANCHOR,n=a.length;
+  if(ovr<=a[0][0])return a[0][1];
+  if(ovr>=a[n-1][0])return a[n-1][1];
+  for(let i=1;i<n;i++){if(ovr<=a[i][0]){const x0=a[i-1][0],v0=a[i-1][1],x1=a[i][0],v1=a[i][1],t=(ovr-x0)/(x1-x0);return v0*Math.pow(v1/v0,t)}}
+  return a[n-1][1];
+}
 function calcVal(p){
-  let v=.08*Math.pow(1.17,p.ovr-50);
-  v*=AGE_VAL(p.age);
+  const ovr=clamp(Math.round(p.ovr||50),40,95),age=p.age||25;
+  let v=valCurve(ovr)*AGE_VAL(age);
+  const pot=Math.max(p.pot||ovr,ovr);
+  if(age<=23)v*=1+Math.min(.55,Math.max(0,pot-ovr)*.055);   /* recorrido por delante */
+  if(age<=19)v*=1.12;
+  v=Math.min(v,250);   /* techo de mercado */
   return Math.max(.2,Math.round(v*10)/10);
+}
+/* revalorización al cumplir años: sigue la curva (un joven que progresa deja de arrastrar el valor de sus 17)
+   sin hundir a quien ya valía más por su club o su cartel */
+function revalue(p){
+  const ratio=AGE_VAL(p.age)/Math.max(.1,AGE_VAL(p.age-1));
+  let v=(p.val||calcVal(p))*ratio;
+  const w=p.age<=23?.85:p.age<=27?.6:p.age<=30?.35:p.age<=32?.15:0;
+  if(w>0)v=Math.max(v,calcVal(p)*w);
+  p.val=Math.max(.2,Math.round(v*10)/10);
+  p.wage=Math.max(.5,Math.round(p.val*4));
+  return p.val;
 }
 /* sueldo estimado para plantillas reales de divisiones no élite (Segunda, filiales, Primera RFEF...): parte del
    valor de mercado (que ya recoge GRL y edad) y le añade una prima por potencial y por estar en la edad óptima,
@@ -8828,6 +8854,7 @@ function realSquad(club){
     const p={id:club.id+'_'+i,n:r[0],nat:r[3],pos:r[1],age,ovr,pot:youngPotOf(age,ovr,r[5],potClubOf(club.id)+'_'+r[0]),en:100,inj:0,g:0,ap:0,real:1,cid:club.id,rid:r[9]||undefined};
     if(potClubOf(club.id)!==club.id&&age<=23&&!r[5])p.pot=Math.max(p.pot,acadPotFloor(club.id));
     p.val=r[6]!=null?r[6]:calcVal(p);
+    if(p.age<=23)p.val=Math.max(p.val,Math.round(calcVal(p)*.7*10)/10);   /* talento joven infravalorado por el mercado real */
     p.wage=(club.div===5||club.div===6)?Math.max(r[7]||0,calcWage(p)):(r[7]!=null?r[7]:Math.round(p.val*4));
     if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));p.o0=p.ovr;p.pot0=p.pot;p.a0=Object.assign({},p.at);const ph=photoFor(p.n,club.id,p.rid);if(ph)p.photo=ph;if(club.id==='ATH')p.eus=1;return p;
   });
@@ -8839,6 +8866,7 @@ function extLoanPlayer(idx){
   const p={id:L[1]+'L'+idx,n:r[0],nat:r[3],pos:r[1],age,ovr:r[4],pot:youngPotOf(age,r[4],r[5],L[1]+'_'+r[0]),en:100,inj:0,g:0,ap:0,real:1};
   const dc=CLUBBY[L[1]];
   p.val=r[6]!=null?r[6]:calcVal(p);
+  if(p.age<=23)p.val=Math.max(p.val,Math.round(calcVal(p)*.7*10)/10);
   p.wage=(dc&&(dc.div===5||dc.div===6))?Math.max(r[7]||0,calcWage(p)):(r[7]!=null?r[7]:Math.round(p.val*4));
   if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));p.o0=p.ovr;p.pot0=p.pot;p.a0=Object.assign({},p.at);const ph=photoFor(p.n,L[1]);if(ph)p.photo=ph;return p;
 }
@@ -16600,7 +16628,7 @@ function newSeason(){
       p.pdl=potVal(p)-prevPot;p.pot0=potVal(p);
       if(id===state.club&&Math.abs(p.pot-prevPot)>=4)news(`Los ojeadores revisan ${p.pot>prevPot?'al alza':'a la baja'} el potencial de ${p.n}: ahora POT ${p.pot}.`);}
       positionDecay(p);   /* las posiciones aprendidas pierden familiaridad si no ha jugado */
-      p.pa=0;p.pr=0;p.en=100;p.inj=0;p.g=0;p.ge=0;p.sv=0;p.ap=0;p.as=0;p.yc=0;p.rc=0;p.sus=0;p.rt=0;p.st={};p.stD={};p.offers=[];bumpVal(p,old);p.val=Math.max(.2,Math.round(p.val*(AGE_VAL(p.age)/AGE_VAL(p.age-1))*10)/10);p.wage=Math.max(.5,Math.round(p.val*4));return p;
+      p.pa=0;p.pr=0;p.en=100;p.inj=0;p.g=0;p.ge=0;p.sv=0;p.ap=0;p.as=0;p.yc=0;p.rc=0;p.sus=0;p.rt=0;p.st={};p.stD={};p.offers=[];bumpVal(p,old);revalue(p);return p;
     }).filter(Boolean);
     /* contratos: cada año baja 1 temporada; al expirar, la IA casi siempre renueva (a veces deja libre a un veterano
        o a alguien sin minutos) y en tu club el jugador queda libre si no lo renuevas, con guardas de 16 jugadores
@@ -18328,7 +18356,7 @@ function ageUp(p,r){
   const prevPot=revisePot(p,old,a,r);
   p.pdl=potVal(p)-prevPot;p.pot0=potVal(p);
   if(Math.abs(p.pot-prevPot)>=4)news(`Los ojeadores revisan ${p.pot>prevPot?'al alza':'a la baja'} el potencial de ${p.n}: ahora POT ${p.pot}.`);
-  Object.assign(p,{en:100,inj:0,g:0,ge:0,sv:0,ap:0,as:0,yc:0,rc:0,sus:0,rt:0,st:{},stD:{},offers:[]});bumpVal(p,old);p.val=Math.max(.2,Math.round(p.val*(AGE_VAL(p.age)/AGE_VAL(p.age-1))*10)/10);p.wage=Math.max(.5,Math.round(p.val*4));return p;
+  Object.assign(p,{en:100,inj:0,g:0,ge:0,sv:0,ap:0,as:0,yc:0,rc:0,sus:0,rt:0,st:{},stD:{},offers:[]});bumpVal(p,old);revalue(p);return p;
 }
 /* ===================== salarios y negociación ===================== */
 const SLOTS={GK:1,DF:4,MD:4,FW:3};
