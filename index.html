@@ -22021,7 +22021,8 @@ function indivViewHTML(){
   const aw=(INDIV_AWARDS.some(([k])=>k===ui.indivAward)?ui.indivAward:'bota'),sub=ui.indivSub==='total'?'total':'year';
   const label=(INDIV_AWARDS.find(([k])=>k===aw)||INDIV_AWARDS[0])[1],hist=indivAwardHistory(),list=hist[aw]||[];
   const head=`<div class="sec-h"><h2 class="comp-title">Trofeos individuales</h2><span>Temporada ${state.season}</span></div>`;
-  const row1=`<div class="lrow cco sel"><span class="fl ico">${ICO_STAR}</span><span class="lt"><b>Trofeos individuales</b></span></div>`;
+  /* la fila del título abre el selector de competiciones, como en el resto de vistas */
+  const row1=`<button type="button" class="lrow cco sel" data-act="cco-pick" style="width:100%"><span class="fl ico">${ICO_STAR}</span><span class="lt"><b>Trofeos individuales</b></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`;
   const row2=`<div class="lrow cco compcard sel"><button class="cc-name-btn" data-act="indiv-award-pick"><span class="fl ico"><img src="${INDIV_TROPHY_IMG[aw]}" alt="" style="width:22px;height:22px;object-fit:contain"></span><span class="lt"><b>${esc(label)}</b></span></button><button class="cc-view-btn" data-act="indiv-award-pick"><span>Trofeo</span>${indivChev}</button></div>`;
   const row3=`<button class="lrow cco grpcard" data-act="indiv-sub-pick" style="width:100%"><span class="fl ico">${ICO_TROPHY}</span><span class="lt"><b>${sub==='year'?'Ganadores por temporada':'Recuento total'}</b></span>${indivChev}</button>`;
   const sel=`<div class="lgsel">${row1}${row2}${row3}</div>`;
@@ -22237,7 +22238,8 @@ function compPalmaresHTML(key){
   return `<div class="card comp-pal"><h3>Palmarés de ${esc(compName(key))}</h3><p class="muted-s">${rows.length} ${rows.length===1?'campeón':'campeones'}</p>${rows.length?`<div class="pal-scroll">${list}</div>`:'<p class="muted-s">Aún no hay campeones de esta competición.</p>'}</div>`;
 }
 function viewComps(){
-  if(!ui.cc||!ui.cco){ui.cc=(state.country==='MX'?'MXAP':(userKey()==='AR1'?'ARAK':userKey()));ui.cco=groupIdOf(state.country)}
+  if(!ui.cco)ui.cco=groupIdOf(state.country);
+  if(!ui.cc)ui.cc=(state.country==='MX'?'MXAP':(userKey()==='AR1'?'ARAK':userKey()));
   migrateUclIfNeeded();
   if(ui.cc==='INDIV')return indivViewHTML();
   /* 'Primera Federación' abre el grupo en el que estés; si no juegas ahí, el Grupo 1 */
@@ -27833,19 +27835,19 @@ const H={
   'mkt-page'(t){if(!ui.mkt||typeof ui.mkt!=='object')ui.mkt=mktDefault();ui.mkt.page=Math.max(0,ui.mkt.page+(+t.dataset.d));renderGame()},
   cco(t){ui.cco=t.dataset.k;const g=GROUPS.find(x=>x.id===ui.cco);ui.cc=g.comps.includes(userKey())?userKey():g.comps[0];renderGame()},
   'cco-pick'(){ui.ccoQ='';openSheet(ccoListHTML())},
-  'indiv-open'(){ui.cc='INDIV';ui.indivAward=ui.indivAward||'bota';ui.indivSub=ui.indivSub||'year';closeSheet();renderGame()},
+  'indiv-open'(){ui.cc='INDIV';ui.cco=ui.cco||groupIdOf(state.country);ui.indivAward=ui.indivAward||'bota';ui.indivSub=ui.indivSub||'year';ui.tab='league';ui.sel=null;closeSheet();renderGame()},
   'indiv-award-pick'(){openSheet2(indivPickSheetHTML('award'),true)},
   'indiv-award'(t){ui.indivAward=t.dataset.v;closeSheet2();renderGame()},
   'indiv-sub-pick'(){openSheet2(indivPickSheetHTML('sub'),true)},
   'indiv-sub'(t){ui.indivSub=t.dataset.v;closeSheet2();renderGame()},
   'indiv-pl'(t){const id=t.dataset.id;const r=indivPlayerMap().get(id);if(!r){toast('Ese jugador ya no está en el juego.');return}openPlayer(id,r.club||null)},
   'cc-pick'(){openSheet(ccListHTML())},
-  cc2(t){ui.cc=t.dataset.k;ui.ct='table';closeSheet();renderGame()},
+  cc2(t){ui.cc=t.dataset.k;ui.ct='table';ui.tab='league';ui.sel=null;closeSheet();renderGame()},
   arzone(t){ui.arz=t.dataset.z;closeSheet();renderGame()},
   'grp-pick'(){openSheet(grpSheetHTML(ui.cc))},
   'ccview-pick'(){openSheet(ccViewSheetHTML(ui.cc))},
   ccview2(t){ui.ct=t.dataset.k;closeSheet();renderGame()},
-  cco2(t){ui.cco=t.dataset.k;const g=GROUPS.find(x=>x.id===ui.cco);ui.cc=g.comps.includes(userKey())?userKey():g.comps[0];closeSheet();renderGame()},
+  cco2(t){ui.cco=t.dataset.k;const g=GROUPS.find(x=>x.id===ui.cco);ui.cc=g.comps.includes(userKey())?userKey():g.comps[0];ui.tab='league';ui.sel=null;closeSheet();renderGame()},
   cc(t){ui.cc=t.dataset.k;renderGame()},
   ct(t){ui.ct=t.dataset.k;renderGame()},
   ptop(t){openTop10(t.dataset.k,t.dataset.s)},
