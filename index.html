@@ -446,7 +446,7 @@ button.posc:hover{transform:translateY(-1px)}
 .pc-right{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:8px;align-self:stretch;text-align:right}
 .pc-num{display:flex;gap:13px}
 .pc-num div{text-align:center;min-width:36px}
-.pc-num b{display:block;font:800 27px/1 var(--display);letter-spacing:-.035em;color:var(--accent);text-shadow:0 0 14px rgba(159,230,189,.35)}
+.pc-num b{display:inline-block;font:800 27px/1 var(--display);letter-spacing:-.035em;color:var(--accent);text-shadow:0 0 14px rgba(159,230,189,.35)}
 .pc-num small{display:block;font-size:9px;color:var(--muted);margin-top:1px;letter-spacing:.06em}
 .pc-role{line-height:1}.pc-role .role{font-size:9.5px;padding:0 7px;line-height:1.35}
 .pc-club{font-size:10.5px}
@@ -456,7 +456,7 @@ button.posc:hover{transform:translateY(-1px)}
 .pc-status.inj,.pc-status.sus{background:var(--bad)}
 .pc-status.loan{background:#7dd3fc}
 .pc-status.due,.pc-status.offer{background:var(--amber)}
-.pc-status.offer,.pc-status.due,.pc-status.loan{width:auto;height:auto;border-radius:0;background:none;box-shadow:none;display:inline-flex;align-items:center;flex:none}
+.pc-status.offer,.pc-status.due,.pc-status.loan{width:auto;height:auto;border-radius:0;background:none;box-shadow:none;display:inline-flex;align-items:center;flex:none;/* el icono usa la clase 'offer', que también es la de las tarjetas de oferta: se anula el recuadro */padding:0;margin:0;border:0}
 .pc-status svg{width:14px;height:14px;display:block}
 .pc-status.offer{color:var(--amber)}.pc-status.due{color:var(--amber)}.pc-status.loan{color:#7dd3fc}
 .pc-mor{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;flex:none;margin-left:1px;vertical-align:middle}
@@ -697,12 +697,20 @@ button.foc.sel{opacity:1;background:var(--accent-soft);color:var(--accent);box-s
 .pm-nums b{display:block;font:700 40px/1.05 var(--display);letter-spacing:-.03em;margin-bottom:8px}
 .pm-nums b.hi{color:var(--accent)}
 .dl{font:700 .42em var(--display);font-style:normal;letter-spacing:0;margin-left:5px;vertical-align:middle}
-.pc-num small .dl{font-size:11px;margin-left:3px;letter-spacing:0}.pc-quality{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.pc-quality{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .pc-quality>div{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
 .pc-quality small{font:600 8px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .pc-stars .stars{display:flex;gap:1px;margin-top:0}
 .pc-stars .star{width:10px;height:10px}
 .dl.up{color:#4ade80}.dl.dn{color:#ef4444}.dl.z{color:var(--dim)}
+/* tamaños del +1/−1 según dónde se pinte (el base es relativo y quedaría diminuto) */
+/* el +1/−1 va como SUPERÍNDICE en la esquina superior derecha del propio número:
+   posición absoluta respecto al número (inline-block), así no mueve nada */
+.pi-big b,.pi-a b,.pc-num b,.stc-r b{position:relative}
+.pi-big b .dl{position:absolute;top:-1px;right:-12px;margin:0;font-size:12px;line-height:1;letter-spacing:0}
+.pi-a b .dl{position:absolute;top:-1px;right:-10px;margin:0;font-size:9px;line-height:1;letter-spacing:0}
+.pc-num b .dl{position:absolute;top:-4px;right:-11px;margin:0;font-size:10px;line-height:1;letter-spacing:0}
+.stc-r b .dl{position:absolute;top:-3px;right:-10px;margin:0;font-size:9px;line-height:1;letter-spacing:0}
 .fmgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;margin:2px 0 8px}
 .fma{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 2px;border-bottom:1px solid var(--line);font-size:13px;min-width:0}
 .fma span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -789,7 +797,7 @@ button.foc.sel{opacity:1;background:var(--accent-soft);color:var(--accent);box-s
 .sortbar{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:4px}.sortbar button{flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font:600 12px var(--ui);color:var(--muted)}.sortbar button.on{background:var(--accent);color:#0c1a12;border-color:var(--accent)}
 .stcs{display:grid;gap:8px}.stc{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:rgba(220,240,228,.04)}
 .stc-h{display:flex;align-items:center;gap:10px}.stc-av{flex:0 0 42px;width:42px;height:42px;border-radius:11px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,var(--pc1,#1d2a24),var(--pc2,#0b1210));border:1px solid var(--line2)}.stc-av img,.stc-av svg,.stc-av .pfv-face{width:100%;height:100%;object-fit:cover;display:block}
-.stc-n{min-width:0;flex:1 1 auto}.stc-r{display:flex;gap:12px;margin-left:auto;flex:none}.stc-r>span{text-align:center}.stc-r b{display:block;font:800 22px/1 var(--display);color:var(--accent)}.stc-r small{display:block;font:500 9.5px var(--ui);letter-spacing:.06em;color:var(--muted);margin-top:2px}
+.stc-n{min-width:0;flex:1 1 auto}.stc-r{display:flex;gap:12px;margin-left:auto;flex:none}.stc-r>span{text-align:center}.stc-r b{display:inline-block;font:800 22px/1 var(--display);color:var(--accent)}.stc-r small{display:block;font:500 9.5px var(--ui);letter-spacing:.06em;color:var(--muted);margin-top:2px}
 .stc-n{min-width:0}.stc-n b{display:block;font:700 15px var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stc-n small{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden}
 .stc-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 4px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
 .stc-g small{display:block;font:500 10.5px var(--ui);color:var(--dim)}.stc-g b{display:block;font:700 15px var(--display);margin-top:1px}
@@ -1399,12 +1407,12 @@ button.pp-pos{display:block;width:100%;border:0;cursor:pointer;font-family:inher
 .stars{display:inline-flex;gap:3px;margin-top:4px}
 .star{width:24px;height:24px}.star .st-bg{fill:rgba(220,240,228,.1)}.star .st-fg{fill:#f5b942}
 .pi-bigs{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:6px 2px 4px}
-.pi-big small{font:600 12px var(--ui);letter-spacing:.06em;color:var(--muted)}
-.pi-big b{display:block;font:700 34px/1.05 var(--display);margin:2px 0 8px}
+.pi-big small{display:block;font:600 12px var(--ui);letter-spacing:.06em;color:var(--muted)}
+.pi-big b{display:inline-block;font:700 34px/1.05 var(--display);margin:2px 0 8px}
 .pi-bar{height:4px;border-radius:3px;background:rgba(220,240,228,.1);overflow:hidden}.pi-bar i{display:block;height:100%;border-radius:3px}
 .pi-attrs{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:4px 0 6px}
 .pi-a{aspect-ratio:1/1;padding:2px;min-width:0;display:flex;flex-direction:column;justify-content:center;border-radius:10px;background:rgba(220,240,228,.04);border:1px solid var(--line);text-align:center}
-.pi-a small{display:block;font:600 9px var(--ui);letter-spacing:.02em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pi-a b{display:block;font:700 16px var(--display);margin-top:2px}
+.pi-a small{display:block;font:600 9px var(--ui);letter-spacing:.02em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pi-a b{display:inline-block;align-self:center;font:700 16px var(--display);margin-top:2px}
 .foc-card{cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,background .15s}.foc-card.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset}
 .pi-pos-w{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px}.pi-defs div{padding:11px 0}.pi-pos{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .pf-stars{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 4px 4px}
@@ -8439,7 +8447,7 @@ function fixAt(p,at){
 function genAttrs(p){return fixAt(p,null)}
 function attrsOf(p){
   const list=p.pos==='GK'?ATTR_GK:ATTR_OUT;
-  if(p.at&&!isFMat(p.at)&&list.every(k=>typeof p.at[k]==='number'))return p.at;
+  if(p.at&&!isFMat(p.at)&&list.every(k=>typeof p.at[k]==='number')){if(!p.a0)p.a0=Object.assign({},p.at);if(p.o0==null)p.o0=p.ovr;if(p.pot0==null)p.pot0=Math.round(Math.max(p.pot||p.ovr,p.ovr));return p.at}
   p.at=fixAt(p,p.at||null);p.ac={};p._aOff=null;p.a0=Object.assign({},p.at);p.adl=null;
   return p.at;
 }
@@ -8513,9 +8521,9 @@ function trainingFocusList(p){
   let list=Array.isArray(p.tfas)?p.tfas.slice():(p.tfa?[p.tfa]:[]);
   list=list.filter(k=>keys.includes(k)).slice(0,2);
   if(!list.length){
-    const map=p.pos==='GK'?GK_AREA_FM:AREA_FM;
-    if(p.pos==='GK')list=[keys.includes('REF')?'REF':keys[0]];
-    else list=[((map[p.tfArea||defaultFocus(p)[0]]||[])[0])||keys[0]];
+    /* por defecto entrenan DOS atributos: los que más pesan en su posición (antes solo uno) */
+    list=defaultFocus(p).filter(k=>keys.includes(k)).slice(0,2);
+    if(!list.length)list=[keys[0]];
   }
   p.tfas=list;p.tfa=list[0];
   return list;
@@ -8722,7 +8730,7 @@ function mkPlayer(r,id,pos,ovr,age,co,used,clubId){
   const who=mkPerson(r,co,used,clubId),gap=age<=21?6+r()*8:age<=24?3+r()*6:age<=27?r()*3:age<=29?.5+r()*2:0;
   const p={id,n:who[0],nat:who[1],pos,age,ovr,pot:clamp(Math.round(ovr+gap),ovr,96),en:100,inj:0,g:0,ap:0,cid:clubId};
   if(GEN_LIVE)p.gf=1;
-  p.val=calcVal(p);p.wage=Math.round(p.val*4);p.at=genLegacy(p);return p;
+  p.val=calcVal(p);p.wage=Math.round(p.val*4);p.at=genLegacy(p);p.o0=p.ovr;p.pot0=p.pot;p.a0=Object.assign({},p.at);return p;
 }
 /* p.photo: normalmente REAL_PHOTO[nombre] es directamente la URL; si dos jugadores reales comparten nombre,
    se guarda como {clubId: url, ...} para no mezclar sus fotos (ver colisiones más abajo) */
@@ -8784,7 +8792,7 @@ function realSquad(club){
     if(potClubOf(club.id)!==club.id&&age<=23&&!r[5])p.pot=Math.max(p.pot,acadPotFloor(club.id));
     p.val=r[6]!=null?r[6]:calcVal(p);
     p.wage=(club.div===5||club.div===6)?Math.max(r[7]||0,calcWage(p)):(r[7]!=null?r[7]:Math.round(p.val*4));
-    if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));const ph=photoFor(p.n,club.id,p.rid);if(ph)p.photo=ph;if(club.id==='ATH')p.eus=1;return p;
+    if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));p.o0=p.ovr;p.pot0=p.pot;p.a0=Object.assign({},p.at);const ph=photoFor(p.n,club.id,p.rid);if(ph)p.photo=ph;if(club.id==='ATH')p.eus=1;return p;
   });
 }
 /* jugador cedido cuyo club de origen no tiene plantilla real: sus datos van en la propia entrada de REAL_LOANS (6.º valor) */
@@ -8795,7 +8803,7 @@ function extLoanPlayer(idx){
   const dc=CLUBBY[L[1]];
   p.val=r[6]!=null?r[6]:calcVal(p);
   p.wage=(dc&&(dc.div===5||dc.div===6))?Math.max(r[7]||0,calcWage(p)):(r[7]!=null?r[7]:Math.round(p.val*4));
-  if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));const ph=photoFor(p.n,L[1]);if(ph)p.photo=ph;return p;
+  if(r[8])p.pp=r[8].split('/');p.at=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));p.o0=p.ovr;p.pot0=p.pot;p.a0=Object.assign({},p.at);const ph=photoFor(p.n,L[1]);if(ph)p.photo=ph;return p;
 }
 function genSquad(club,seed){
   if(curMode()==='real'&&REAL_DB[club.id]){
@@ -16378,6 +16386,7 @@ function newSeason(){
       (p.hist=p.hist||[]).push({s:state.season,ap:p.ap,g:p.g||0,ge:p.ge||0,sv:p.sv,as:p.as||0,rt:(p.ap||0)?((p.rt||0)/p.ap).toFixed(2).replace('.',','):'',yc:p.yc||0,rc:p.rc||0,tm:teamStats(p),loan:!!p._loanSeason});delete p._loanSeason;if(p.hist.length>HIST_MAX)p.hist=p.hist.slice(-HIST_MAX);const base=p.o0!=null?p.o0:old;shiftOvr(p,d);p.dl=p.ovr-base;p.o0=p.ovr;closeAttrSeason(p);
       /* revisión anual del potencial: los ojeadores ajustan su estimación según el rendimiento real frente a un techo oculto (potReal), fijado al nacer con más varianza que el POT visible */
       {const prevPot=revisePot(p,old,a,r);
+      p.pdl=potVal(p)-prevPot;p.pot0=potVal(p);
       if(id===state.club&&Math.abs(p.pot-prevPot)>=4)news(`Los ojeadores revisan ${p.pot>prevPot?'al alza':'a la baja'} el potencial de ${p.n}: ahora POT ${p.pot}.`);}
       positionDecay(p);   /* las posiciones aprendidas pierden familiaridad si no ha jugado */
       p.pa=0;p.pr=0;p.en=100;p.inj=0;p.g=0;p.ge=0;p.sv=0;p.ap=0;p.as=0;p.yc=0;p.rc=0;p.sus=0;p.rt=0;p.st={};p.stD={};p.offers=[];bumpVal(p,old);p.val=Math.max(.2,Math.round(p.val*(AGE_VAL(p.age)/AGE_VAL(p.age-1))*10)/10);p.wage=Math.max(.5,Math.round(p.val*4));return p;
@@ -16697,7 +16706,7 @@ function retiredSheet(list){
         <div class="pc-meta"><span class="pc-age">${p.age}a.</span><span class="pc-pos main">${ppOf(p)[0]}</span></div>
         <div class="pc-fin"><span>${fmtV(p.val)}</span><span>${fmtW(p.wage)}</span></div></div>
       <div class="pc-right">
-        <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}</b><small>POT</small></div></div>
+        <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}${dlHTML(p)}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}${potDl(p)}</b><small>POT</small></div></div>
         <div class="pc-role"><span class="role r6">Se retira</span></div>
         <div class="pc-nat">${flagHTML(nat)} <span>${esc(NATNAME[nat]||'')}</span></div></div>
     </div>`;
@@ -16740,7 +16749,7 @@ function freedSheet(list){
           <div class="pc-meta"><span class="pc-age">${p.age}a.</span><span class="pc-pos main">${ppOf(p)[0]}</span></div>
           <div class="pc-fin"><span>${fmtV(p.val)}</span><span>${fmtW(p.wage)}</span></div></div>
         <div class="pc-right">
-          <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}</b><small>POT</small></div></div>
+          <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}${dlHTML(p)}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}${potDl(p)}</b><small>POT</small></div></div>
           <div class="pc-role"><span class="tag ren">Queda libre</span></div>
           <div class="pc-nat">${flagHTML(nat)} <span>${esc(NATNAME[nat]||'')}</span></div></div>
       </div></div>`;
@@ -17463,6 +17472,7 @@ function progressTick(r){
     if(p.o0==null)p.o0=p.ovr;
     if(!p.a0)p.a0=Object.assign({},attrsOf(p));
     const a=p.age,pot=Math.round(Math.max(p.pot||p.ovr,p.ovr)),net=p.ovr-p.o0,played=ap>=2;
+    if(p.pot0==null)p.pot0=pot;
     const perf=played?rt/ap-((p.pos==='GK'?5.8:6.2)+(p.ovr-70)*.012):0;
     const fb=(trainLevel(tid)-1)/14;
     let up=AGE_UP(a)+(a<=24?fb*.10:a<=29?fb*.03:0),dn=AGE_DN(a);
@@ -17941,7 +17951,7 @@ function famMoveSheet(list){
         <div class="pc-meta"><span class="pc-age">${p.age}a.</span><span class="pc-pos main">${ppOf(p)[0]}</span></div>
         <div class="pc-fin"><span>${fmtV(p.val)}</span><span>${fmtW(p.wage)}</span></div></div>
       <div class="pc-right">
-        <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}</b><small>POT</small></div></div>
+        <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}${dlHTML(p)}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}${potDl(p)}</b><small>POT</small></div></div>
         <div class="pc-role"><span class="role ${up?'r1':'r4'}">${up?'Sube al primer equipo':'Baja al filial'}</span></div>
         <div class="pc-nat">${flagHTML(nat)} <span>${esc(NATNAME[nat]||'')}</span></div></div>
     </div>`;
@@ -18105,6 +18115,7 @@ function ageUp(p,r){
   (p.hist=p.hist||[]).push({s:state.season,ap:p.ap,g:p.g||0,ge:p.ge||0,sv:p.sv,as:p.as||0,rt:(p.ap||0)?((p.rt||0)/p.ap).toFixed(2).replace('.',','):'',yc:p.yc||0,rc:p.rc||0,tm:teamStats(p),loan:!!p._loanSeason});delete p._loanSeason;if(p.hist.length>HIST_MAX)p.hist=p.hist.slice(-HIST_MAX);
   const base=p.o0!=null?p.o0:old;shiftOvr(p,d);p.dl=p.ovr-base;p.o0=p.ovr;closeAttrSeason(p);
   const prevPot=revisePot(p,old,a,r);
+  p.pdl=potVal(p)-prevPot;p.pot0=potVal(p);
   if(Math.abs(p.pot-prevPot)>=4)news(`Los ojeadores revisan ${p.pot>prevPot?'al alza':'a la baja'} el potencial de ${p.n}: ahora POT ${p.pot}.`);
   Object.assign(p,{en:100,inj:0,g:0,ge:0,sv:0,ap:0,as:0,yc:0,rc:0,sus:0,rt:0,st:{},stD:{},offers:[]});bumpVal(p,old);p.val=Math.max(.2,Math.round(p.val*(AGE_VAL(p.age)/AGE_VAL(p.age-1))*10)/10);p.wage=Math.max(.5,Math.round(p.val*4));return p;
 }
@@ -23440,7 +23451,7 @@ function imRowHTML(p,i,on,role,dup){
       <div class="pc-meta"><span class="pc-age">${p.age}a.</span>${knownPositions(p).map((x,k)=>`<span class="pc-pos${k===0?' main':''}">${x}</span>`).join('')}${dup?' <span class="tag">Ya en tu plantilla</span>':''}</div>
       <div class="pc-fin"><span>${fmtV(p.val)}</span><span>${fmtW(p.wage)}</span></div></div>
     <div class="pc-right">
-      <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}</b><small>POT</small></div></div>
+      <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}${dlHTML(p)}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}${potDl(p)}</b><small>POT</small></div></div>
       <div class="pc-role">${roleChip(role)}</div>
       <div class="pc-nat">${flagHTML(p.nat)} <span>${esc(NATNAME[p.nat]||'')}</span></div></div>
   </button>`;
@@ -24099,7 +24110,7 @@ function playerCard(p,clubId,opts){
       <div class="pc-meta"><span class="pc-age">${p.age}a.</span>${posChips}</div>
       <div class="pc-fin"><span>${fmtV(p.val)}</span><span>${mk?(mk.free?'Libre · '+fmtW(p.wage):'Pide '+fmtM(mk.price)):fmtW(p.wage)}</span>${mor}</div>${mk?'':pcStatsHTML(p)}</div>
     <div class="pc-right">
-      <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}</b><small>POT</small></div></div>
+      <div class="pc-num"><div><b style="color:${ratingColor(p.ovr)}">${p.ovr}${dlHTML(p)}</b><small>GRL</small></div><div><b style="color:${ratingColor(pot)}">${pot}${potDl(p)}</b><small>POT</small></div></div>
       <div class="pc-foot"><div class="pc-role">${mk?(mk.free?(lock?'<span class="pc-club lib">No está interesado</span>':'<span class="pc-club lib">Agente libre</span>'):`<span class="pc-club">${mc?crestHTML(mc,16):''}<span>${esc(mc?mc.short:cname(mk.from))}</span></span>`):roleChip(role)}</div>
       <div class="pc-nat">${flagHTML(nat)} <span>${esc(NATNAME[nat]||'')}</span></div></div></div></button>`;
 }
@@ -25042,7 +25053,7 @@ function statsListHTML(rows,act){
       const nt=p.ap?((p.rt||0)/p.ap).toFixed(2).replace('.',','):'—',rn=nr(p),nc=rn<0?'':rn>=7?' hi':rn<6?' lo':'';
       const st=(gk?[['PJ',pj(p)],['GE',p.ge||0],['PAR',p.sv||0],['GE/PJ',per(p.ge)],['%PAR',(p.sv||p.ge)?Math.round((p.sv||0)/((p.sv||0)+(p.ge||0))*100)+'%':'—'],['NOTA',nt],['TA',p.yc||0],['TR',p.rc||0]]
         :[['PJ',pj(p)],['G',p.g||0],['A',p.as||0],['G/PJ',per(p.g)],['A/PJ',per(p.as)],['NOTA',nt],['TA',p.yc||0],['TR',p.rc||0]]);
-      return`<button class="stc" data-act="pl" data-id="${p.id}" data-club="${cl}"><div class="stc-h"><span class="stc-av">${avatarHTML(p)}</span><span class="stc-n"><b>${esc(p.n)}</b><small>${posChip(p)} ${roleChip(p.role||roleAt(p,cl))}${org==='Primer equipo'?'':' '+esc(org)}${p.inj>0?` Lesionado ${p.inj} j.`:p.sus>0?` Sancionado ${p.sus} p.`:''}</small></span><span class="stc-r"><span><b style="color:${ratingColor(p.ovr)}">${p.ovr}</b><small>GRL</small></span><span><b style="color:${ratingColor(Math.round(Math.max(p.pot||p.ovr,p.ovr)))}">${Math.round(Math.max(p.pot||p.ovr,p.ovr))}</b><small>POT</small></span></span></div><div class="stc-g">${st.map(([l,v])=>`<div><small>${l}</small><b${l==='NOTA'?` class="nt${nc}"`:''}>${v}</b></div>`).join('')}</div></button>`}).join('');
+      return`<button class="stc" data-act="pl" data-id="${p.id}" data-club="${cl}"><div class="stc-h"><span class="stc-av">${avatarHTML(p)}</span><span class="stc-n"><b>${esc(p.n)}</b><small>${posChip(p)} ${roleChip(p.role||roleAt(p,cl))}${org==='Primer equipo'?'':' '+esc(org)}${p.inj>0?` Lesionado ${p.inj} j.`:p.sus>0?` Sancionado ${p.sus} p.`:''}</small></span><span class="stc-r"><span><b style="color:${ratingColor(p.ovr)}">${p.ovr}${dlHTML(p)}</b><small>GRL</small></span><span><b style="color:${ratingColor(potVal(p))}">${potVal(p)}${potDl(p)}</b><small>POT</small></span></span></div><div class="stc-g">${st.map(([l,v])=>`<div><small>${l}</small><b${l==='NOTA'?` class="nt${nc}"`:''}>${v}</b></div>`).join('')}</div></button>`}).join('');
     return`${sbar}<div class="stcs">${body}</div>`;
 }
 function clubViewHTML(id){
@@ -25422,11 +25433,11 @@ function pmInfo(f){
   const cell=(l,v,cls)=>`<div class="pf-c${cls?' '+cls:''}"><small>${l}</small><b>${v}</b></div>`,legs=legStrengthHTML(p);
   const capClub=f.club||(f.ctx==='market'?p.from:null),intl=rGet(REAL_CAPS,'CAPS',p)||(isLaLigaClub(capClub)?{caps:0,goals:0}:null),intlHTML=intl?`<div class="subh">Internacional</div><div class="pf-grid three"><div class="pf-c"><small>Selección</small><b>${flagHTML(nat)} ${esc(NATNAME[nat]||nat)}</b></div><div class="pf-c"><small>Partidos</small><b>${intl.caps}</b></div><div class="pf-c"><small>Goles</small><b>${intl.goals}</b></div></div>`:'';
   const six=p.pos==='GK'?ATTR_GK:ATTR_OUT,lg=fixLegacy(p,rGet(REAL_ATTR,'ATTR',p));
-  const big=(l,v)=>`<div class="pi-big"><small>${l}</small><b style="color:${ratingColor(v)}">${v}</b><div class="pi-bar"><i style="width:${clamp(v,0,100)}%;background:${ratingColor(v)}"></i></div></div>`;
+  const big=(l,v,dl)=>`<div class="pi-big"><small>${l}</small><b style="color:${ratingColor(v)}">${v}${dl||''}</b><div class="pi-bar"><i style="width:${clamp(v,0,100)}%;background:${ratingColor(v)}"></i></div></div>`;
   const row=(l,v)=>`<div><i>${l}</i><b>${v}</b></div>`;
   const ownPos=f.ctx==='mine'||f.ctx==='fam',mainPos=ppOf(p)[0],cardPos=[mainPos].concat(knownPositions(p).filter(x=>x!==mainPos)),posChips=cardPos.map((l,i)=>{const c=posCol(l),st=`color:${c};background:${c}26`;return ownPos?`<button class="pb pb-btn${i?' sec':' main'}" data-act="set-main" data-p="${l}" style="${st}" title="${i?'Toca para hacerla principal':'Principal'}">${esc(l)}</button>`:`<span class="pb${i?' sec':' main'}" style="${st}">${esc(l)}</span>`}).join(' ');
-  return`<div class="pi-bigs">${big('GRL',p.ovr)}${big('POT',pot)}</div>
-  <div class="subh">Atributos</div><div class="pi-attrs">${six.map(k=>`<div class="pi-a"><small>${k}</small><b style="color:${ratingColor(lg[k])}">${lg[k]}</b></div>`).join('')}</div>
+  return`<div class="pi-bigs">${big('GRL',p.ovr,dlHTML(p))}${big('POT',potVal(p),potDl(p))}</div>
+  <div class="subh">Atributos</div><div class="pi-attrs">${six.map(k=>`<div class="pi-a"><small>${k}</small><b style="color:${ratingColor(lg[k])}">${lg[k]}${atDl(p,k)}</b></div>`).join('')}</div>
   <div class="subh">Posiciones</div><div class="pi-pos pi-pos-w">${posChips}</div>
   <div class="subh">Datos</div><div class="pf-grid three">${cell('Edad',p.age+' años')}${cell('Altura',heightOf(p)+' cm')}${cell('Peso',weightOf(p)+' kg')}${cell('Nacionalidad',flagHTML(nat)+' '+esc(NATNAME[nat]||nat||'—'))}${cell('Pie',footOf(p))}</div>
   ${pmContract(f,false)}
@@ -25734,8 +25745,18 @@ const ovrCls=o=>o>=80?'hi':o>=66?'':'lo';
 const dlHTML=p=>{
   if(!state)return'';
   const v=state.week===0?p.dl:(p.o0!=null?p.ovr-p.o0:null);   /* antes de jugar: cambio de la temporada anterior; durante el año: cambio desde que empezó */
-  if(v==null||(state.week>0&&v===0))return'';
-  return`<i class="dl ${v>0?'up':v<0?'dn':'z'}">(${v>0?'+':''}${v})</i>`;
+  if(!v)return'';
+  return`<i class="dl ${v>0?'up':'dn'}">${v>0?'+':''}${v}</i>`;
+};
+/* POT visible (el que se muestra en las fichas) y su cambio: igual que el GRL, antes de la 1ª jornada
+   se ve lo que cambió la temporada pasada y durante el año lo que ha variado desde que empezó */
+const potVal=p=>Math.round(Math.max(p.pot||p.ovr,p.ovr));
+const potDl=p=>{
+  if(!state)return'';
+  if(state.week===0){const v=Math.round(p.pdl||0);return v?`<i class="dl ${v>0?'up':'dn'}">${v>0?'+':''}${v}</i>`:''}
+  if(p.pot0==null)return'';
+  const v=potVal(p)-Math.round(p.pot0);
+  return v?`<i class="dl ${v>0?'up':'dn'}">${v>0?'+':''}${v}</i>`:'';
 };
 const ratingColor=n=>n>=91?'#4ade80':n>=81?'#16a34a':n>=71?'#65a30d':n>=61?'#eab308':n>=41?'#f97316':'#ef4444';
 function mktResHTML(){
