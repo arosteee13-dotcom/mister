@@ -3832,7 +3832,12 @@ function resetClubOverrides(){
   if(typeof FAMILY!=='undefined')for(const id in CLUBBY){const c=CLUBBY[id];if(c&&!c.logo){const p=FAMILY[id];if(p&&CLUBBY[p]&&CLUBBY[p].logo)c.logo=CLUBBY[p].logo}}
 }
 /* reputación efectiva de un club dentro de la partida actual: usa el valor evolucionado si existe (ver evolveReputations), si no el de base */
-function repOf(id){return(state&&state.rep&&state.rep[id]!=null)?state.rep[id]:(CLUBBY[id]?CLUBBY[id].rep:55)}
+/* reputación BASE: la que sale de la plantilla (y con la que se GENERAN las plantillas de la IA). Si se usara la
+   de prestigio, un campeón generaría cada año una plantilla mejor que la anterior y subiría sin freno hasta 99. */
+const repBaseOf=id=>(state&&state.rep&&state.rep[id]!=null)?state.rep[id]:(CLUBBY[id]?CLUBBY[id].rep:55);
+/* reputación visible/efectiva: base + prestigio acumulado por títulos (state.repBonus, decae cada temporada).
+   Es la que manda en presupuesto, sueldos, objetivos, ofertas de trabajo y en lo que ve el jugador. */
+function repOf(id){return clamp(repBaseOf(id)+((state&&state.repBonus&&state.repBonus[id])||0),20,99)}
 /* ===================== afiliaciones entre clubes ===================== */
 /* dir 'up': el club 'id' es el grande que nos cede/vende barato a nosotros. dir 'down': nosotros somos el grande y cedemos/vendemos barato a 'id' */
 function affList(){return state.affiliations||(state.affiliations=[])}
@@ -8909,7 +8914,7 @@ function realSquad(club){
     const age=yr-r[2];
     /* si el jugador real ya tendría la edad de retiro, se cubre su hueco con un juvenil generado
        (así los clubes regenerados nunca sacan jugadores de 40+ años) */
-    if(age>=RETIRE_AGE&&yr>BASE_YEAR)return mkPlayer(gen,club.id+'r'+i,r[1],clamp(Math.round(repOf(club.id)-14+gen()*10),42,Math.max(80,Math.round(repOf(club.id)+4))),17+Math.floor(gen()*3),c0?c0.co:'ES',used,club.id);
+    if(age>=RETIRE_AGE&&yr>BASE_YEAR)return mkPlayer(gen,club.id+'r'+i,r[1],clamp(Math.round(repBaseOf(club.id)-14+gen()*10),42,Math.max(80,Math.round(repBaseOf(club.id)+4))),17+Math.floor(gen()*3),c0?c0.co:'ES',used,club.id);
     /* el GRL de la base de datos corresponde al año inicial (BASE_YEAR); cada temporada que pasa, el veterano pierde nivel */
     let ovr=r[4];const dba=BASE_YEAR-r[2];for(let a=dba+1;a<=age;a++)ovr-=realAgeDecline(a);ovr=clamp(ovr,20,95);
     const p={id:club.id+'_'+i,n:r[0],nat:r[3],pos:r[1],age,ovr,pot:youngPotOf(age,ovr,r[5],potClubOf(club.id)+'_'+r[0]),en:100,inj:0,g:0,ap:0,real:1,cid:club.id,rid:r[9]||undefined};
@@ -8950,7 +8955,7 @@ function genSquad(club,seed){
      inflaba a los canteranos ficticios al nivel del primer equipo (80+ de media con reputación del
      Atlético, por ejemplo). El POTENCIAL sí debe tirar del primer equipo (ver acadPotFloor más abajo):
      esa es la parte que de verdad depende de adónde puede llegar un canterano si promociona. */
-  const r=rng(hashStr(club.id)^seed),used=new Set(),ovrs=[],pBase=repOf(club.id);
+  const r=rng(hashStr(club.id)^seed),used=new Set(),ovrs=[],pBase=repBaseOf(club.id);
   for(let i=0;i<22;i++)ovrs.push(clamp(Math.round(pBase+5-i*.95+(r()-.5)*6),42,94));
   const pos=shuffle(POS_PLAN.slice(),r);
   const squad=pos.map((ps,i)=>mkPlayer(r,club.id+i,ps,ovrs[i],isB(club.id)?Math.round(17+(r()+r())/2*5):Math.round(19+(r()+r()+r())/3*16),club.co,used,club.id));
@@ -8969,7 +8974,7 @@ function renewVirtualSquad(players,club){
   const later=(state.season||1)>1;
   const r=rng(hashStr('rv'+club.id+'|'+state.season+'|'+state.seed));
   const used=new Set(players.map(p=>p.n));
-  const add=(pos,age)=>{const ovr=clamp(Math.round(repOf(club.id)-14+r()*9),40,Math.max(84,Math.round(repOf(club.id)+4)));
+  const add=(pos,age)=>{const ovr=clamp(Math.round(repBaseOf(club.id)-14+r()*9),40,Math.max(84,Math.round(repBaseOf(club.id)+4)));
     const q=mkPlayer(r,club.id+'v'+state.season+'_'+Math.floor(r()*1e9),pos,ovr,age,club.co,used,club.id);
     q.pot=clamp(Math.round(ovr+8+(r()-.4)*12),ovr+3,92);q.val=calcVal(q);q.wage=Math.max(.5,Math.round(q.val*4));return q;};
   /* 1) fin de ciclo: los filiales no pueden pasar de 23; en categorías inferiores los veteranos (y el tope de edad)
@@ -8989,6 +8994,19 @@ function renewVirtualSquad(players,club){
     slots.sort((a,b)=>((list[b].age||0)-(list[a].age||0))+(r()-.5)*8);
     const leave=new Set(slots.slice(0,n));
     list=list.map((p,i)=>leave.has(i)?add(p.pos,fil?17+Math.floor(r()*6):18+Math.floor(r()*13)):p);
+  }
+  /* máximo 3 porteros: el cuarto y el quinto no juegan nunca, así que se van y su sitio lo ocupa un jugador de campo.
+     En las plantillas reales no se tocan (se respeta el dato de la base); de esas se encarga el mercado de la IA. */
+  if(!(curMode()==='real'&&REAL_DB[club.id]&&REAL_DB[club.id].length)){
+    const gks=list.filter(p=>p.pos==='GK'&&!p.loanIn).sort((a,b)=>(b.ovr||0)-(a.ovr||0));
+    if(gks.length>3){
+      const drop=new Set(gks.slice(3).map(p=>p.id));
+      list=list.map(p=>{
+        if(!drop.has(p.id))return p;
+        const need=['DF','MD','FW'].sort((x,y)=>list.filter(q=>q.pos===x).length-list.filter(q=>q.pos===y).length)[0];
+        return add(need,fil?17+Math.floor(r()*5):18+Math.floor(r()*12));
+      });
+    }
   }
   return list;
 }
@@ -12681,7 +12699,9 @@ function aiLineup(t){
   const gi=sl.findIndex(x=>x[0]==='GK'),cur=out[gi];
   if(gi>=0&&cur){
     const alt=t.players.filter(q=>q.pos==='GK'&&q.id!==cur.id&&!unav(q)).sort((a,b)=>b.ovr-a.ovr)[0],fc=cur.fm==null?5.8:cur.fm,fa=alt&&(alt.fm==null?5.8:alt.fm);
-    if(alt&&((fc<5.2&&fa>fc+.25&&alt.ovr>=cur.ovr-8)||(alt.ovr>=cur.ovr-3&&fa>=fc-.1&&Math.random()<.18)||(Math.random()<.08&&alt.ovr>=cur.ovr-10))){used.delete(cur.id);used.add(alt.id);out[gi]=alt}
+    /* el segundo portero también juega: si no, no se desarrolla nunca. En filiales rotan más porque su trabajo es formarse. */
+    const filGK=!!(t.players[0]&&t.players[0].cid&&isB(t.players[0].cid)),pRot=filGK?.30:.18,pAny=filGK?.22:.12;
+    if(alt&&((fc<5.2&&fa>fc+.25&&alt.ovr>=cur.ovr-8)||(alt.ovr>=cur.ovr-3&&fa>=fc-.1&&Math.random()<pRot)||(Math.random()<pAny&&alt.ovr>=cur.ovr-10))){used.delete(cur.id);used.add(alt.id);out[gi]=alt}
   }
   return out.map(p=>p.id);
 }
@@ -16696,7 +16716,7 @@ function newSeason(){
       if(fil&&a>23)return null;   /* los filiales venden a los jugadores en cuanto superan los 23 años */
       if(!fil&&a>=33&&(a>=RETIRE_AGE||r()<retireChance(a,(p.ap||0)>=10))){
         if(id===state.club)retireAsk.push(p.id);   /* en tu club decides tú: se pregunta tras la pretemporada */
-        else return mkPlayer(r,`${id}y${state.season}_${Math.floor(r()*1e6)}`,p.pos,clamp(Math.round(repOf(id)-14+r()*8),40,Math.max(80,Math.round(repOf(id)+4))),17+Math.floor(r()*3),club.co,used,id);
+        else return mkPlayer(r,`${id}y${state.season}_${Math.floor(r()*1e6)}`,p.pos,clamp(Math.round(repBaseOf(id)-14+r()*8),40,Math.max(80,Math.round(repBaseOf(id)+4))),17+Math.floor(r()*3),club.co,used,id);
       }
       (p.hist=p.hist||[]).push({s:state.season,ap:p.ap,g:p.g||0,ge:p.ge||0,sv:p.sv,as:p.as||0,rt:(p.ap||0)?((p.rt||0)/p.ap).toFixed(2).replace('.',','):'',yc:p.yc||0,rc:p.rc||0,tm:teamStats(p),loan:!!p._loanSeason});delete p._loanSeason;if(p.hist.length>HIST_MAX)p.hist=p.hist.slice(-HIST_MAX);const base=p.o0!=null?p.o0:old;shiftOvr(p,d);p.dl=p.ovr-base;p.o0=p.ovr;closeAttrSeason(p);
       /* revisión anual del potencial: los ojeadores ajustan su estimación según el rendimiento real frente a un techo oculto (potReal), fijado al nacer con más varianza que el POT visible */
@@ -17129,13 +17149,13 @@ function sellPlayer(id){
   fixLineup(t);news(`Vendes a ${p.n} por ${fmtM(price)}.`);saveGame();return null;
 }
 /* liberar: rescindes el contrato pagando una indemnización (10 % del valor) y el jugador queda como agente libre */
-function releasePlayer(id){
+function releasePlayer(id,mult){
   const L=locate(id);if(!L||(L.where!=='mine'&&L.where!=='fam'))return'No encontrado';
   const p=L.p,t=me(),src=L.where==='fam'?L.fam.players:t.players,isFirst=L.where==='mine'&&!isB(state.club);
   if(p.loanIn)return'No puedes liberar a un jugador cedido.';
   if(src.length<=(isFirst?16:12))return`Necesitas al menos ${isFirst?16:12} jugadores${L.where==='fam'?` en ${cname(L.fam.id)}`:''}.`;
   if(p.pos==='GK'&&src.filter(x=>x.pos==='GK').length<=(isFirst?2:1))return`Necesitas al menos ${isFirst?2:1} portero${isFirst?'s':''}.`;
-  const cost=Math.max(.001,Math.round((p.val||0)*100)/1000);
+  const cost=freeCost(p,mult);
   if(t.budget<cost)return`No tienes presupuesto para la indemnización (${fmtM(cost)}).`;
   t.budget=r1(t.budget-cost);ensureFinTotal().transferOut+=cost;
   src.splice(src.indexOf(p),1);
@@ -17390,7 +17410,7 @@ function startWork(k){
 /* ===================== mercado de la IA =====================
    Los rivales gestionan su plantilla: si tienen demasiados jugadores en una posición, los venden o los ceden a equipos que los necesitan
    (o fuera de tu liga); si les faltan en otra, fichan. Hay dos ventanas: antes de la temporada y a mitad de ella. */
-const AI_LIM={GK:[2,2,4],DF:[6,8,14],MD:[5,8,14],FW:[4,6,12]};   /* mínimo, ideal, máximo por posición */
+const AI_LIM={GK:[2,2,3],DF:[6,8,14],MD:[5,8,14],FW:[4,6,12]};   /* mínimo, ideal, máximo por posición */
 const AI_MAXSQ=40;
 /* contadores de movimientos de la ventana (para el resumen de mercado que ve el jugador) */
 function mktBump(k){state._mkt=state._mkt||{sale:0,loan:0};state._mkt[k]++}
@@ -17486,7 +17506,7 @@ function aiMarket(kind){
           }
         }
         if(!q){
-          const ovr=clamp(Math.round(repOf(id)-16+Math.random()*10),42,Math.max(80,Math.round(repOf(id)+4))),age=19+Math.floor(Math.random()*13);
+          const ovr=clamp(Math.round(repBaseOf(id)-16+Math.random()*10),42,Math.max(80,Math.round(repBaseOf(id)+4))),age=19+Math.floor(Math.random()*13);
           q=mkPlayer(Math.random,`f${state.season}_${state.week}_${id}_${pos}${k}`,pos,ovr,age,club.co,used,id);
         }
         T.players.push(q);c[pos]++;changed.add(id);
@@ -17610,7 +17630,7 @@ function aiFillMin(id){
   ['GK','DF','MD','FW'].forEach(pos=>{
     let k=0;
     while(c[pos]<AI_LIM[pos][0]&&k++<4){
-      const ovr=clamp(Math.round(repOf(id)-16+Math.random()*10),42,Math.max(80,Math.round(repOf(id)+4))),age=19+Math.floor(Math.random()*13);
+      const ovr=clamp(Math.round(repBaseOf(id)-16+Math.random()*10),42,Math.max(80,Math.round(repBaseOf(id)+4))),age=19+Math.floor(Math.random()*13);
       T.players.push(mkPlayer(Math.random,`f${state.season}_${state.week}_${id}_${pos}p${k}`,pos,ovr,age,club.co,used,id));c[pos]++;
     }
   });
@@ -17769,7 +17789,7 @@ function startPosTraining(pid,pos){
   const p=me().players.concat(...famList().map(f=>f.players)).find(x=>x.id===pid);
   if(!p)return'No se encuentra al jugador.';
   if(p.pos==='GK'||pos==='POR'||!POS_ATTR[pos])return'Los porteros no aprenden posiciones de campo, ni al revés.';
-  if(p.loanIn)return p.famDown?'Un jugador del primer equipo no puede entrenar una posición.':'Un jugador cedido no puede entrenar una posición.';
+  /* los cedidos sí pueden entrenar posiciones: el club que los tiene es quien los entrena cada día */
   if(p.tr)return'Ese jugador ya está aprendiendo una posición.';
   if(ppOf(p).includes(pos))return'Ya domina esa posición.';
   if(trainees().length>=trainSlots())return'No quedan plazas de entrenamiento. Mejora las instalaciones o cancela otro entrenamiento.';
@@ -17849,13 +17869,13 @@ function progressTick(r){
     const perf=played?rt/ap-((p.pos==='GK'?5.8:6.2)+(p.ovr-70)*.012):0;
     const fb=(trainLevel(tid)-1)/14;
     let up=AGE_UP(a)+(a<=24?fb*.10:a<=29?fb*.03:0),dn=AGE_DN(a)*(1-fb*.35);   /* mejor instalación = menos desgaste en veteranos */
-    if(a<=24){if(p.ovr>=pot)up*=.35;else if(pot-p.ovr>=4)up*=1.3}
-    else if(p.ovr>=pot&&a<=27)up*=.35;
+    if(a<=24&&pot-p.ovr>=4)up*=1.3;
     if(!played)up*=.6;
     if(a>=33)up=0;   /* a partir de 33 años ya no mejoran: solo se mantienen o bajan */
     if(perf>.15&&a<32){up+=Math.min(.2,(perf-.05)*.1*(a<=24?1.3:a<=29?.8:.35));dn*=clamp(1-(perf-.05)*2.2,.05,1)}
     if(perf<-.25){dn+=Math.min(.15,-perf*.09);up*=clamp(1+perf*1.2,.25,1)}
-    const cap=a<=27?Math.max(pot,p.ovr+(a<=24?1:0)):a>=33?p.ovr:p.o0+(perf>.35?3:perf>.15?2:1);
+    if(p.ovr>=pot)up=0;   /* el POT es un techo real: nadie progresa por encima de su potencial (antes se colaba +1/temporada) */
+    const cap=pot;
     const x=Math.random();let d=0;
     if(x<up&&p.ovr<cap&&net<5)d=1;else if(x>1-dn&&p.ovr>40&&net>-4)d=-1;
     if(d){const before=p.ovr;shiftOvr(p,d);bumpVal(p,before);if(mine.has(p.id))ch.push({p,d})}
@@ -17911,15 +17931,23 @@ function genIntake(init){
   /* el GRL actual del juvenil se limita por la categoría, pero su POTENCIAL puede ser alto: una academia debe
      poder sacar jugadores prometedores (antes el techo dejaba juveniles de POT ~60, demasiado bajo) */
   const cap=fil?({1:72,2:68,3:62,4:58,5:54,6:54,7:50}[CLUBBY[state.club].div]||50):70;
-  const potMax=fil?Math.min(84,cap+18):84;
+  /* techo de POT de la hornada: escala con el nivel de la academia. Una de élite (15) puede sacar un 90 y pico
+     muy de vez en cuando (hace falta el GRL alto de la hornada + la tirada buena + la joya del +6); una de barrio, no. */
+  const potMax=fil?clamp(72+Math.round(L*1.2),74,90):clamp(74+Math.round(L*1.35),76,94);
   for(let i=0;i<n;i++){
     const pos=pick(['GK','DF','DF','DF','MD','MD','MD','FW','FW'],r),age=init?15+Math.floor(r()*5):15+Math.floor(r()*4);
     const ovrBase=clamp(Math.round(37+L*.9+(age-16)*1.5+(r()-.5)*10),30,cap);
     /* joya poco común: sólo con la academia muy desarrollada sale un canterano de GRL alta (65-70); lo normal es más bajo */
     const ovr=(cap>=65&&r()<L*.0016)?clamp(Math.round(65+r()*5),ovrBase,Math.min(cap,70)):ovrBase;
     let pot=ovr+14+Math.round(L*.6)+Math.round((r()-.4)*14);if(r()<L*.012)pot+=6;   /* joya ocasional */
+    /* el chaval de la generación puede salir en CUALQUIER cantera: no es un techo duro sino un porcentaje que sube con
+       la academia (~0,5 % en nivel 1, ~3 % en nivel 8, ~9,5 % en nivel 15). En una cantera de barrio también se cuela
+       un 80-88 de vez en cuando; en una de élite, hasta 94. */
+    const gema=r()<(.015+.0055*L);
+    if(gema)pot=Math.max(pot,80+Math.round(r()*12+Math.min(3,L*.2)));
+    const potCap=gema?94:potMax;
     const p=mkPlayer(r,(init?'YI':'Y')+state.season+'_'+state.week+'_'+i,pos,ovr,age,CLUBBY[state.club].co,used,state.club);
-    p.pot=clamp(Math.round(pot),ovr+6,potMax);p.val=calcVal(p);p.wage=Math.max(1,Math.round(p.val*.6));p.acad=state.season;
+    p.pot=clamp(Math.round(pot),ovr+6,potCap);p.val=calcVal(p);p.wage=Math.max(1,Math.round(p.val*.6));p.acad=state.season;
     p.gf=1;out.push(p);
   }
   if(init){state.academy=state.academy.concat(out).slice(-12);return}
@@ -17945,7 +17973,7 @@ function genFilialIntake(maxAdd){
       const pos=pick(['GK','DF','DF','MD','MD','FW'],r),age=16+Math.floor(r()*4);
       const ovrBase=clamp(Math.round(36+L*.8+(r()-.5)*8),30,60);
       const p=mkPlayer(r,'FY'+state.season+'_'+state.week+'_'+f.id+'_'+f.players.length,pos,ovrBase,age,cco,used,f.id);
-      p.pot=clamp(Math.round(ovrBase+16+Math.round(L*.7)+Math.round((r()-.3)*16)),ovrBase+5,84);
+      p.pot=clamp(Math.round(ovrBase+16+Math.round(L*.7)+Math.round((r()-.3)*16)),ovrBase+5,clamp(72+Math.round(L*1.1),74,88));
       p.val=calcVal(p);p.wage=Math.max(.5,Math.round(p.val*.6));p.acad=state.season;f.players.push(p);
       if(p.pot>=74&&notable.length<2)notable.push(`${p.n} (GRL ${p.ovr}, POT ${p.pot})`);
     }
@@ -18038,7 +18066,7 @@ function ensureState(){
       T.players=T.players.map(p=>{
         if(!p||p.age<RETIRE_AGE){adj(p);return p}
         if(id===state.club){news(`${p.n} se retira a los ${p.age} años.`);return null}
-        return mkPlayer(r,id+'z'+(p.id||Math.floor(r()*1e6)),p.pos,clamp(Math.round(repOf(id)-14+r()*10),42,Math.max(80,Math.round(repOf(id)+4))),17+Math.floor(r()*3),c?c.co:'ES',used,id);
+        return mkPlayer(r,id+'z'+(p.id||Math.floor(r()*1e6)),p.pos,clamp(Math.round(repBaseOf(id)-14+r()*10),42,Math.max(80,Math.round(repBaseOf(id)+4))),17+Math.floor(r()*3),c?c.co:'ES',used,id);
       }).filter(Boolean);
       if(id===state.club){T.lineup=(T.lineup||[]).filter(pid=>T.players.some(p=>p.id===pid));fixLineup(T,false)}
       else{T.lineup=bestXI(T,T.formation);T.bench=autoBench(T)}
@@ -18381,9 +18409,16 @@ function sendDownYouth(parentId,mine){
   if(mine.players.length>=30)return;
   const P=state.teams[parentId]?state.teams[parentId]:previewTeam(parentId);
   const xi=new Set(bestXI(P,P.formation));
-  const young=P.players.filter(p=>!p.loanIn&&p.age<=23&&p.age>=18&&p.ovr>=50&&!xi.has(p.id)).sort((a,b)=>b.ovr-a.ovr);
+  /* Solo baja gente que encaje en el filial: ni un crack que sería titular arriba (lo normal es cederlo o
+     venderlo) ni alguien muy por encima del nivel del segundo equipo (no jugaría cómodo y desequilibraría).
+     Y se mandan primero los que más lo necesitan, no los mejores. */
+  const pxi=bestXI(P,P.formation).map(id=>P.players.find(x=>x.id===id)).filter(Boolean);
+  const pTop=pxi.length?pxi.reduce((a,x)=>a+x.ovr,0)/pxi.length:55;
+  const lvl=mine.players.length?mine.players.reduce((a,x)=>a+x.ovr,0)/mine.players.length:45;
+  const young=P.players.filter(q=>!q.loanIn&&q.age<=23&&q.age>=18&&q.ovr>=45&&!xi.has(q.id)
+      &&q.ovr<=lvl+6&&q.ovr<=pTop-2).sort((a,b)=>a.ovr-b.ovr);
   if(!young.length||Math.random()>.3)return;
-  const p=young[Math.floor(Math.random()*Math.min(2,young.length))];
+  const p=young[Math.floor(Math.random()*Math.min(3,young.length))];
   if(mine.players.some(x=>x.id===p.id))return;
   p.loanIn={from:parentId,season:state.season,share:1};p.famDown=1;p.role='Titular';p.en=100;p.inj=0;
   mine.players.push(p);
@@ -19542,8 +19577,46 @@ function sortTable(tb){
 /* reputación de los clubes al final de temporada: sigue el GRL medio del mejor once (xiAvgOvr), no la posición ni
    la división ni el palmarés. Si un club se queda sin sus mejores jugadores (p. ej. tras descender), su once baja
    y con él su reputación. Movimiento acotado a [20,99]. */
+/* Botín de la temporada que acaba de terminar: los títulos y las eliminatorias continentales dan PRESTIGIO
+   (state.repBonus, que se acumula con decaimiento para que no dure para siempre) y algo de caja a los clubes
+   de tu división. Así un club que gana la Conference sube de reputación aunque su once no mejore, y un grande
+   que lleva años sin ganar nada la va perdiendo poco a poco. */
+const PRESTIGE_CONT={UCL:[4,.15],UEL:[3,.10],ECL:[2,.06],LIB:[3,.10],SUD:[2,.05],CAFCL:[2,.06],CAFCC:[2,.04],AFCE:[2,.06],AFCCL:[2,.04],AFCC2:[1,.03],OFCCL:[1,.03],OFCPL:[1,.03]};
+function prestigeAwards(){
+  const bonus={},cash={};
+  const add=(id,b,m)=>{if(!id||!CLUBBY[id]||isB(id))return;bonus[id]=(bonus[id]||0)+b;if(m)cash[id]=(cash[id]||0)+m};
+  gamePlayable().forEach(co=>{
+    const L=leagueData(co+'1');
+    if(L&&L.tb){const st=sortTable(L.tb).filter(r=>!isB(r.id));if(st[0])add(st[0].id,1,.12)}
+    const cup=state.cups&&state.cups[co+'C'];
+    if(cup&&cup.champ)add(cup.champ,1,.08);
+    const sc=state.cups&&state.cups[co+'SC'];
+    if(sc&&sc.champ)add(sc.champ,1,0);
+  });
+  /* continentales: campeón, finalista y semifinalistas (los que llegan a las dos últimas rondas) */
+  Object.keys(PRESTIGE_CONT).forEach(k=>{
+    const c=state.cups&&state.cups[k],w=PRESTIGE_CONT[k];if(!c||!c.rounds||!c.rounds.length)return;
+    const seen=new Set();
+    c.rounds.slice(-2).forEach(R=>(R.ties||[]).forEach(t=>{
+      [t.h,t.a].forEach(id=>{
+        if(!id||seen.has(id)||isB(id)||!CLUBBY[id])return;seen.add(id);
+        const champ=id===c.champ;add(id,champ?w[0]:1,champ?w[1]:.03);
+      });
+    }));
+  });
+  const prev=state.repBonus||{},nx={};
+  new Set([...Object.keys(prev),...Object.keys(bonus)]).forEach(id=>{
+    const v=Math.round((prev[id]||0)*.4)+(bonus[id]||0);
+    if(v>0)nx[id]=Math.min(5,v);
+  });
+  state.repBonus=nx;
+  return{cash,prevBonus:prev};
+}
 function evolveReputations(){
   state.rep=state.rep||{};state.repDelta={};
+  const aw=prestigeAwards();
+  /* caja del botín (solo clubes con equipo vivo: los de tu división y los de las copas) */
+  Object.keys(aw.cash).forEach(id=>{const T=state.teams&&state.teams[id];if(!T)return;const base=budgetFor(CLUBBY[id]);T.budget=r1(T.budget+base*aw.cash[id])});
   const ids=new Set();
   gamePlayable().forEach(co=>[1,2].forEach(d=>{
     const key=co+d;
@@ -19556,11 +19629,15 @@ function evolveReputations(){
   ids.forEach(id=>{
     const c=CLUBBY[id];if(!c)return;
     const xi=xiAvgOvr(previewTeam(id));
-    const cur=repOf(id);let next=clamp(xi,20,99);
+    const cur=repBaseOf(id);let next=clamp(xi,20,99);
+    /* sin once claro (filiales vacíos o club sin plantilla generada) no se toca, y el movimiento se limita a
+       6 puntos por temporada: antes un club podía pasar de 62 a 91 (o de 56 a 20) de un año para otro. */
+    if(!xi||xi<25)next=cur;else next=clamp(next,cur-6,cur+6);
     /* clubes que has entrenado: nada de golpes — mejoran, se mantienen o bajan un poco, nunca por debajo de lo que dejaste */
     const g=state.repGuard[id];
     if(g!=null){next=clamp(next,cur-3,cur+6);next=Math.max(next,Math.min(g,cur+6)-3)}
-    if(next!==cur){state.rep[id]=next;state.repDelta[id]=next-cur}
+    const bPrev=(aw.prevBonus&&aw.prevBonus[id])||0,bNow=(state.repBonus&&state.repBonus[id])||0;
+    if(next!==cur||bNow!==bPrev){state.rep[id]=next;state.repDelta[id]=(next+bNow)-(cur+bPrev)}
   });
   if(state.po&&state.po.res){
     const r=state.po.res[state.country],club=CLUBBY[state.club];if(!r||!club)return;
@@ -25804,7 +25881,7 @@ function focusManager(f){
   return`<div class="subh sec-h" style="margin:16px 0 4px"><span>Enfoque de entrenamiento</span><button class="ibtn" data-act="tf-info" aria-label="Información">i</button></div><div class="pi-attrs">${chips}</div>`;
 }
 function posTrainManager(f){
-  const p=f.p,own=f.ctx==='mine'||f.ctx==='fam';if(!own||p.pos==='GK'||p.loanIn)return'';
+  const p=f.p,own=f.ctx==='mine'||f.ctx==='fam';if(!own||p.pos==='GK')return'';
   const slots=trainSlots(),tr=trainees(),full=tr.length>=slots&&!p.tr;
   const head=`<div class="subh sec-h" style="margin:16px 0 4px"><span>Aprender una nueva posición</span><button class="ibtn" data-act="pt-info" aria-label="Información">i</button></div>`;
   if(p.tr){
@@ -26107,7 +26184,8 @@ const promiseTxt=p=>{const q=p&&p.promise;if(!q)return'';return `${q.role} hasta
 const talkNeed=p=>{const q=p.promise;if(!q)return 0;const span=Math.max(1,wkAbs()-q.w0);return Math.ceil(PROMISE_PCT(q.role)*span);};
 function setPromise(p,role){p.promise={role,w0:wkAbs(),ap0:p.ap||0,until:wkAbs()+7,tries:(p.talkTries||0),warn:0};}
 const squadMood=()=>{const s=me().players;return s.length?Math.round(s.reduce((a,x)=>a+morOf(x),0)/s.length):60};
-const isLeader=p=>{if(!p)return false;if(p.cap)return true;try{const s=me().players.slice().sort((a,b)=>(b.ovr+((b.age||25)>=27?3:0))-(a.ovr+((a.age||25)>=27?3:0)));return s.slice(0,3).some(x=>x.id===p.id)||(p.role==='Jugador clave'&&(p.age||25)>=27)}catch(e){return false}};
+const isLeader=p=>{if(!p)return false;try{
+const s=me().players.slice().sort((a,b)=>(b.ovr+((b.age||25)>=27?3:0))-(a.ovr+((a.age||25)>=27?3:0)));return s.slice(0,3).some(x=>x.id===p.id)||(p.role==='Jugador clave'&&(p.age||25)>=27)}catch(e){return false}};
 const ICO_ACT_TALK_ROOM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.5"/><path d="M3.5 19c.6-3 2.9-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><path d="M16 14.5c2.2.2 3.9 1.6 4.4 4"/></svg>';
 function talkCtx(p){
   const xi=new Set((me().lineup||[])),starter=xi.has(p.id),ap=p.ap||0,role=p.role||roleIn(p,me().players)||'Rotación';
@@ -26133,7 +26211,7 @@ function demandExit(p,why,to){
   state.talks.push({pid:p.id,k:'exit',s:state.season});
   news(`${p.n} ha pedido salir: está decidido y no hay forma de convencerlo. Queda en la lista de traspasos.`);
 }
-const TALK_PERSUADE=['ptalk-promise','ptalk-calm','ptalk-stay','ptalk-room-lead','ptalk-room-strict','ptalk-cap','ptalk-harsh','ptalk-renew'];
+const TALK_PERSUADE=['ptalk-promise','ptalk-calm','ptalk-stay','ptalk-room-lead','ptalk-room-strict','ptalk-harsh','ptalk-renew'];
 function talkSheetHTML(p){
   const c=talkCtx(p),tr=(p.offers||[]).length,ln=(p.loanOffers||[]).length,off=tr+ln+(state.talks||[]).filter(t=>t.pid===p.id).length;
   const chip=(t,st='')=>`<span class="pill" style="font-size:11px;padding:4px 9px;${st}">${t}</span>`;
@@ -26146,10 +26224,11 @@ function talkSheetHTML(p){
   /* el contrato se habla en «Contrato y dinero» cuando es el último año; esta fila es para el que aún tiene dos */
   const cySoon=p.cy===2&&!p.loanIn;
   const fmBad=(p.fm!=null&&p.fm<=5.5)||c.mor<45;
-  const wantsCap=!isLeader(p)&&(p.age||25)>=26&&(p.disc||0)<4&&!p.loanIn;
+
   const hasTalk=(state.talks||[]).some(t=>t.pid===p.id);
   return `<h3>Hablar con ${esc(cardName(p.n))}</h3>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px">${chip('Moral '+c.mor+' %',c.mor>=65?'color:#9fe6bd':c.mor<40?'color:#f08c7c':'')}${chip(c.role)}${p.promise?chip('Promesa: '+p.promise.role,'color:#f0c14b'):''}${p.cap?chip('Capitán','color:#f0c14b'):''}${p.exitReq?chip('Quiere salir','color:#f08c7c;border-color:rgba(240,140,124,.4)'):''}</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px">${chip('Moral '+c.mor+' %',c.mor>=65?'color:#9fe6bd':c.mor<40?'color:#f08c7c':'')}${chip(c.role)}${p.promise?chip('Promesa: '+p.promise.role,'color:#f0c14b'):''}${p.exitReq?chip('Quiere salir',
+'color:#f08c7c;border-color:rgba(240,140,124,.4)'):''}</div>
   ${hasTalk?`<p class="pm-note" style="margin:0 0 8px;color:#f0c14b">Quiere hablar contigo: ábrelo en «Su salida» o desde el aviso de Plantilla.</p>`:''}
   ${p.exitReq?`<p class="pm-note" style="margin:0 0 8px;color:#f08c7c">Ha pedido salir y no hay manera de convencerlo. Solo puedes venderle o cederle.</p>`:''}
   ${lock?`<p class="pm-note" style="margin:0 0 8px">Ya hablaste con él hace poco. Podrás influir en su ánimo de nuevo en ${lock} jornada${lock>1?'s':''}.</p>`:''}
@@ -26158,11 +26237,79 @@ function talkSheetHTML(p){
   ${row('money',ICO_ACT_TALK_MONEY,'Contrato y dinero',moneyD)}
   ${cySoon?row('renew',ICO_ACT_RENEW,'Su contrato','Quiere saber si cuenta para el proyecto antes de seguir.'):''}
   ${fmBad?row('form',ICO_ACT_TALK_PROJ,'Su momento',p.fm!=null?'No está fino (nota media '+p.fm.toFixed(2)+').':'Se le ve bajo de ánimo.'):''}
-  ${wantsCap?row('captain',ICO_ACT_TALK_ROOM,'El brazalete','Quiere contar más en el vestuario.'):''}
+
   ${row('proj',ICO_ACT_TALK_PROJ,'El proyecto','Objetivo del club: '+esc(c.goal)+'.')}
   ${row('out',ICO_ACT_TALK_OUT,'Su salida',outD)}
   ${isLeader(p)?row('room',ICO_ACT_TALK_ROOM,'El vestuario','Ambiente del grupo: '+squadMood()+' %. Te escuchan.'):''}
   <div class="row-btns" style="margin-top:10px"><button class="btn ghost" data-act="sheet-close">Cerrar</button></div>`;
+}
+/* ============ CARTA DE LIBERTAD HABLADA ============
+   Sin ofertas también puedes decirle que no entra en tus planes. No siempre se lo toma igual: el que aún
+   puede pelear pide una oportunidad, el que ya lo veía venir lo acepta, el veterano decide retirarse y el
+   que se siente poco valorado negocia (quiere el doble de indemnización). La reacción se fija por jugador y
+   temporada, así que no cambia por abrir y cerrar la hoja. */
+function freeCost(p,mult){return Math.max(.001,Math.round((p.val||0)*100*(mult==null?1:mult))/1000)}
+function freeReaction(p){
+  const seed=hashFrac(String(p.id)+'|free|'+state.season);
+  const age=p.age||27,mor=morOf(p),role=p.role||'',low=isLowRole(role);
+  const rep=repOf(state.club);
+  const pool=[];
+  if(age>=34&&(p.ovr||0)<rep)pool.push(['retire',.5]);
+  if(low||mor<45)pool.push(['accept',.35]);
+  if(!low&&mor>=55&&age<=31)pool.push(['fight',.5]);
+  if(age>=28)pool.push(['greedy',.28]);
+  pool.push(['accept',.3]);
+  const total=pool.reduce((a,x)=>a+x[1],0);
+  let r=seed*total;
+  for(const [k,w] of pool){r-=w;if(r<=0)return k}
+  return 'accept';
+}
+function freeTalkHTML(p){
+  const cost=freeCost(p,1);
+  return `<h3>Decirle que no entra en tus planes</h3>
+  <p class="pm-note" style="margin:0 0 8px">${p.age} años · ${esc(p.role||'sin rol')} · contrato: ${esc(contractTxt(p))} · cobra ${fmtW(p.wage)}/sem</p>
+  <div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px"><p style="margin:0;line-height:1.55">Le vas a decir que no cuenta para el equipo y que te vas a quitar su contrato de encima. Rescindirle cuesta la indemnización del 10 % de su valor (<b>${fmtM(cost)}</b>) y queda libre.</p></div>
+  <p class="pm-note">No sabes cómo se lo va a tomar.</p>
+  <div class="row-btns"><button class="btn ghost" data-act="ptalk-back">Volver</button><button class="btn danger" data-act="ptalk-free-go">Decírselo</button></div>`;
+}
+function freeReactHTML(p,k){
+  const c1=freeCost(p,1),c2=freeCost(p,2);
+  const quote=t=>`<div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px"><p style="margin:0;line-height:1.55">«${t}»</p></div>`;
+  let q='',acts='';
+  if(k==='fight'){
+    q='No, míster. Yo quiero pelear por un puesto. Dame hasta final de temporada y demuéstrame que me equivoco.';
+    acts=`<p class="pm-note">Se lo ha tomado como un reto. Puedes darle esa oportunidad o mantener la decisión.</p>
+      <button class="btn primary" data-act="ptalk-free-stay" style="width:100%">Darle una oportunidad</button>
+      <button class="btn danger" data-act="ptalk-free-do" data-m="1" style="width:100%;margin-top:8px">La carta es definitiva (${fmtM(c1)})</button>`;
+  }else if(k==='retire'){
+    q='A mi edad no voy a seguir bajando de nivel. Lo dejo, míster. Gracias por todo.';
+    acts=`<p class="pm-note">Se retira: no hay indemnización.</p>
+      <button class="btn primary" data-act="ptalk-free-retire" style="width:100%">Aceptar su retirada</button>
+      <button class="btn ghost" data-act="ptalk-free-do" data-m="1" style="width:100%;margin-top:8px">Mejor darle la carta y que siga jugando (${fmtM(c1)})</button>`;
+  }else if(k==='greedy'){
+    q='Me voy, sí. Pero no por el 10 %: quiero el año entero. O me pagas el doble o me quedo cobrando hasta junio.';
+    acts=`<p class="pm-note">Negocia la salida. Pagarle el doble evita el conflicto.</p>
+      <button class="btn primary" data-act="ptalk-free-do" data-m="2" style="width:100%">Pagarle el doble (${fmtM(c2)})</button>
+      <button class="btn danger" data-act="ptalk-free-do" data-m="1" style="width:100%;margin-top:8px">Insistir en el 10 % (${fmtM(c1)})</button>`;
+  }else{
+    q='Tienes razón, míster. No me lo pones fácil, pero lo entiendo. Gracias por todo.';
+    acts=`<p class="pm-note">Acepta la decisión sin más.</p>
+      <button class="btn primary" data-act="ptalk-free-do" data-m="1" style="width:100%">Darle la carta (${fmtM(c1)})</button>`;
+  }
+  return `<h3>Su respuesta</h3>${quote(esc(q))}${acts}
+  <div class="row-btns" style="margin-top:10px"><button class="btn ghost" data-act="ptalk-back">Volver</button></div>`;
+}
+/* retirada inmediata tras la charla (sin indemnización): sale de la plantilla y aparece en «Retiros» al empezar la temporada */
+function retireNow(p){
+  const t=me(),ix=t.players.indexOf(p);
+  if(ix<0)return'No encontrado';
+  if(t.players.length<=16)return'Necesitas al menos 16 jugadores.';
+  t.players.splice(ix,1);fixLineup(t);
+  p.retired=1;p.retiredAt=state.season;
+  (state.retiredNow=state.retiredNow||[]).push(p);
+  state.talks=(state.talks||[]).filter(x=>x.pid!==p.id);
+  news(`${p.n} cuelga las botas a los ${p.age} años después de hablar contigo.`);
+  saveGame();return null;
 }
 function talkTopicHTML(p,k){
   const c=talkCtx(p),chip=(t,st='')=>`<span class="pill" style="font-size:11px;padding:4px 9px;${st}">${t}</span>`;
@@ -26210,10 +26357,7 @@ function talkTopicHTML(p,k){
     const q=fm<=5?'No estoy fino, míster, y lo sé. Fallé en el último partido y me está costando.':'No me estoy sintiendo importante y el ánimo se nota en el campo.';
     body=quote(q)+`<p class="pm-note" style="margin:0 0 10px">Nota media ${fm.toFixed(2)} · moral ${c.mor} % · ${c.starter?'es titular':'no es titular habitual'}</p>`
       +btn('ptalk-calm','Darle confianza','primary')+btn('ptalk-harsh','Exigirle más','ghost')+btn('ptalk-leave','Dejarlo estar','ghost');
-  }else if(k==='captain'){
-    body=quote('Llevo tiempo en este vestuario y me gustaría dar un paso al frente. Si me das el brazalete, respondo.')
-      +`<p class="pm-note" style="margin:0 0 10px">${esc(c.role)} · ${p.age} años · ${p.ap||0} partidos esta temporada</p>`
-      +btn('ptalk-cap','Darle el brazalete','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
+
   }else if(k==='room'){
     const sm=squadMood();
     body=quote('El grupo está '+(sm>=65?'bien, con confianza':'un poco bajo')+'. Si me pides que les apriete, lo hago; si prefieres calma, también.')
@@ -26223,7 +26367,7 @@ function talkTopicHTML(p,k){
     body+=btn('ptalk-harsh','Exigirle compromiso total','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
   }else{
     const offs=(p.offers||[]),loffs=(p.loanOffers||[]);
-    if(!offs.length&&!loffs.length)body=quote('No hay ofertas, míster. Yo a lo mío.');
+    if(!offs.length&&!loffs.length)body=quote('No hay ofertas, míster. Yo a lo mío.')+btn('ptalk-free','Decirle que no entra en tus planes','ghost');
     else if(!offs.length){
       const op=loanOpinion(p,loffs[0]);
       body=`<div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px">${op.lines.map(l=>`<p style="margin:0 0 8px;line-height:1.55">«${l}»</p>`).join('')}<p class="pm-note" style="margin:8px 0 0">${op.attract.length?'<b>Le atrae:</b> '+op.attract.join(', ')+'. ':''}${op.block.length?'<b>Le frena:</b> '+op.block.join(', ')+'. ':''}</p></div>`
@@ -26233,10 +26377,12 @@ function talkTopicHTML(p,k){
       const best=(p.offers||[]).slice().sort((a,b)=>b.amt-a.amt)[0],op=offerOpinion(p,best);
       body=`<div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px">${op.lines.map(l=>`<p style="margin:0 0 8px;line-height:1.55">«${l}»</p>`).join('')}<p class="pm-note" style="margin:8px 0 0">${op.attract.length?'<b>Le atrae:</b> '+op.attract.join(', ')+'. ':''}${op.block.length?'<b>Le frena:</b> '+op.block.join(', ')+'. ':''}${op.ask==='money'?'<b>Pide:</b> mejorar su contrato.':''}</p></div>`
         +(op.ask==='money'?btn('ptalk-renew','Prometerle una mejora de sueldo','primary'):'')
-        +btn('ptalk-stay','Pedirle que se quede','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
+        +btn('ptalk-stay','Pedirle que se quede','primary')+btn('ptalk-leave','Dejarlo estar','ghost')
+      +btn('ptalk-free','Decirle que no entra en tus planes','ghost');
     }
   }
-  const title={min:'Minutos',money:'Contrato y dinero',renew:'Su contrato',form:'Su momento',captain:'El brazalete',room:'El vestuario',proj:'El proyecto',out:'Su salida'}[k]||'Su salida';
+  const title={min:'Minutos',money:'Contrato y dinero',renew:'Su contrato',form:'Su momento',room:'El vestuario'
+,proj:'El proyecto',out:'Su salida'}[k]||'Su salida';
   return `<h3>${title}</h3>${body}
   <div class="row-btns" style="margin-top:10px"><button class="btn ghost" data-act="ptalk-back">Volver</button></div>`;
 }
@@ -28060,7 +28206,7 @@ const H={
   'ptalk-room-strict'(){const f=pmFind();if(!f)return;const p=f.p;if(!talkGuard(p))return;talkTouch(p);me().players.forEach(x=>{x.mor=clamp(morOf(x)-2,0,100)});p.mor=clamp(morOf(p)+6,0,100);news(`Exiges más al grupo a través de ${p.n}: tensión en el vestuario.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
   'ptalk-calm'(){const f=pmFind();if(!f)return;const p=f.p;if(!talkGuard(p))return;const m0=morOf(p);p.mor=clamp(m0+(m0>=80?0:m0>=65?2:5),0,100);talkTouch(p);news(m0>=80?`${p.n} ya está bien de ánimo: la charla no le cambia nada.`:`${p.n} agradece la charla.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
   'ptalk-harsh'(){const f=pmFind();if(!f)return;const p=f.p;if(!talkGuard(p))return;talkTouch(p);if(isStarterRole(p.role||'')){p.mor=clamp(morOf(p)+3,0,100);news(`${p.n} acepta la exigencia.`)}else{p.mor=clamp(morOf(p)-6,0,100);news(`${p.n} no encaja bien la exigencia.`)}openSheet(talkSheetHTML(p));renderPM();renderGame()},
-  'ptalk-cap'(){const f=pmFind();if(!f)return;const p=f.p;if(!talkGuard(p))return;talkTouch(p);me().players.forEach(x=>{delete x.cap});p.cap=1;p.mor=clamp(morOf(p)+8,0,100);me().players.forEach(x=>{if(x.id!==p.id)x.mor=clamp(morOf(x)+2,0,100)});news(`${p.n} es el nuevo capitán del vestuario: el grupo lo acepta.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
+
   'ptalk-stay'(){const f=pmFind();if(!f)return;const p=f.p;if(!talkGuard(p))return;talkTouch(p);p.mor=clamp(morOf(p)+5,0,100);news(`${p.n} agradece que cuentes con él.`);openSheet(talkSheetHTML(p));renderPM();renderGame()},
   'ptalk-leave'(){const f=pmFind();if(!f)return;const p=f.p;p.mor=clamp(morOf(p)-4,0,100);news(`${p.n} se queda con la duda tras la charla.`);closeSheet();renderPM();renderGame()},
   'ptalk-claim'(t){const p=me().players.find(x=>x.id===t.dataset.id);const talk=(state.talks||[]).find(x=>x.pid===t.dataset.id);if(!p||!talk){closeSheet();renderGame();return}ui.talkPid=p.id;openSheet(talkClaimHTML(p,talk))},
@@ -28082,6 +28228,11 @@ const H={
     else{p.mor=clamp(morOf(p)-18,0,100);p.disc=(p.disc||0)+3;if(isStarterRole(talk.role||''))p.disc+=2;news(`${p.n} se queda muy tocado tras la charla.`)}
     talkTouch(p);
     state.talks=(state.talks||[]).filter(x=>x.pid!==id);ui.talkPid=null;closeSheet();renderPM();renderGame()},
+  'ptalk-free'(){const f=pmFind();if(!f||(f.ctx!=='mine'&&f.ctx!=='fam'))return;if(f.p.loanIn){toast('Es un jugador cedido: no puedes rescindirle tú.');return}openSheet(freeTalkHTML(f.p))},
+  'ptalk-free-go'(){const f=pmFind();if(!f)return;const k=f.p.exitReq?'accept':freeReaction(f.p);openSheet(freeReactHTML(f.p,k))},
+  'ptalk-free-stay'(){const f=pmFind();if(!f)return;const p=f.p;p.mor=clamp(morOf(p)+6,0,100);p.disc=0;news(`${p.n} se queda: quiere ganarse el puesto.`);closeSheet();renderPM();renderGame()},
+  'ptalk-free-retire'(){const f=pmFind();if(!f)return;const e=retireNow(f.p);if(e){toast(e);return}closeSheet();renderPM();renderGame()},
+  'ptalk-free-do'(t){const f=pmFind();if(!f)return;const p=f.p,mult=+t.dataset.m||1;const e=releasePlayer(p.id,mult);if(e){toast(e);return}if(mult>1)news(`${p.n} se va con una indemnización acordada del ${Math.round(mult*10)} % de su valor.`);closeSheet();renderPM();renderGame()},
   'ptalk-loan'(t){const p=me().players.find(x=>x.id===t.dataset.p)||squadFor(state.club).find(x=>x.id===t.dataset.p);const o=p&&(p.loanOffers||[]).find(x=>String(x.id)===String(t.dataset.o));if(!p||!o)return;ui.talkPid=p.id;openSheet(loanTalkHTML(p,o))},
   'ptalk-renew'(){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;closeSheet();ui.pm.sub='renew';ui.pm.rwage=f.p.wage;ui.pm.ryears=3;ui.pm.rres=null;renderPM()},
   'ptalk-offer'(t){const p=me().players.find(x=>x.id===t.dataset.p)||(squadFor(state.club).find(x=>x.id===t.dataset.p));const o=p&&(p.offers||[]).find(x=>String(x.id)===String(t.dataset.o));if(!p||!o)return;ui.talkPid=p.id;openSheet(offerTalkHTML(p,o))},
