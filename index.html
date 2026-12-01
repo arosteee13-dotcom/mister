@@ -8445,10 +8445,24 @@ function fixAt(p,at){
   return fixLegacy(p,at||rGet(REAL_ATTR,'ATTR',p));
 }
 function genAttrs(p){return fixAt(p,null)}
+/* cambio de juego de atributos (portero <-> jugador de campo): los que ya tenía se CONVIERTEN al otro juego
+   en vez de generarse de cero. Así, al cambiarle la posición a un chaval, no se le reinician todos los atributos. */
+const GK2OUT={RIT:{REF:2,EST:1},TIR:{PAR:2,EST:1},PAS:{SAQ:3},REG:{COL:1,SAQ:1},DEF:{COL:2,PAR:1},'FÍS':{EST:2,PAR:1}};
+const OUT2GK={EST:{'FÍS':2,RIT:1},PAR:{DEF:2,'FÍS':1},SAQ:{PAS:3},REF:{RIT:2,DEF:1},COL:{DEF:1,REG:1}};
+function convertAtSet(gk,at){
+  if(!at||isFMat(at))return null;
+  const map=gk?OUT2GK:GK2OUT,out={};
+  Object.keys(map).forEach(k=>{
+    let s=0,w=0;Object.keys(map[k]).forEach(src=>{const v=at[src];if(typeof v==='number'){s+=v*map[k][src];w+=map[k][src]}});
+    if(w)out[k]=clamp(Math.round(s/w),20,99);
+  });
+  return Object.keys(out).length===Object.keys(map).length?out:null;
+}
 function attrsOf(p){
   const list=p.pos==='GK'?ATTR_GK:ATTR_OUT;
   if(p.at&&!isFMat(p.at)&&list.every(k=>typeof p.at[k]==='number')){if(!p.a0)p.a0=Object.assign({},p.at);if(p.o0==null)p.o0=p.ovr;if(p.pot0==null)p.pot0=Math.round(Math.max(p.pot||p.ovr,p.ovr));return p.at}
-  p.at=fixAt(p,p.at||null);p.ac={};p._aOff=null;p.a0=Object.assign({},p.at);p.adl=null;
+  const conv=(p.at&&!isFMat(p.at))?convertAtSet(p.pos==='GK',p.at):null;
+  p.at=conv||fixAt(p,p.at||null);p.ac={};p._aOff=null;p.a0=Object.assign({},p.at);p.adl=null;
   return p.at;
 }
 /* escala 1-20 de FM: colores como en el juego original (rojo bajo, verde alto) */
@@ -26661,7 +26675,8 @@ const H={
   'pform-pos1-pick'(t){
     const f=ui.custom.pform,wasGK=f.pos==='POR';
     f.pos=t.dataset.v;
-    if((f.pos==='POR')!==wasGK)f.at=null;
+    /* al pasar de portero a jugador (o al revés) se conservan los atributos: se convierten al otro juego */
+    if((f.pos==='POR')!==wasGK){const cv=convertAtSet(f.pos==='POR',f.at);f.at=cv||null}
     if(f.pos2s)f.pos2s=f.pos2s.filter(x=>x!==f.pos);
     closeSheet2();
     pformRender();
@@ -27427,7 +27442,7 @@ function bindEvents(){
       const k=t.dataset.pform,f=ui.custom.pform,wasGK=f.pos==='POR';
       f[k]=t.value;
       if(k==='pos'){
-        if((f.pos==='POR')!==wasGK)f.at=null;
+        if((f.pos==='POR')!==wasGK){const cv=convertAtSet(f.pos==='POR',f.at);f.at=cv||null}
         if(f.pos2s)f.pos2s=f.pos2s.filter(x=>x!==f.pos);
         pformRender();
       }
