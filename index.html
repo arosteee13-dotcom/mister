@@ -18370,7 +18370,7 @@ function offerFind(pid,oid){const L=locate(pid);if(!L||(L.where!=='mine'&&L.wher
 function acceptOffer(pid,oid){
   const f=offerFind(pid,oid);if(!f)return'La oferta ya no está disponible.';
   const L=locate(pid);if(!L)return'La oferta ya no está disponible.';
-  const d={kind:'sale',to:f.o.from,amt:f.o.amt};
+  const d={kind:'sale',to:f.o.from,amt:f.o.amt,wage:f.o.wage};
   if(!mktOpen()){
     /* mercado cerrado: se cierra el acuerdo pero el jugador no se mueve hasta que se abra la ventana */
     const src=L.where==='fam'?L.fam.players:me().players;
@@ -18410,6 +18410,7 @@ function completeExit(p,where,fam,d){
   if(where==='fam'){syncFamTeam(fam);invalidateSquads([fam.id])}else fixLineup(t);
   ensureFinTotal().transferIn+=d.amt;
   (p.career=p.career||[]).push({s:state.season,ev:'out',from:fromClub,to:d.to,fee:d.amt});
+  if(d.wage)p.wage=d.wage;   /* se va con el sueldo que le han ofrecido */
   delete p.outDeal;
   receiveTransfer(p,d.to,d.amt);
   return{p,to:d.to,kind:'sale',amt:d.amt};
@@ -18746,7 +18747,7 @@ function genOfferFor(p,force){
     const cb=state.teams[c.id]?state.teams[c.id].budget:budgetFor(c);
     if(wish>cb*.9)return;   /* no ofrece más de lo que tiene */
     const amt=wish,max=Math.min(r1(amt*(1.08+Math.random()*.3)),r1(cb*.95));
-    p.offers.push({id:'o'+state.season+'_'+state.week+'_'+Math.floor(Math.random()*1e6),from:c.id,amt,max,exp:state.week+3,final:false,role:b.role});
+    p.offers.push({id:'o'+state.season+'_'+state.week+'_'+Math.floor(Math.random()*1e6),from:c.id,amt,max,exp:state.week+3,final:false,role:b.role,wage:offerWageFor(p,c.id)});
     news(`${c.name} ofrece ${fmtM(amt)} por ${p.n}: lo quieren como ${b.role.toLowerCase()}.`);
   }
 }
@@ -26100,8 +26101,16 @@ function talkTopicHTML(p,k){
     else if(c.starter){body=quote('Juego, pero no me siento valorado. Quiero saber que cuento de verdad.')+extra+btn('ptalk-promise','Prometerle ser titular','primary','data-k="Titular"')+btn('ptalk-calm','Tranquilizarle','ghost');}
     else{body=quote('No estoy jugando y no me lo esperaba. Si no cuento aquí, prefiero salir.')+extra+btn('ptalk-promise','Prometerle ser titular','primary','data-k="Titular"')+(p.ovr>=76?btn('ptalk-promise','Prometerle ser jugador clave','primary','data-k="Jugador clave"'):'')+btn('ptalk-leave','Dejarlo estar','ghost');}
   }else if(k==='money'){
-    body=quote(p.cy!=null&&p.cy<=1?'Me queda un año y nadie me ha dicho nada. No quiero llegar a junio sin saber nada.':'Cobro lo que firmé, pero si el club cree en mí, quiero hablarlo.')
-      +btn('ptalk-calm','Tranquilizarle: se hablará','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
+    /* el dinero se habla con datos: lo que cobra, lo que cobra el vestuario y los años que le quedan */
+    const avgW=Math.round(me().players.reduce((a,x)=>a+(x.wage||0),0)/Math.max(1,me().players.length));
+    const rich=p.wage>=avgW*1.2,poor=p.wage<=avgW*.75,last=p.cy!=null&&p.cy<=1;
+    const q=last
+      ?(rich?'Me queda un año y estoy bien pagado, lo reconozco. Pero quiero saber si el club cuenta conmigo de verdad.':'Me queda un año y nadie me ha dicho nada. No quiero llegar a junio a ciegas.')
+      :rich?'Cobro por encima de la media del vestuario y lo agradezco, pero me gustaría que eso se tradujera en años, no solo en semanas.'
+      :poor?'Estoy por debajo de la media del vestuario y estoy rindiendo. Eso quiero hablarlo, míster.'
+      :'Ni me quejo ni me sobra. Pero si el club cree en mí, quiero que se note también en el contrato.';
+    body=quote(q)+`<p class="pm-note" style="margin:0 0 10px">Cobra ${fmtW(p.wage)}/sem · media del vestuario ${fmtW(avgW)}/sem</p>`
+      +btn('ptalk-renew','Abrir la renovación','primary')+btn('ptalk-calm','Tranquilizarle: se hablará','ghost')+btn('ptalk-leave','Dejarlo estar','ghost');
   }else if(k==='room'){
     const sm=squadMood();
     body=quote('El grupo está '+(sm>=65?'bien, con confianza':'un poco bajo')+'. Si me pides que les apriete, lo hago; si prefieres calma, también.')
@@ -26113,14 +26122,15 @@ function talkTopicHTML(p,k){
     const offs=(p.offers||[]),loffs=(p.loanOffers||[]);
     if(!offs.length&&!loffs.length)body=quote('No hay ofertas, míster. Yo a lo mío.');
     else if(!offs.length){
-      body=quote(c.starter?'Me han ofrecido una cesión, sí. Yo prefiero quedarme y pelear, salvo que el club quiera que salga.':'Una cesión me viene bien, míster. Necesito jugar y aquí no lo estoy haciendo.')
-        +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">'+chip('Le atrae: minutos','color:#9fe6bd')+chip('Le frena: '+(c.starter?'salir de aquí':'nada, quiere jugar'))+'</div>'
+      const op=loanOpinion(p,loffs[0]);
+      body=`<div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px">${op.lines.map(l=>`<p style="margin:0 0 8px;line-height:1.55">«${l}»</p>`).join('')}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px">${op.attract.length?chip('Le atrae: '+op.attract.join(', '),'color:#9fe6bd'):''}</div><p class="pm-note" style="margin:8px 0 0">${op.attract.length?'<b>Le atrae:</b> '+op.attract.join(', ')+'. ':''}${op.block.length?'<b>Le frena:</b> '+op.block.join(', ')+'. ':''}${op.ask==='money'?'<b>Pide:</b> mejorar su contrato.':''}</p></div>`
         +btn('ptalk-stay','Pedirle que se quede','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
     }
     else{
-      body=quote(c.starter?'Me han llamado, sí. Si aquí cuento, me quedo; si no, prefiero escuchar.':'Quiero jugar. Si allí voy a ser titular, me voy; si es para el banquillo, me quedo y peleo.');
-      body+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">${chip('Le atrae: minutos',c.starter?'':'color:#9fe6bd')}${chip('Le frena: '+(c.starter?'cambiar de aires':'el banquillo'))}</div>`;
-      body+=btn('ptalk-stay','Pedirle que se quede','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
+      const best=(p.offers||[]).slice().sort((a,b)=>b.amt-a.amt)[0],op=offerOpinion(p,best);
+      body=`<div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px">${op.lines.map(l=>`<p style="margin:0 0 8px;line-height:1.55">«${l}»</p>`).join('')}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px">${op.attract.length?chip('Le atrae: '+op.attract.join(', '),'color:#9fe6bd'):''}</div><p class="pm-note" style="margin:8px 0 0">${op.attract.length?'<b>Le atrae:</b> '+op.attract.join(', ')+'. ':''}${op.block.length?'<b>Le frena:</b> '+op.block.join(', ')+'. ':''}${op.ask==='money'?'<b>Pide:</b> mejorar su contrato.':''}</p></div>`
+        +(op.ask==='money'?btn('ptalk-renew','Prometerle una mejora de sueldo','primary'):'')
+        +btn('ptalk-stay','Pedirle que se quede','primary')+btn('ptalk-leave','Dejarlo estar','ghost');
     }
   }
   return `<h3>${k==='min'?'Minutos':k==='money'?'Contrato y dinero':k==='proj'?'El proyecto':'Su salida'}</h3>${body}
@@ -26142,21 +26152,148 @@ function talksBanner(){
   return list.slice(0,2).map(t=>{const p=me().players.find(x=>x.id===t.pid);
     return `<div class="card" style="border-color:rgba(240,193,75,.35);margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px"><span style="flex:none;color:#f0c14b">${ICO_TALK}</span><div style="flex:1;min-width:0"><b>${esc(cardName(p.n))} quiere hablar contigo</b><div class="muted-s">Prometiste ser ${esc((t.role||'titular').toLowerCase())} y no está jugando.</div></div><button class="btn primary sm" data-act="ptalk-claim" data-id="${p.id}">Hablar</button></div></div>`}).join('');
 }
+/* ============ LO QUE PIENSA EL JUGADOR DE UNA OFERTA ============
+   Se construye con hechos, no con una frase fija: quién es aquí (rol, minutos, moral, edad, contrato),
+   qué le ofrecen (rol prometido, sueldo, nivel del club que llama, si es al extranjero) y qué le conviene.
+   Las variantes de cada frase se eligen de forma determinista con el id del jugador y el de la oferta,
+   así que la opinión no cambia cada vez que se abre la hoja. */
+function hashFrac(s){return((hashStr(String(s))>>>0)%1000)/1000}
+function pickBy(s,arr){return arr[(hashStr(String(s))>>>0)%arr.length]}
+/* sueldo que le pondría el club que lo ficha (K€/semana): sube con la reputación del que llama y con la edad
+   (los jóvenes aún negocian al alza, los veteranos aceptan algo menos por un último contrato) */
+/* Países cuyo mercado paga sueldos muy por encima de su nivel deportivo. En el Golfo (y en China) se
+   ficha a precio normal pero se paga el triple o bastante más de lo que cobraba el jugador: es el motivo
+   por el que muchos futbolistas se van allí. Cuanto más alto el número, más se estira el sueldo. */
+const WAGE_POWER={
+  SA:6,QA:5,AE:4.5,KW:3.6,BH:3,OM:3,IQ:2.2,CN:4,JP:2.2,KR:1.9,US:2,CA:1.7,AU:1.6,
+  MX:1.5,TR:1.4,RU:1.5,MA:1.6,EG:1.8,DZ:1.7,TN:1.7,LY:2,JO:1.8,LB:1.6,SY:1.4,IR:1.5,
+  IN:1.8,ID:1.4,TH:1.5,MY:1.5,SG:1.5,HK:1.6,VN:1.4,UZ:1.3,KZ:1.3,AZ:1.3,GE:1.2,AM:1.2,
+  GR:1.1,CY:1.2,IL:1.4
+};
+function wagePowerOf(clubId){const c=CLUBBY[clubId];return c&&WAGE_POWER[c.co]?WAGE_POWER[c.co]:1}
+/* sueldo que le pondría el club que lo ficha (K€/semana). Se parte de su sueldo de mercado (lo que vale,
+   no solo lo que cobra) y se corrige por el nivel del club, su edad y el país: un club normal puede doblar
+   la oferta, un club del Golfo puede multiplicarla por cinco, seis o más. */
+function offerWageFor(p,clubId){
+  const cur=Math.max(1,p.wage||1),age=p.age||26,club=CLUBBY[clubId];
+  const power=wagePowerOf(clubId),seed=String(p.id)+'w'+clubId;
+  const base=Math.max(cur,calcWage(p)||cur);
+  const gap=clamp((repOf(clubId)-repOf(state.club))/55,-.3,.6);
+  const ageK=age<=23?1.06:age>=31?.94:1;
+  const rnd=.9+hashFrac(seed)*.24;
+  /* prima por cambiar de club: casi nadie se mueve cobrando lo mismo, y a un club más grande se le pide más */
+  const prem=1.18;
+  /* los sueldos del país no son iguales en todos sus clubes: cada uno estira entre el 62 % y el 100 % del poder */
+  const rich=power>1?1+(power-1)*(.62+hashFrac(seed+'p')*.38):1;
+  const cap=power>1?cur*power*1.4:cur*2.6;
+  /* a un club rico no se le castiga por tener menos nivel deportivo: paga por dinero, no por prestigio */
+  const gapK=power>1?Math.max(.9,1+gap*1.5):1+gap*1.5;
+  return Math.max(1,Math.round(Math.min(base*gapK*prem*ageK*rnd*rich,cap)));
+}
+/* opinión sobre una oferta de traspaso: {lines, attract, block, verdict, ask} */
+function offerOpinion(p,o){
+  const c=talkCtx(p),starter=c.starter,age=p.age||26,mor=c.mor;
+  const there=o.role||'Rotación',thereKey=isStarterRole(there),thereLow=isLowRole(there);
+  const dest=CLUBBY[o.from]||CLUBBY[o.to],here=CLUBBY[state.club];
+  const repN=repOf(dest?dest.id:o.from),repO=repOf(state.club);
+  const wageNow=Math.max(1,p.wage||1),wageNew=o.wage||wageNow;
+  const rich=wageNew>=wageNow*1.12,jackpot=wageNew>=wageNow*2.4;
+  const bigStep=repN-repO>=8,smallStep=repO-repN>=10;
+  const divStep=!!(dest&&here&&dest.div<here.div),divDown=!!(dest&&here&&dest.div>here.div);
+  const abroad=!!(dest&&here&&dest.co!==here.co);
+  const keyRole=isStarterRole(c.role)&&starter&&mor>=58;
+  const seed=String(p.id)+'|'+String(o.id||o.from),P=a=>pickBy(seed,a);
+  const nu=[],attract=[],block=[];
+  let verdict='doubt',ask=null,main='';
+  /* 1) lo que más le pesa */
+  if(jackpot){
+    /* un sueldo de varias veces el suyo manda por encima de todo lo demás (Golfo, China...) */
+    main=P([`Allí me ponen ${fmtW(Math.round(wageNew))} por semana. Yo cobro ${fmtW(Math.round(wageNow))}. Eso no se puede ignorar.`,'Es mucho dinero, míster. A mí y a mi familia nos cambia la vida.']);
+    attract.push('un contrato que no se ve todos los días');
+    verdict='go';
+    if(!thereKey)block.push('allí sería '+there.toLowerCase());
+  }else if(!starter){
+    main=P(['Aquí no estoy jugando y eso no me vale. Necesito minutos de verdad.','Llevo demasiado tiempo en el banquillo. Si allí me los dan, me lo pienso en serio.']);
+    attract.push('minutos');
+    if(thereKey)verdict='go';else block.push('allí tampoco sería titular');
+  }else if(rich){
+    main=P([`Allí me ofrecen ${fmtW(Math.round(wageNew))} por semana. Aquí cobro ${fmtW(Math.round(wageNow))}.`,'No te voy a mentir: el sueldo que me ponen es bastante mejor que el mío.']);
+    attract.push('un sueldo mejor');
+    if(!thereLow)verdict='go';
+  }else if(bigStep||divStep){
+    main=P(['Es un club más grande que el nuestro: un jugador quiere jugar en los mejores sitios.','Si me llaman desde arriba, al menos tengo que escucharlo.']);
+    attract.push('subir de nivel');
+    if(thereKey&&!thereLow)verdict='go';
+  }else if(keyRole){
+    main=P(['Estoy jugando, me siento importante y el equipo va bien. No me apetece moverme.','Aquí tengo mi sitio y no lo cambiaría por cualquier cosa. Estoy bien.']);
+    block.push('está bien donde está');
+    verdict='stay';
+  }else if(age>=31){
+    main=P(['A estas alturas lo que quiero es asegurar un buen contrato.','Lo que me quede de carrera lo quiero jugar bien pagado.']);
+    ask='money';
+    if(!thereLow&&rich)verdict='go';
+  }else{
+    main=P(['No tengo una razón clara para irme, pero tampoco para quedarme quieto. Escucho.','Depende de lo que me pongan encima de la mesa. Ni lo descarto ni me lanzo.']);
+  }
+  /* 2) matices (se muestran como mucho dos) */
+  if(thereKey&&!starter)nu.push(P(['Allí me quieren como '+there.toLowerCase()+'. Eso es justo lo que busco.','Me prometen ser '+there.toLowerCase()+', y minutos es lo único que pido ahora mismo.']));
+  else if(!thereKey&&starter&&!jackpot){block.push('sería '+there.toLowerCase());nu.push(P(['Allí me quieren de '+there.toLowerCase()+'. Cambiar de banquillo por otro banquillo no me convence.','Me prometen '+there.toLowerCase()+', no ser titular. Eso me frena bastante.']))}
+  if((smallStep||divDown)&&!jackpot){block.push('bajar de nivel');nu.push(P(['Pero dar un paso atrás en mi carrera no me hace gracia.','Si es para bajar de categoría, prefiero seguir peleando aquí.']))}
+  if(jackpot&&abroad)nu.push(P(['Sí, hay que hacer las maletas, pero a ese sueldo no le digo que no.','Nos vamos lejos, pero es una oportunidad de las que no se repiten.']));
+  if(abroad&&age>=28&&!jackpot){block.push('cambiar de país');nu.push(P(['Y hay que cambiar de país; con la familia eso no se decide en dos días.','Irse fuera de casa no es solo firmar un papel.']))}
+  if(age>=31&&!rich){ask='money';block.push('un último contrato bueno');nu.push(P(['A mi edad ya pienso en el último contrato bueno que puedo firmar.','Me queda poca carrera y quiero asegurarla.']))}
+  if(p.cy!=null&&p.cy<=1&&!rich){block.push('le queda un año');nu.push(P(['Además me queda un año de contrato: si salgo, que sea con un buen acuerdo.','Estoy en mi último año y nadie me ha dicho nada todavía.']))}
+  if(mor<45)nu.push(P(['Tampoco me siento muy valorado aquí últimamente, siendo sincero.','No estoy cómodo en el día a día y eso se nota luego en el campo.']));
+  if(p.promise)nu.push('Y me prometiste ser '+p.promise.role.toLowerCase()+': quiero que eso se cumpla.');
+  /* 3) remate, siempre acorde con lo que ha dicho */
+  const end=verdict==='go'?P(['Si el club lo ve bien, háblalo con ellos. Yo estoy dispuesto.','Si esto sale adelante, me iría sin problemas.'])
+    :verdict==='stay'?P(['Mi idea es seguir aquí y pelear por mi sitio.','Quiero quedarme, míster. Si contáis conmigo, sigo.'])
+    :P(['Si te soy sincero, todavía no lo tengo claro.','No me cierro, pero tampoco me tiro de cabeza.']);
+  const lines=[main].concat(nu.slice(0,nu.length>2?2:nu.length),[end]);
+  return{lines,attract:uniqList(attract).slice(0,2),block:uniqList(block).slice(0,3),verdict,ask,wageNew,wageNow};
+}
+function uniqList(a){return a.filter((x,i)=>a.indexOf(x)===i)}
+/* opinión sobre una cesión: casi siempre manda jugar, pero el que ya juega no quiere salir */
+function loanOpinion(p,o){
+  const c=talkCtx(p),dest=CLUBBY[o.to],here=CLUBBY[state.club];
+  const seed=String(p.id)+'|L|'+String(o.id||o.to),P=a=>pickBy(seed,a);
+  const lines=[],attract=[],block=[];
+  const divUp=!!(dest&&here&&dest.div<here.div),divDown=!!(dest&&here&&dest.div>here.div);
+  if(c.starter){
+    lines.push(P(['Si me quedo, juego aquí. No necesito una cesión.','Estoy jugando, míster. Una cesión no me arregla nada.']));
+    block.push('aquí ya juega');
+    if(o.role&&isStarterRole(o.role)&&divUp)lines.push(P(['Aunque si allí voy a ser '+String(o.role).toLowerCase()+' y es un equipo de más nivel, escucho.']));
+    else lines.push(P(['Salvo que el club quiera que salga para tener minutos, mi idea es quedarme.']));
+    if(divDown){block.push('bajar de nivel');lines.push(P(['Y desde luego no para bajar de categoría.']))}
+  }else{
+    lines.push(P(['Necesito jugar y aquí no lo estoy haciendo. Una cesión me viene bien.','Prefiero salir cedido a seguir en el banquillo. Quiero minutos.']));
+    attract.push('minutos');
+    if(o.role)lines.push(P(['Allí me prometen ser '+String(o.role).toLowerCase()+', que es justo lo que me falta aquí.']));
+    if(divDown){block.push('bajar de nivel');lines.push(P(['Eso sí, bajar de categoría no me hace mucha gracia.']))}
+  }
+  return{lines,attract,block:uniqList(block),verdict:c.starter?'doubt':'go'};
+}
 function loanTalkHTML(p,o){
-  const c=talkCtx(p),dest=CLUBBY[o.to];
+  const op=loanOpinion(p,o),dest=CLUBBY[o.to];
+  const pill=(t,st)=>`<span class="pill" style="font-size:11px;padding:4px 9px;${st}">${t}</span>`;
+  const notes=(op.attract.length||op.block.length||op.ask)?`<p class="pm-note" style="margin:10px 0 0">${op.attract.length?`<b>Le atrae:</b> ${op.attract.join(', ')}. `:''}${op.block.length?`<b>Le frena:</b> ${op.block.join(', ')}. `:''}${op.ask==='money'?'<b>Pide:</b> mejorar su contrato.':''}</p>`:'';
   return `<h3>¿Qué piensa ${esc(cardName(p.n))} de la cesión?</h3>
-  <p class="pm-note" style="margin:0 0 8px">${esc(dest?dest.name:'Otro club')} · cesión hasta final de temporada · ${esc(divName(dest?dest.co:'ES',dest?dest.div:1))}</p>
-  <div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px"><p style="margin:0;line-height:1.55">«${c.starter?'Si me quedo, juego aquí. Pero si el club prefiere que salga para tener minutos, lo entiendo.':'Necesito jugar. Una cesión me viene bien: aquí no estoy teniendo minutos.'}»</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><span class="pill" style="font-size:11px;padding:4px 9px;color:#9fe6bd">Le atrae: minutos</span><span class="pill" style="font-size:11px;padding:4px 9px">Le frena: ${c.starter?'salir de aquí':'nada'}</span></div></div>
+  <p class="pm-note" style="margin:0 0 8px">${esc(dest?dest.name:'Otro club')} · hasta final de temporada · ${esc(divName(dest?dest.co:'ES',dest?dest.div:1))} · le prometen ${esc(String(o.role||'rotación').toLowerCase())} · sigue cobrando lo mismo (${fmtW(p.wage)}/sem)</p>
+  <div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px">${op.lines.map(l=>`<p style="margin:0 0 8px;line-height:1.55">«${l}»</p>`).join('')}${notes}</div>
   <div class="row-btns"><button class="btn ghost" data-act="sheet-close">Cerrar</button></div>`;
 }
 function offerTalkHTML(p,o){
-  const c=talkCtx(p),dest=CLUBBY[o.from];
+  const op=offerOpinion(p,o),dest=CLUBBY[o.from];
+  const pill=(t,st)=>`<span class="pill" style="font-size:11px;padding:4px 9px;${st}">${t}</span>`;
+  const notes=(op.attract.length||op.block.length||op.ask)?`<p class="pm-note" style="margin:10px 0 0">${op.attract.length?`<b>Le atrae:</b> ${op.attract.join(', ')}. `:''}${op.block.length?`<b>Le frena:</b> ${op.block.join(', ')}. `:''}${op.ask==='money'?'<b>Pide:</b> mejorar su contrato.':''}</p>`:'';
+  const renew=op.ask==='money'&&ui.pm&&ui.pm.id===p.id;
+  const verd=op.verdict==='go'?'<b style="color:var(--accent)">Se iría</b>':op.verdict==='stay'?'<b>Prefiere quedarse</b>':'<b>Duda</b>';
   return `<h3>¿Qué piensa ${esc(cardName(p.n))}?</h3>
-  <p class="pm-note" style="margin:0 0 8px">Oferta de ${esc(dest?dest.name:'otro club')}: ${fmtM(o.amt)}</p>
-  <div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px"><p style="margin:0;line-height:1.55">«${c.starter?'Si cuento aquí, me quedo. Pero si el club me vende, quiero que sea a un sitio donde juegue.':'Quiero jugar. Si allí voy a ser titular, me voy; si es para el banquillo, prefiero quedarme y pelear.'}»</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><span class="pill" style="font-size:11px;padding:4px 9px;color:#9fe6bd">Le atrae: minutos</span><span class="pill" style="font-size:11px;padding:4px 9px">Le frena: ${c.starter?'cambiar de aires':'el banquillo'}</span></div></div>
-  <div class="row-btns"><button class="btn ghost" data-act="sheet-close">Cerrar</button></div>`;
+  <p class="pm-note" style="margin:0 0 4px">Oferta de ${esc(dest?dest.name:'otro club')}: ${fmtM(o.amt)} por el traspaso${o.role?' · allí sería '+esc(o.role.toLowerCase()):''}</p>
+  <p class="pm-note" style="margin:0 0 8px">Sueldo que le ofrecen: ${fmtW(Math.round(op.wageNew))}/sem · cobra ${fmtW(Math.round(op.wageNow))}/sem · ${verd}</p>
+  <div class="card" style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 12px">${op.lines.map(l=>`<p style="margin:0 0 8px;line-height:1.55">«${l}»</p>`).join('')}${notes}</div>
+  ${renew?`<button class="btn ghost" data-act="ptalk-renew" style="width:100%;margin-top:4px">Prometerle una mejora de sueldo</button>`:''}
+  <div class="row-btns"><button class="btn primary" data-act="ptalk-stay">Que se quede</button><button class="btn ghost" data-act="sheet-close">Cerrar</button></div>`;
 }
 /* comprobación semanal: promesas incumplidas → reunión pendiente */
 function checkPromises(){
@@ -26177,7 +26314,7 @@ function checkPromises(){
 
 function offerHTML(p,o){
   const c=CLUBBY[o.from],left=Math.max(1,o.exp-state.week),open=ui.pm.cnt===o.id;
-  const head=`<button class="offer-h" data-act="club-view" data-club="${c.id}" aria-label="Ver ${esc(c.name)}">${crestHTML(c,36)}<div><b>${esc(c.name)}</b><small>${esc(divName(c.co,c.div))}, caduca en ${left} jornada${left>1?'s':''}</small>${o.role?`<small>Lo quieren como: ${roleChip(o.role)}</small>`:''}${o.reb?'<small style="color:var(--accent)">Le gustó su rendimiento en su cesión</small>':''}</div><span class="offer-amt">${fmtM(o.amt)}</span></button>`;
+  const head=`<button class="offer-h" data-act="club-view" data-club="${c.id}" aria-label="Ver ${esc(c.name)}">${crestHTML(c,36)}<div><b>${esc(c.name)}</b><small>${esc(divName(c.co,c.div))}, caduca en ${left} jornada${left>1?'s':''}</small>${o.role?`<small>Lo quieren como: ${roleChip(o.role)}</small>`:''}<small>Le ponen ${fmtW(o.wage||p.wage)}/sem (cobra ${fmtW(p.wage)})</small>${o.reb?'<small style="color:var(--accent)">Le gustó su rendimiento en su cesión</small>':''}</div><span class="offer-amt">${fmtM(o.amt)}</span></button>`;
   if(open)return`<div class="offer">${head}<p class="pm-note" style="margin:12px 0 0">Elige tu contraoferta. El club puede rechazarla o subir un poco su oferta.</p>
     <div class="ctr">${[.1,.2,.3].map(k=>`<button data-act="of-ctr-go" data-p="${p.id}" data-o="${o.id}" data-pct="${k}"><b>${fmtM(r1(o.amt*(1+k)))}</b><small>+${Math.round(k*100)}%</small></button>`).join('')}</div>
     <div class="offer-b"><button class="btn ghost sm" data-act="of-ctr-x">Cancelar</button></div></div>`;
@@ -27773,6 +27910,7 @@ const H={
     else{p.mor=clamp(morOf(p)-18,0,100);p.disc=(p.disc||0)+3;if(isStarterRole(talk.role))p.disc+=2;news(`${p.n} se queda muy tocado tras la charla.`)}
     state.talks=(state.talks||[]).filter(x=>x.pid!==id);ui.talkPid=null;closeSheet();renderPM();renderGame()},
   'ptalk-loan'(t){const p=me().players.find(x=>x.id===t.dataset.p)||squadFor(state.club).find(x=>x.id===t.dataset.p);const o=p&&(p.loanOffers||[]).find(x=>String(x.id)===String(t.dataset.o));if(!p||!o)return;ui.talkPid=p.id;openSheet(loanTalkHTML(p,o))},
+  'ptalk-renew'(){const f=pmFind();if(!f||!(f.ctx==='mine'||f.ctx==='fam'))return;closeSheet();ui.pm.sub='renew';ui.pm.rwage=f.p.wage;ui.pm.ryears=3;ui.pm.rres=null;renderPM()},
   'ptalk-offer'(t){const p=me().players.find(x=>x.id===t.dataset.p)||(squadFor(state.club).find(x=>x.id===t.dataset.p));const o=p&&(p.offers||[]).find(x=>String(x.id)===String(t.dataset.o));if(!p||!o)return;ui.talkPid=p.id;openSheet(offerTalkHTML(p,o))},
   'pm-cedible'(){const e=toggleLoanList(ui.pm.id);if(e)toast(e);renderPM();renderGame()},
   'lo-acc'(t){const o=t.dataset.o,v=ui.pm.ls&&ui.pm.ls[o],_pp=me().players.find(x=>x.id===t.dataset.p),_starter=_pp&&new Set(me().lineup||[]).has(_pp.id);const e=acceptLoanOffer(t.dataset.p,o,v==null?null:100-v);if(e){toast(e);renderPM();return}if(_pp){_pp.mor=clamp(morOf(_pp)+(_starter?-4:8),0,100);news(_starter?`${_pp.n} se marcha cedido: no le hace mucha gracia dejar el equipo.`:`${_pp.n} se marcha cedido para tener minutos.`)}toast('Cesión completada');closePlayer();renderGame()},
