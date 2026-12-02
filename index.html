@@ -657,10 +657,10 @@ button.foc.sel{opacity:1;background:var(--accent-soft);color:var(--accent);box-s
 .season-title-card i img{width:100%;height:100%;object-fit:contain;display:block}
 .season-title-card span{font-size:11px;color:var(--text);line-height:1.25;font-weight:600}
 .scards{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.scard{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(220,240,228,.07),rgba(220,240,228,.02));border:1px solid var(--line2)}
+.scard{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,rgba(220,240,228,.07),rgba(220,240,228,.02));border:1px solid var(--line2)}
 .scard.won{border-color:var(--accent-line);background:linear-gradient(135deg,rgba(159,230,189,.14),rgba(159,230,189,.03))}
-.scard i{flex:none;width:46px;height:52px;display:grid;place-items:center;color:var(--accent)}
-.scard i svg,.scard i img{width:100%;height:100%;object-fit:contain;display:block}
+.scard i{flex:none;width:36px;height:42px;display:grid;place-items:center;color:var(--accent)}
+.scard i svg,.scard i img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block}
 .scard small{display:block;font:700 11px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
 .scard b{display:block;margin-top:3px;font:700 18px/1.2 var(--display);color:var(--text)}
 .season-comp-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -35829,6 +35829,8 @@ Object.assign(REAL_ATTR,{
 });
 REAL_FOOT['Nuno Mendes']='I';
 REAL_PHOTO['Rodri']={FCB:'https://cdn.resfu.com/img_data/players/medium/164286.jpg?size=120x&lossy=1',MIR:'https://cdn.resfu.com/img_data/players/medium/833675.jpg?size=120x&lossy=1'};
+/* Pipa (CE Sabadell): hay otros dos 'Pipa' en la base (TF1309 y TF1714), así que la foto va por club. */
+REAL_PHOTO['Pipa']={SAB:'https://cdn.resfu.com/img_data/players/medium/316511.jpg?size=120x&lossy=1'};
 /* Gabriel Magalhães (Arsenal): renombrado, foto y atributos corregidos. */
 if(typeof REAL_PHOTO!=='undefined')delete REAL_PHOTO['Gabriel'];
 Object.assign(REAL_ATTR,{'Gabriel Magalhães':{RIT:64,TIR:46,PAS:58,REG:65,DEF:90,'FÍS':84}});
