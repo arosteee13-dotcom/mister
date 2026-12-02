@@ -15559,23 +15559,26 @@ function planPlayoffs(){
      real fuera de 3. Liga (no existe una Regionalliga jugable), igual que League One en Inglaterra. */
   {
     const de2=poOrder('DE',2),de3=poOrder('DE',3),de3elig=de3.filter(id=>!isB(id));
-    if(de2.length===18&&de3elig.length>=3){
-      const seeds=[de2[15],de3elig[2]];
+    /* no se exige un tamaño exacto de 2. Bundesliga: si una partida vieja arrastra 17/19 equipos, el campeón
+       de 3. Liga tiene que seguir ascendiendo (antes, con de2.length!==18, po.de3 no se creaba y ganar la
+       3. Liga no daba ascenso). El playoff es contra el 16º (o el 3º por la cola si la liga tiene otro tamaño). */
+    if(de2.length>=3&&de3elig.length>=3){
+      const seeds=[de2[de2.length-3],de3elig[2]];
       po.items.push({co:'DE3PO',kind:'rel',seeds,alive:seeds.slice(),rounds:[],winner:null});
       po.de3={up:de3elig.slice(0,2),down:de2.slice(-2)};
     }
   }
-  /* Alemania: 3. Liga (div3) ↔ Regionalliga (DE4-DE8). Bajan los 4 últimos de 3. Liga a su grupo
-     geográfico. Suben directos los campeones de Südwest (DE8) y Nordost (DE5); el mejor de Nord (DE4),
-     West (DE7) y Bayern (DE6) por puntos y diferencia de goles sube directo; los otros dos juegan un
-     playoff único neutral con prórroga y penaltis. */
+  /* Alemania: 3. Liga (div3) ↔ Regionalliga (DE4-DE8). Bajan los 4 últimos de 3. Liga repartidos entre los
+     grupos que pierden a su campeón. Suben directos los campeones de Südwest (DE8), West (DE7) y Nordost (DE5)
+     (regla 2026/27); los campeones de Nord (DE4) y Bayern (DE6) juegan un playoff único neutral con prórroga y
+     penaltis por la cuarta plaza. Antes se hacía un "mejor de Nord/West/Bayern por puntos" y ganar la
+     Regionalliga West no aseguraba el ascenso. */
   {
     const de3all=poOrder('DE',3),dchamp=d=>{const L=leagueData('DE'+d);return L&&L.tb?sortTable(L.tb)[0]:null};
     const c4=dchamp(4),c5=dchamp(5),c6=dchamp(6),c7=dchamp(7),c8=dchamp(8);
     if(de3all.length>=4&&c4&&c5&&c6&&c7&&c8){
-      const cand=[c4,c7,c6].slice().sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||cname(a.id).localeCompare(cname(b.id)));
-      const up=[c8.id,c5.id,cand[0].id],down=de3all.slice(-4);
-      const poSeeds=[cand[1].id,cand[2].id];
+      const up=[c8.id,c7.id,c5.id],down=de3all.slice(-4);
+      const poSeeds=[c4.id,c6.id];
       po.items.push({co:'DE4PO',kind:'rel',seeds:poSeeds,alive:poSeeds.slice(),rounds:[],winner:null,custom:true,single:true});
       po.deRL={up,down,playoffSeeds:poSeeds};
     }
@@ -15969,7 +15972,19 @@ function poFinish(){
   const en45=po.en45;if(en45){const it=po.items.find(x=>x.kind==='en5po');if(it&&it.winner)en45.up.push(it.winner);balanceUpDown(en45.up,en45.down)}
   const en34=po.en34;if(en34){const it=po.items.find(x=>x.kind==='en34po');if(it&&it.winner)en34.up.push(it.winner);balanceUpDown(en34.up,en34.down)}
   const de3=po.de3;if(de3){const it=po.items.find(x=>x.co==='DE3PO');if(it&&it.winner&&it.winner!==it.seeds[0]){de3.up.push(it.winner);de3.down.push(it.seeds[0])}balanceUpDown(de3.up,de3.down)}
-  const deRL=po.deRL;if(deRL){const it=po.items.find(x=>x.co==='DE4PO');if(it&&it.winner)deRL.up.push(it.winner);po.res.DE4={up:deRL.up.slice(),down:deRL.down.slice()}}
+  const deRL=po.deRL;
+  if(deRL){
+    const it=po.items.find(x=>x.co==='DE4PO');
+    if(it&&it.winner&&!deRL.up.includes(it.winner))deRL.up.push(it.winner);
+    /* Cada descendido de 3. Liga va a SU grupo regional (el campo `region` de cada club alemán). Los grupos
+       de Regionalliga no tienen por qué tener todos 18: su tamaño varía precisamente según los que bajan de
+       3. Liga (puede quedar uno con 19 o 20 y otro con 17). No se reparten a la fuerza entre grupos. */
+    const grpOf=id=>{const c=CLUBBY[id];return(c&&DE_RL_DIV[c.region])||4};
+    const downTo={};
+    deRL.down.forEach(id=>{downTo[id]=grpOf(id)});
+    deRL.downTo=downTo;
+    po.res.DE4={up:deRL.up.slice(),down:deRL.down.slice()};
+  }
   /* Tercera Federación <-> Segunda Federación */
   const tf=state.po&&state.po.tf;
   if(tf){
@@ -16265,7 +16280,7 @@ function myMoveTxt(){
   }
   if(po.deRL){
     if(po.deRL.up.includes(state.club))return`¡Ascenso! Jugarás en ${divName('DE',3)}.`;
-    if(po.deRL.down.includes(state.club)){const r=deRegionOf(state.club);return`Descenso: jugarás en ${divName('DE',deRegionDiv(r))}.`;}
+    if(po.deRL.down.includes(state.club)){const to=(po.deRL.downTo&&po.deRL.downTo[state.club])||deRegionDiv(deRegionOf(state.club));return`Descenso: jugarás en ${divName('DE',to)}.`;}
   }
   if(po.tf){
     if(po.tf.up.some(x=>x.id===state.club))return`¡Ascenso! Jugarás en ${divName('ES',7)}.`;
@@ -16303,6 +16318,68 @@ function normalizeEsGroups(){
     const from=over[0];
     const to=under.find(u=>Math.abs(tier(u)-tier(from))===1)||under[0];
     if(!move(from,to))break;
+  }
+}
+/* Red de seguridad de las divisiones alemanas con tamaño FIJO: Bundesliga (18), 2. Bundesliga (18) y 3. Liga
+   (20). Los grupos de Regionalliga NO se tocan: su tamaño varía cada temporada según los que bajan de 3. Liga
+   a su zona (por eso puede haber uno con 19 o 20 y otro con 17), que es justo como funciona en la realidad.
+   Si una partida vieja deja la 3. Liga con 21 o la 2. Bundesliga con 17, se recoloca el excedente sin tocar tu
+   club. Con la 2. Bundesliga a 17 el campeón de 3. Liga se quedaba sin ascenso. */
+function normalizeDeGroups(){
+  if(!state)return;
+  const de=CLUBS.filter(c=>c.co==='DE');
+  const T={1:18,2:18,3:20};
+  const cnt=d=>de.reduce((a,c)=>a+(c.div===d?1:0),0);
+  const regionDiv=c=>DE_RL_DIV[c.region];
+  /* no mover a un filial a la categoría de su primer equipo (ni a un primer equipo por encima de su filial) */
+  const conflict=(c,to)=>{
+    if(isB(c.id)){const pid=famParent(c.id),p=pid&&CLUBBY[pid];if(p){const pd=(state.divs[pid]!=null?state.divs[pid]:p.div);if(pd<=to)return true}}
+    const kids=(FAMILY_ALL[c.id]||[]).filter(x=>x&&isB(x)&&CLUBBY[x]);
+    return kids.some(k=>{const kd=(state.divs[k]!=null?state.divs[k]:CLUBBY[k].div);return kd<=to});
+  };
+  const pick=(from,to,high)=>{
+    const arr=de.filter(c=>c.div===from&&c.id!==state.club);
+    const ok=arr.filter(c=>!conflict(c,to));
+    const pool=(ok.length?ok:arr).slice().sort((a,b)=>((high?b.rep-a.rep:a.rep-b.rep))||a.id.localeCompare(b.id));
+    if(to>=4){const same=pool.filter(c=>regionDiv(c)===to);if(same.length)return same[0]}   /* mismo grupo si se puede */
+    return pool[0];
+  };
+  const move=(from,to,high)=>{const c=pick(from,to,high);if(!c||from===to)return false;state.divs=state.divs||{};state.divs[c.id]=to;c.div=to;return true};
+  /* 1ª y 2ª se equilibran entre sí (18 y 18) */
+  for(let g=0;g<20;g++){
+    const over=[1,2].filter(d=>cnt(d)>T[d]),under=[1,2].filter(d=>cnt(d)<T[d]);
+    if(!over.length||!under.length)break;
+    if(!move(over[0],under[0]))break;
+  }
+  /* la 3. Liga tiene que quedar en 20: el excedente baja al grupo regional de cada club; si falta alguno,
+     sube el mejor del grupo de Regionalliga con más equipos. */
+  for(let g=0;g<20&&cnt(3)>20;g++){
+    const c=de.filter(x=>x.div===3&&x.id!==state.club).sort((a,b)=>(a.rep-b.rep)||a.id.localeCompare(b.id))[0];
+    if(!c)break;state.divs=state.divs||{};state.divs[c.id]=DE_RL_DIV[c.region]||4;c.div=state.divs[c.id];
+  }
+  for(let g=0;g<20&&cnt(3)<20;g++){
+    const grp=[4,5,6,7,8].sort((a,b)=>cnt(b)-cnt(a))[0];
+    if(!cnt(grp))break;
+    if(!move(grp,3,true))break;
+  }
+  /* Regionalliga: cada grupo puede variar ±2 respecto a su tamaño inicial según los que bajan de 3. Liga a su
+     zona (puede quedar con 20, o con 16). Como el juego no simula la Oberliga, si un grupo se saliera de esa
+     banda se recoloca el club de menor reputación del grupo con exceso (nunca tu club y nunca cambiando a los
+     recién descendidos de zona). */
+  const RL=[4,5,6,7,8],baseRL={};
+  de.forEach(c=>{const b=BASE_DIV[c.id];if(b>=4&&b<=8)baseRL[b]=(baseRL[b]||0)+1});
+  for(let g=0;g<80;g++){
+    const over=RL.filter(d=>cnt(d)>(baseRL[d]||18)+2),under=RL.filter(d=>cnt(d)<(baseRL[d]||18)-2);
+    if(!over.length&&!under.length)break;
+    if(over.length){
+      const from=over.sort((a,b)=>(cnt(b)-baseRL[b])-(cnt(a)-baseRL[a]))[0];
+      const to=RL.filter(d=>d!==from).sort((a,b)=>(cnt(a)-baseRL[a])-(cnt(b)-baseRL[b]))[0];
+      if(!move(from,to,false))break;
+    }else{
+      const to=under.sort((a,b)=>(baseRL[a]-cnt(a))-(baseRL[b]-cnt(b)))[0];
+      const from=RL.filter(d=>d!==to).sort((a,b)=>(cnt(b)-baseRL[b])-(cnt(a)-baseRL[a]))[0];
+      if(!move(from,to,false))break;
+    }
   }
 }
 function applyMoves(){
@@ -16372,8 +16449,8 @@ function applyMoves(){
   if(deRL){
     const setDiv=(id,d)=>{state.divs[id]=d;CLUBS.forEach(c=>{if(c.id===id)c.div=d});if(CLUBBY[id])CLUBBY[id].div=d};
     deRL.up.forEach(id=>{setDiv(id,3);delete state.relegated[id]});
-    deRL.down.forEach(id=>{const r=deRegionOf(id);setDiv(id,deRegionDiv(r));state.relegated[id]=1});
-    news(`${FLAG.DE} Ascienden a ${divName('DE',3)}: ${deRL.up.map(cname).join(', ')}. Descienden a Regionalliga: ${deRL.down.map(id=>cname(id)+' ('+deRegionOf(id)+')').join(', ')}.`);
+    deRL.down.forEach(id=>{const to=(deRL.downTo&&deRL.downTo[id])||deRegionDiv(deRegionOf(id));setDiv(id,to);state.relegated[id]=1});
+    news(`${FLAG.DE} Ascienden a ${divName('DE',3)}: ${deRL.up.map(cname).join(', ')}. Descienden a Regionalliga: ${deRL.down.map(id=>{const to=(deRL.downTo&&deRL.downTo[id])||deRegionDiv(deRegionOf(id));return cname(id)+' ('+divName('DE',to)+')'}).join(', ')}.`);
   }
   const rf=state.po&&state.po.rf;
   if(rf){
@@ -16412,6 +16489,7 @@ function applyMoves(){
   Object.keys(state.divs).forEach(id=>{if(state.divs[id]===BASE_DIV[id])delete state.divs[id]});
   applyDivs();
   normalizeEsGroups();   /* red de seguridad: los grupos españoles (Primera/Segunda Federación) siempre con su tamaño exacto */
+  normalizeDeGroups();   /* y la pirámide alemana (18/18/20 y 18 por grupo de Regionalliga) */
   /* refresca el reparto congelado de divisiones con los ascensos/descensos recién aplicados, para que
      syncLeague() (que se ejecuta justo después, en la misma temporada) ya vea a los equipos en su división
      nueva sin tener que recargar la partida. */
@@ -16468,7 +16546,7 @@ function fixBTeams(){
          sistema TIERS: no la comparamos (un filial ahí con su padre en Segunda Federación daría un falso choque). */
       if(co==='ES'&&fd===3)continue;
       const bOld=CLUBBY[id].div,bNew=state.divs[id];
-      if(bNew!=null&&tierOf(co,bNew)>tierOf(co,bOld)){
+      if(bNew!=null&&tierOf(co,bNew)>tierOf(co,bOld)&&tierOf(co,bNew)<=tierOf(co,pd)){
         const repl=aboveSaved(co,bOld,id,pid);
         if(repl){
           state.divs[repl]=bNew;delete state.divs[id];changed=true;continue;
@@ -16476,8 +16554,11 @@ function fixBTeams(){
       }
       /* si el que baja es el primer equipo y el filial ya está en esa categoría, se salva al primer
          equipo y baja el inmediatamente superior en su tabla (nunca se fuerza al filial a una categoría
-         que no existe). */
-      if(state.divs[pid]!=null&&tierOf(co,state.divs[pid])>tierOf(co,CLUBBY[pid].div)){
+         que no existe). OJO: solo si el filial está DE VERDAD en esa misma categoría; antes bastaba con que
+         el primer equipo bajara teniendo un filial en cualquier división inferior, y eso anulaba descensos
+         legítimos cambiándolos por el equipo de arriba (el VfB Stuttgart no bajaba y bajaba el Leverkusen,
+         y el desajuste se arrastraba a los ascensos de todas las ligas). */
+      if(state.divs[pid]!=null&&tierOf(co,state.divs[pid])>tierOf(co,CLUBBY[pid].div)&&tierOf(co,fd)===tierOf(co,state.divs[pid])){
         const repl=aboveSaved(co,CLUBBY[pid].div,pid,id);
         if(repl){state.divs[repl]=state.divs[pid];delete state.divs[pid];changed=true;continue;}
       }
